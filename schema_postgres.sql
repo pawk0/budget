@@ -11,7 +11,7 @@ CREATE TABLE users
     username         VARCHAR(255) UNIQUE NOT NULL,
     email            VARCHAR(255) UNIQUE NOT NULL,
     password_hash    VARCHAR(255)        NOT NULL,
-    base_currency_id INTEGER             NOT NULL,
+    base_currency_id INTEGER,
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_user_base_currency

@@ -11,7 +11,7 @@ CREATE TABLE 'user'
     username         TEXT UNIQUE NOT NULL,
     email            TEXT UNIQUE NOT NULL,
     password_hash    TEXT        NOT NULL,
-    base_currency_id INTEGER     NOT NULL,
+    base_currency_id INTEGER,
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (base_currency_id)
