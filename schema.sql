@@ -1,9 +1,9 @@
 -- Database Schema for Personal Finance Tracking App
 -- PostgreSQL SQL Script
 
--- =============================
+-- ==================================================
 -- 1. User Table
--- =============================
+-- ==================================================
 
 CREATE TABLE "user"
 (
@@ -18,11 +18,33 @@ CREATE TABLE "user"
         FOREIGN KEY (base_currency_id)
             REFERENCES currency (currency_id)
             ON UPDATE CASCADE
+            ON DELETE RESTRICT
 );
 
--- =============================
--- 2. Account Group Table
--- =============================
+-- ==================================================
+-- 2. Currency Table
+-- ==================================================
+
+CREATE TABLE currency
+(
+    currency_id   SERIAL PRIMARY KEY,
+    user_id       INTEGER           NOT NULL,
+    name          VARCHAR(255)      NOT NULL,
+    iso_code      VARCHAR(3) UNIQUE NOT NULL,
+    symbol        VARCHAR(10),
+    exchange_rate NUMERIC(18, 8)    NOT NULL,
+    updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    display_order INTEGER,
+    CONSTRAINT fk_currency_user
+        FOREIGN KEY (user_id)
+            REFERENCES "user" (user_id)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
+);
+
+-- ==================================================
+-- 3. Account Group Table
+-- ==================================================
 
 CREATE TABLE account_group
 (
@@ -38,9 +60,9 @@ CREATE TABLE account_group
             ON DELETE CASCADE
 );
 
--- =============================
--- 3. Bank Table
--- =============================
+-- ==================================================
+-- 4. Bank Table
+-- ==================================================
 
 CREATE TABLE bank
 (
@@ -59,24 +81,9 @@ CREATE TABLE bank
             ON DELETE CASCADE
 );
 
--- =============================
--- 4. Currency Table
--- =============================
-
-CREATE TABLE currency
-(
-    currency_id   SERIAL PRIMARY KEY,
-    name          VARCHAR(255)      NOT NULL,
-    iso_code      VARCHAR(3) UNIQUE NOT NULL,
-    symbol        VARCHAR(10),
-    exchange_rate NUMERIC(18, 8)    NOT NULL,
-    updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    display_order INTEGER
-);
-
--- =============================
--- 5. Account Table
--- =============================
+-- ==================================================
+-- 5. Account Table (Adjusted)
+-- ==================================================
 
 CREATE TABLE account
 (
@@ -103,7 +110,7 @@ CREATE TABLE account
         FOREIGN KEY (account_group_id)
             REFERENCES account_group (account_group_id)
             ON UPDATE CASCADE
-            ON DELETE SET NULL,
+            ON DELETE RESTRICT,
     CONSTRAINT fk_account_bank
         FOREIGN KEY (bank_id)
             REFERENCES bank (bank_id)
@@ -113,11 +120,12 @@ CREATE TABLE account
         FOREIGN KEY (currency_id)
             REFERENCES currency (currency_id)
             ON UPDATE CASCADE
+            ON DELETE RESTRICT
 );
 
--- =============================
+-- ==================================================
 -- 6. Card Table
--- =============================
+-- ==================================================
 
 CREATE TABLE card
 (
@@ -143,9 +151,9 @@ CREATE TABLE card
             ON DELETE CASCADE
 );
 
--- =============================
+-- ==================================================
 -- 7. Category Table
--- =============================
+-- ==================================================
 
 CREATE TABLE category
 (
@@ -167,9 +175,9 @@ CREATE TABLE category
             ON DELETE SET NULL
 );
 
--- =============================
--- 8. Transaction Table
--- =============================
+-- ==================================================
+-- 8. Transaction Table (Adjusted)
+-- ==================================================
 
 CREATE TABLE transaction
 (
@@ -214,20 +222,23 @@ CREATE TABLE transaction
     CONSTRAINT fk_transaction_currency_transaction
         FOREIGN KEY (currency_transaction_id)
             REFERENCES currency (currency_id)
-            ON UPDATE CASCADE,
+            ON UPDATE CASCADE
+            ON DELETE RESTRICT,
     CONSTRAINT fk_transaction_currency_account
         FOREIGN KEY (currency_account_id)
             REFERENCES currency (currency_id)
-            ON UPDATE CASCADE,
+            ON UPDATE CASCADE
+            ON DELETE RESTRICT,
     CONSTRAINT fk_transaction_currency_base
         FOREIGN KEY (currency_base_id)
             REFERENCES currency (currency_id)
             ON UPDATE CASCADE
+            ON DELETE RESTRICT
 );
 
--- =============================
--- 9. Transfer Table
--- =============================
+-- ==================================================
+-- 9. Transfer Table (Adjusted)
+-- ==================================================
 
 CREATE TABLE transfer
 (
@@ -271,20 +282,23 @@ CREATE TABLE transfer
     CONSTRAINT fk_transfer_currency_from
         FOREIGN KEY (currency_from_id)
             REFERENCES currency (currency_id)
-            ON UPDATE CASCADE,
+            ON UPDATE CASCADE
+            ON DELETE RESTRICT,
     CONSTRAINT fk_transfer_currency_to
         FOREIGN KEY (currency_to_id)
             REFERENCES currency (currency_id)
-            ON UPDATE CASCADE,
+            ON UPDATE CASCADE
+            ON DELETE RESTRICT,
     CONSTRAINT fk_transfer_currency_base
         FOREIGN KEY (currency_base_id)
             REFERENCES currency (currency_id)
             ON UPDATE CASCADE
+            ON DELETE RESTRICT
 );
 
--- =============================
+-- ==================================================
 -- 10. Tag Table
--- =============================
+-- ==================================================
 
 CREATE TABLE tag
 (
@@ -299,9 +313,9 @@ CREATE TABLE tag
             ON DELETE CASCADE
 );
 
--- =============================
+-- ==================================================
 -- 11. Tag Assignment Table
--- =============================
+-- ==================================================
 
 CREATE TABLE tag_assignment
 (
@@ -325,9 +339,9 @@ CREATE TABLE tag_assignment
 
 -- Note: For record_id in tag_assignment, since it can refer to either transaction or transfer, you might need to handle referential integrity at the application level.
 
--- =============================
+-- ==================================================
 -- 12. Attachment Table
--- =============================
+-- ==================================================
 
 CREATE TABLE attachment
 (
@@ -348,13 +362,12 @@ CREATE TABLE attachment
 
 -- Note: For record_id in attachment, since it can refer to either transaction or transfer, you might need to handle referential integrity at the application level.
 
--- =============================
--- Indexes
--- =============================
+-- ==================================================
+-- 13. Indexes
+-- ==================================================
 
--- Note: PostgreSQL automatically creates indexes for primary keys and unique constraints.
-
--- Additional Indexes:
+-- account_group Table Indexes
+CREATE INDEX idx_account_group_user_id ON account_group (user_id);
 
 -- account Table Indexes
 CREATE INDEX idx_account_user_id ON account (user_id);
@@ -374,6 +387,9 @@ CREATE INDEX idx_transfer_currency_ids ON transfer (currency_from_id, currency_t
 
 -- category Table Indexes
 CREATE INDEX idx_category_user_id ON category (user_id);
+
+-- tag Table Indexes
+CREATE INDEX idx_tag_user_id ON tag (user_id);
 
 -- tag_assignment Table Indexes
 CREATE INDEX idx_tag_assignment_user_id ON tag_assignment (user_id);
