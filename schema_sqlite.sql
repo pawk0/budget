@@ -2,10 +2,10 @@
 -- SQLite SQL Script
 
 -- ==================================================
--- 1. User Table
+-- 1. Users Table
 -- ==================================================
 
-CREATE TABLE 'user'
+CREATE TABLE users
 (
     user_id          INTEGER PRIMARY KEY AUTOINCREMENT,
     username         TEXT UNIQUE NOT NULL,
@@ -15,34 +15,35 @@ CREATE TABLE 'user'
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (base_currency_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
 
 -- ==================================================
--- 2. Currency Table
+-- 2. Currencies Table
 -- ==================================================
 
-CREATE TABLE currency
+CREATE TABLE currencies
 (
     currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER     NOT NULL,
-    name          TEXT        NOT NULL,
-    iso_code      TEXT UNIQUE NOT NULL,
+    user_id       INTEGER,
+    name          TEXT NOT NULL,
+    iso_code      TEXT NOT NULL,
     symbol        TEXT,
-    exchange_rate REAL        NOT NULL,
+    exchange_rate REAL NOT NULL,
     updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-    display_order INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
-        ON DELETE CASCADE
+    display_order INTEGER
 );
 
+-- Note:
+-- - 'user_id' is not enforced as a foreign key to avoid circular dependency.
+-- - It's crucial that  application ensures that any user_id inserted into currencies corresponds to a valid user_id in users.
+
 -- ==================================================
--- 3. Account Group Table
+-- 3. Account Groups Table
 -- ==================================================
 
-CREATE TABLE account_group
+CREATE TABLE account_groups
 (
     account_group_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id          INTEGER NOT NULL,
@@ -50,15 +51,15 @@ CREATE TABLE account_group
     description      TEXT,
     display_order    INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE
 );
 
 -- ==================================================
--- 4. Bank Table
+-- 4. Banks Table
 -- ==================================================
 
-CREATE TABLE bank
+CREATE TABLE banks
 (
     bank_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL,
@@ -69,15 +70,15 @@ CREATE TABLE bank
     closed_at     DATETIME,
     display_order INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE
 );
 
 -- ==================================================
--- 5. Account Table
+-- 5. Accounts Table
 -- ==================================================
 
-CREATE TABLE account
+CREATE TABLE accounts
 (
     account_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id          INTEGER NOT NULL,
@@ -94,24 +95,24 @@ CREATE TABLE account
     closed_at        DATETIME,
     display_order    INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_group_id)
-        REFERENCES account_group (account_group_id)
+        REFERENCES account_groups (account_group_id)
         ON DELETE RESTRICT,
     FOREIGN KEY (bank_id)
-        REFERENCES bank (bank_id)
+        REFERENCES banks (bank_id)
         ON DELETE SET NULL,
     FOREIGN KEY (currency_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
 
 -- ==================================================
--- 6. Card Table
+-- 6. Cards Table
 -- ==================================================
 
-CREATE TABLE card
+CREATE TABLE cards
 (
     card_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL,
@@ -124,18 +125,18 @@ CREATE TABLE card
     closed_at     DATETIME,
     display_order INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_id)
-        REFERENCES account (account_id)
+        REFERENCES accounts (account_id)
         ON DELETE CASCADE
 );
 
 -- ==================================================
--- 7. Category Table
+-- 7. Categories Table
 -- ==================================================
 
-CREATE TABLE category
+CREATE TABLE categories
 (
     category_id        INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id            INTEGER                                             NOT NULL,
@@ -144,18 +145,18 @@ CREATE TABLE category
     category_type      TEXT CHECK (category_type IN ('Income', 'Expense')) NOT NULL,
     parent_category_id INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (parent_category_id)
-        REFERENCES category (category_id)
+        REFERENCES categories (category_id)
         ON DELETE SET NULL
 );
 
 -- ==================================================
--- 8. Transaction Table
+-- 8. Transactions Table
 -- ==================================================
 
-CREATE TABLE 'transaction'
+CREATE TABLE transactions
 (
     transaction_id                       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id                              INTEGER                                                NOT NULL,
@@ -176,33 +177,33 @@ CREATE TABLE 'transaction'
     include_in_total                     INTEGER  DEFAULT 1,
     created_at                           DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_id)
-        REFERENCES account (account_id)
+        REFERENCES accounts (account_id)
         ON DELETE CASCADE,
     FOREIGN KEY (card_id)
-        REFERENCES card (card_id)
+        REFERENCES cards (card_id)
         ON DELETE SET NULL,
     FOREIGN KEY (category_id)
-        REFERENCES category (category_id)
+        REFERENCES categories (category_id)
         ON DELETE SET NULL,
     FOREIGN KEY (currency_transaction_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
     FOREIGN KEY (currency_account_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
     FOREIGN KEY (currency_base_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
 
 -- ==================================================
--- 9. Transfer Table
+-- 9. Transfers Table
 -- ==================================================
 
-CREATE TABLE transfer
+CREATE TABLE transfers
 (
     transfer_id             INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id                 INTEGER  NOT NULL,
@@ -222,145 +223,127 @@ CREATE TABLE transfer
     category_id             INTEGER,
     created_at              DATETIME                                                DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_from_id)
-        REFERENCES account (account_id)
+        REFERENCES accounts (account_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_to_id)
-        REFERENCES account (account_id)
+        REFERENCES accounts (account_id)
         ON DELETE CASCADE,
     FOREIGN KEY (category_id)
-        REFERENCES category (category_id)
+        REFERENCES categories (category_id)
         ON DELETE SET NULL,
     FOREIGN KEY (currency_from_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
     FOREIGN KEY (currency_to_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
     FOREIGN KEY (currency_base_id)
-        REFERENCES currency (currency_id)
+        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
 
 -- ==================================================
--- 10. Tag Table
+-- 10. Tags Table
 -- ==================================================
 
-CREATE TABLE tag
+CREATE TABLE tags
 (
     tag_id      INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL,
     name        TEXT    NOT NULL,
     description TEXT,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE
 );
 
 -- ==================================================
--- 11. Tag Assignment Table
+-- 11. Tag Assignments Table
 -- ==================================================
 
-CREATE TABLE tag_assignment
+CREATE TABLE tag_assignments
 (
     tag_assignment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id           INTEGER                                                 NOT NULL,
-    tag_id            INTEGER                                                 NOT NULL,
-    record_type       TEXT CHECK (record_type IN ('Transaction', 'Transfer')) NOT NULL,
-    record_id         INTEGER                                                 NOT NULL,
+    user_id           INTEGER                                                   NOT NULL,
+    tag_id            INTEGER                                                   NOT NULL,
+    record_type       TEXT CHECK (record_type IN ('Transactions', 'Transfers')) NOT NULL,
+    record_id         INTEGER                                                   NOT NULL,
     assigned_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (tag_id)
-        REFERENCES tag (tag_id)
+        REFERENCES tags (tag_id)
         ON DELETE CASCADE
 );
 
--- Note: Referential integrity on record_id cannot be enforced via foreign keys in SQLite due to polymorphic associations. Handle this in application logic.
+-- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations.
 
 -- ==================================================
--- 12. Attachment Table
+-- 12. Attachments Table
 -- ==================================================
 
-CREATE TABLE attachment
+CREATE TABLE attachments
 (
     attachment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER                                                 NOT NULL,
-    record_type   TEXT CHECK (record_type IN ('Transaction', 'Transfer')) NOT NULL,
-    record_id     INTEGER                                                 NOT NULL,
-    file_name     TEXT                                                    NOT NULL,
-    file_type     TEXT                                                    NOT NULL,
-    file_data     BLOB                                                    NOT NULL,
+    user_id       INTEGER                                                   NOT NULL,
+    record_type   TEXT CHECK (record_type IN ('Transactions', 'Transfers')) NOT NULL,
+    record_id     INTEGER                                                   NOT NULL,
+    file_name     TEXT                                                      NOT NULL,
+    file_type     TEXT                                                      NOT NULL,
+    file_data     BLOB                                                      NOT NULL,
     uploaded_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES 'user' (user_id)
+        REFERENCES users (user_id)
         ON DELETE CASCADE
 );
 
--- Note: As with tag_assignment, enforce integrity of record_id in application logic.
+-- Note: As with tag_assignments, enforce integrity of record_id in application logic.
 
 -- ==================================================
 -- 13. Indexes
 -- ==================================================
 
--- SQLite automatically creates indexes for primary keys and unique constraints.
+-- currencies Table Indexes
+-- Creating a unique constraint on (user_id, iso_code) to prevent duplicate currencies per user
+CREATE INDEX idx_currencies_user_id ON currencies (user_id);
+CREATE UNIQUE INDEX idx_currencies_user_iso_code ON currencies (user_id, iso_code);
 
--- Additional Indexes:
+-- account_groups Table Indexes
+CREATE INDEX idx_account_groups_user_id ON account_groups (user_id);
 
--- user Table Indexes
--- No additional indexes needed as primary key and unique constraints are indexed.
+-- accounts Table Indexes
+CREATE INDEX idx_accounts_user_id ON accounts (user_id);
+CREATE INDEX idx_accounts_currency_id ON accounts (currency_id);
 
--- currency Table Indexes
-CREATE INDEX idx_currency_user_id ON currency (user_id);
+-- transactions Table Indexes
+CREATE INDEX idx_transactions_user_id ON transactions (user_id);
+CREATE INDEX idx_transactions_account_id ON transactions (account_id);
+CREATE INDEX idx_transactions_date ON transactions (transaction_date);
+CREATE INDEX idx_transactions_currency_ids ON transactions (currency_transaction_id, currency_account_id, currency_base_id);
 
--- account_group Table Indexes
-CREATE INDEX idx_account_group_user_id ON account_group (user_id);
+-- transfers Table Indexes
+CREATE INDEX idx_transfers_user_id ON transfers (user_id);
+CREATE INDEX idx_transfers_account_ids ON transfers (account_from_id, account_to_id);
+CREATE INDEX idx_transfers_date ON transfers (transaction_date);
+CREATE INDEX idx_transfers_currency_ids ON transfers (currency_from_id, currency_to_id, currency_base_id);
 
--- account Table Indexes
-CREATE INDEX idx_account_user_id ON account (user_id);
-CREATE INDEX idx_account_currency_id ON account (currency_id);
+-- categories Table Indexes
+CREATE INDEX idx_categories_user_id ON categories (user_id);
 
--- transaction Table Indexes
-CREATE INDEX idx_transaction_user_id ON 'transaction' (user_id);
-CREATE INDEX idx_transaction_account_id ON 'transaction' (account_id);
-CREATE INDEX idx_transaction_date ON 'transaction' (transaction_date);
-CREATE INDEX idx_transaction_currency_ids ON 'transaction' (currency_transaction_id, currency_account_id, currency_base_id);
+-- tags Table Indexes
+CREATE INDEX idx_tags_user_id ON tags (user_id);
 
--- transfer Table Indexes
-CREATE INDEX idx_transfer_user_id ON transfer (user_id);
-CREATE INDEX idx_transfer_account_ids ON transfer (account_from_id, account_to_id);
-CREATE INDEX idx_transfer_date ON transfer (transaction_date);
-CREATE INDEX idx_transfer_currency_ids ON transfer (currency_from_id, currency_to_id, currency_base_id);
+-- tag_assignments Table Indexes
+CREATE INDEX idx_tag_assignments_user_id ON tag_assignments (user_id);
+CREATE INDEX idx_tag_assignments_tag_id ON tag_assignments (tag_id);
+CREATE INDEX idx_tag_assignments_record ON tag_assignments (record_type, record_id);
 
--- category Table Indexes
-CREATE INDEX idx_category_user_id ON category (user_id);
-
--- tag Table Indexes
-CREATE INDEX idx_tag_user_id ON tag (user_id);
-
--- tag_assignment Table Indexes
-CREATE INDEX idx_tag_assignment_user_id ON tag_assignment (user_id);
-CREATE INDEX idx_tag_assignment_tag_id ON tag_assignment (tag_id);
-CREATE INDEX idx_tag_assignment_record ON tag_assignment (record_type, record_id);
-
--- attachment Table Indexes
-CREATE INDEX idx_attachment_user_id ON attachment (user_id);
-CREATE INDEX idx_attachment_record ON attachment (record_type, record_id);
-
--- ==================================================
--- Enabling Foreign Key Constraints in SQLite
--- ==================================================
-
--- Note: In SQLite, foreign key constraints are disabled by default.
--- You must enable them explicitly for each database connection.
-
--- To enable foreign key constraints, execute:
-
-PRAGMA foreign_keys = ON;
-
--- Ensure this pragma is set in your application code after establishing a database connection.
+-- attachments Table Indexes
+CREATE INDEX idx_attachments_user_id ON attachments (user_id);
+CREATE INDEX idx_attachments_record ON attachments (record_type, record_id);
 
 -- ==================================================
