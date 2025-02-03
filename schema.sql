@@ -2,10 +2,10 @@
 -- PostgreSQL SQL Script
 
 -- ==================================================
--- 1. User Table
+-- 1. Users Table
 -- ==================================================
 
-CREATE TABLE "user"
+CREATE TABLE users
 (
     user_id          SERIAL PRIMARY KEY,
     username         VARCHAR(255) UNIQUE NOT NULL,
@@ -37,7 +37,7 @@ CREATE TABLE currency
     display_order INTEGER,
     CONSTRAINT fk_currency_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 );
@@ -55,7 +55,7 @@ CREATE TABLE account_group
     display_order    INTEGER,
     CONSTRAINT fk_account_group_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 );
@@ -76,7 +76,7 @@ CREATE TABLE bank
     display_order INTEGER,
     CONSTRAINT fk_bank_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 );
@@ -103,7 +103,7 @@ CREATE TABLE account
     display_order    INTEGER,
     CONSTRAINT fk_account_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_account_account_group
@@ -141,7 +141,7 @@ CREATE TABLE card
     display_order INTEGER,
     CONSTRAINT fk_card_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_card_account
@@ -165,7 +165,7 @@ CREATE TABLE category
     parent_category_id INTEGER,
     CONSTRAINT fk_category_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_category_parent
@@ -201,7 +201,7 @@ CREATE TABLE transaction
     created_at                           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_transaction_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_transaction_account
@@ -261,7 +261,7 @@ CREATE TABLE transfer
     created_at              TIMESTAMP                                                     DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_transfer_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_transfer_account_from
@@ -308,7 +308,7 @@ CREATE TABLE tag
     description TEXT,
     CONSTRAINT fk_tag_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 );
@@ -327,7 +327,7 @@ CREATE TABLE tag_assignment
     assigned_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_tag_assignment_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE,
     CONSTRAINT fk_tag_assignment_tag
@@ -355,7 +355,7 @@ CREATE TABLE attachment
     uploaded_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_attachment_user
         FOREIGN KEY (user_id)
-            REFERENCES "user" (user_id)
+            REFERENCES users (user_id)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 );
