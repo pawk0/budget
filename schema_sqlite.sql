@@ -5,7 +5,7 @@
 -- 1. User Table
 -- ==================================================
 
-CREATE TABLE user
+CREATE TABLE 'user'
 (
     user_id          INTEGER PRIMARY KEY AUTOINCREMENT,
     username         TEXT UNIQUE NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE currency
     updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     display_order INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE
 );
 
@@ -50,7 +50,7 @@ CREATE TABLE account_group
     description      TEXT,
     display_order    INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE
 );
 
@@ -69,7 +69,7 @@ CREATE TABLE bank
     closed_at     DATETIME,
     display_order INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE
 );
 
@@ -94,7 +94,7 @@ CREATE TABLE account
     closed_at        DATETIME,
     display_order    INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_group_id)
         REFERENCES account_group (account_group_id)
@@ -124,7 +124,7 @@ CREATE TABLE card
     closed_at     DATETIME,
     display_order INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_id)
         REFERENCES account (account_id)
@@ -144,7 +144,7 @@ CREATE TABLE category
     category_type      TEXT CHECK (category_type IN ('Income', 'Expense')) NOT NULL,
     parent_category_id INTEGER,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (parent_category_id)
         REFERENCES category (category_id)
@@ -155,7 +155,7 @@ CREATE TABLE category
 -- 8. Transaction Table
 -- ==================================================
 
-CREATE TABLE transaction
+CREATE TABLE 'transaction'
 (
     transaction_id                       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id                              INTEGER                                                NOT NULL,
@@ -176,7 +176,7 @@ CREATE TABLE transaction
     include_in_total                     INTEGER  DEFAULT 1,
     created_at                           DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_id)
         REFERENCES account (account_id)
@@ -222,7 +222,7 @@ CREATE TABLE transfer
     category_id             INTEGER,
     created_at              DATETIME                                                DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (account_from_id)
         REFERENCES account (account_id)
@@ -255,7 +255,7 @@ CREATE TABLE tag
     name        TEXT    NOT NULL,
     description TEXT,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE
 );
 
@@ -272,7 +272,7 @@ CREATE TABLE tag_assignment
     record_id         INTEGER                                                 NOT NULL,
     assigned_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE,
     FOREIGN KEY (tag_id)
         REFERENCES tag (tag_id)
@@ -296,7 +296,7 @@ CREATE TABLE attachment
     file_data     BLOB                                                    NOT NULL,
     uploaded_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
-        REFERENCES user (user_id)
+        REFERENCES 'user' (user_id)
         ON DELETE CASCADE
 );
 
@@ -324,10 +324,10 @@ CREATE INDEX idx_account_user_id ON account (user_id);
 CREATE INDEX idx_account_currency_id ON account (currency_id);
 
 -- transaction Table Indexes
-CREATE INDEX idx_transaction_user_id ON transaction (user_id);
-CREATE INDEX idx_transaction_account_id ON transaction (account_id);
-CREATE INDEX idx_transaction_date ON transaction (transaction_date);
-CREATE INDEX idx_transaction_currency_ids ON transaction (currency_transaction_id, currency_account_id, currency_base_id);
+CREATE INDEX idx_transaction_user_id ON 'transaction' (user_id);
+CREATE INDEX idx_transaction_account_id ON 'transaction' (account_id);
+CREATE INDEX idx_transaction_date ON 'transaction' (transaction_date);
+CREATE INDEX idx_transaction_currency_ids ON 'transaction' (currency_transaction_id, currency_account_id, currency_base_id);
 
 -- transfer Table Indexes
 CREATE INDEX idx_transfer_user_id ON transfer (user_id);
