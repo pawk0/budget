@@ -14,7 +14,7 @@ CREATE TABLE users
     username         TEXT UNIQUE NOT NULL,
     email            TEXT UNIQUE NOT NULL,
     password_hash    TEXT        NOT NULL,
-    base_currency_id INTEGER,
+    base_currency_id INTEGER     NOT NULL,
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (base_currency_id)
@@ -33,8 +33,8 @@ CREATE TABLE currencies
     name          TEXT NOT NULL,
     iso_code      TEXT NOT NULL,
     symbol        TEXT,
-    exchange_rate REAL NOT NULL,
-    updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    exchange_rate REAL NOT NULL DEFAULT 1.0,
+    updated_at    DATETIME      DEFAULT CURRENT_TIMESTAMP,
     display_order INTEGER,
     FOREIGN KEY (user_id)
         REFERENCES users (user_id)
@@ -182,7 +182,7 @@ CREATE TABLE transactions
     exchange_rate_account_to_base        REAL                                                   NOT NULL,
     transaction_date                     DATETIME                                               NOT NULL,
     note                                 TEXT,
-    include_in_total                     INTEGER  DEFAULT 1,
+    include_in_total                     INTEGER  DEFAULT 1                                     NOT NULL,
     created_at                           DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES users (user_id)
@@ -207,6 +207,11 @@ CREATE TABLE transactions
         ON DELETE RESTRICT
 );
 
+-- Note:
+-- - Make sure that card's account  match the transaction's account.
+-- - Make sure that transactions' user_id  match the account's user_id.
+-- -
+
 -- ==================================================
 -- 9. Transfers Table
 -- ==================================================
@@ -225,7 +230,7 @@ CREATE TABLE transfers
     currency_base_id        INTEGER  NOT NULL,
     exchange_rate_from_base REAL     NOT NULL,
     exchange_rate_to_base   REAL     NOT NULL,
-    transaction_date        DATETIME NOT NULL,
+    transfer_date           DATETIME NOT NULL,
     note                    TEXT,
     is_marked               TEXT CHECK (is_marked IN ('None', 'Expense', 'Income')) DEFAULT 'None',
     category_id             INTEGER,
@@ -252,6 +257,9 @@ CREATE TABLE transfers
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
+
+-- Note:
+-- - Make sure that transfers' user_id  match the account's user_id.
 
 -- ==================================================
 -- 10. Tags Table
@@ -337,7 +345,7 @@ CREATE INDEX idx_transactions_currency_ids ON transactions (currency_transaction
 -- transfers Table Indexes
 CREATE INDEX idx_transfers_user_id ON transfers (user_id);
 CREATE INDEX idx_transfers_account_ids ON transfers (account_from_id, account_to_id);
-CREATE INDEX idx_transfers_date ON transfers (transaction_date);
+CREATE INDEX idx_transfers_date ON transfers (transfer_date);
 CREATE INDEX idx_transfers_currency_ids ON transfers (currency_from_id, currency_to_id, currency_base_id);
 
 -- tags Table Indexes
