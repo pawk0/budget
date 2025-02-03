@@ -1,6 +1,9 @@
 -- Database Schema for Personal Finance Tracking App
 -- SQLite SQL Script
 
+-- Enabling Foreign Key Constraints in SQLite
+PRAGMA foreign_keys = ON;
+
 -- ==================================================
 -- 1. Users Table
 -- ==================================================
@@ -32,12 +35,17 @@ CREATE TABLE currencies
     symbol        TEXT,
     exchange_rate REAL NOT NULL,
     updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-    display_order INTEGER
+    display_order INTEGER,
+    FOREIGN KEY (user_id)
+        REFERENCES users (user_id)
+        ON DELETE CASCADE
 );
 
 -- Note:
--- - 'user_id' is not enforced as a foreign key to avoid circular dependency.
--- - It's crucial that  application ensures that any user_id inserted into currencies corresponds to a valid user_id in users.
+-- - Shared currencies have `user_id` as NULL.
+-- - User-specific currencies have `user_id` referencing `users.user_id`.
+-- - There will be only one shared currency it will be set temporarily at users.base_currency_id during user registration.
+-- - Perhaps create its copy during registration and set new currency ownership to the user and make it base for the user.
 
 -- ==================================================
 -- 3. Account Groups Table
@@ -281,6 +289,7 @@ CREATE TABLE tag_assignments
 );
 
 -- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations.
+-- Handle it in application logic.
 
 -- ==================================================
 -- 12. Attachments Table
@@ -301,16 +310,16 @@ CREATE TABLE attachments
         ON DELETE CASCADE
 );
 
--- Note: As with tag_assignments, enforce integrity of record_id in application logic.
+-- Note: As with tag_assignments, handle 'record_id' integrity in application logic.
 
 -- ==================================================
 -- 13. Indexes
 -- ==================================================
 
--- currencies Table Indexes
--- Creating a unique constraint on (user_id, iso_code) to prevent duplicate currencies per user
+-- Currencies Table Indexes
 CREATE INDEX idx_currencies_user_id ON currencies (user_id);
-CREATE UNIQUE INDEX idx_currencies_user_iso_code ON currencies (user_id, iso_code);
+CREATE UNIQUE INDEX idx_currencies_global_iso_code ON currencies (iso_code) WHERE user_id IS NULL;
+CREATE UNIQUE INDEX idx_currencies_user_iso_code ON currencies (user_id, iso_code) WHERE user_id IS NOT NULL;
 
 -- account_groups Table Indexes
 CREATE INDEX idx_account_groups_user_id ON account_groups (user_id);
@@ -330,9 +339,6 @@ CREATE INDEX idx_transfers_user_id ON transfers (user_id);
 CREATE INDEX idx_transfers_account_ids ON transfers (account_from_id, account_to_id);
 CREATE INDEX idx_transfers_date ON transfers (transaction_date);
 CREATE INDEX idx_transfers_currency_ids ON transfers (currency_from_id, currency_to_id, currency_base_id);
-
--- categories Table Indexes
-CREATE INDEX idx_categories_user_id ON categories (user_id);
 
 -- tags Table Indexes
 CREATE INDEX idx_tags_user_id ON tags (user_id);
