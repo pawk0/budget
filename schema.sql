@@ -82,7 +82,7 @@ CREATE TABLE bank
 );
 
 -- ==================================================
--- 5. Account Table (Adjusted)
+-- 5. Account Table
 -- ==================================================
 
 CREATE TABLE account
@@ -176,7 +176,7 @@ CREATE TABLE category
 );
 
 -- ==================================================
--- 8. Transaction Table (Adjusted)
+-- 8. Transaction Table
 -- ==================================================
 
 CREATE TABLE transaction
@@ -237,7 +237,7 @@ CREATE TABLE transaction
 );
 
 -- ==================================================
--- 9. Transfer Table (Adjusted)
+-- 9. Transfer Table
 -- ==================================================
 
 CREATE TABLE transfer
