@@ -9,7 +9,7 @@ management.
 ## Table of Contents
 
 1. [User](#1-user)
-2. [Account Group](#2-account-group)
+2. [Account Group](#2-account_group)
 3. [Bank](#3-bank)
 4. [Currency](#4-currency)
 5. [Account](#5-account)
@@ -18,7 +18,7 @@ management.
 8. [Transaction](#8-transaction)
 9. [Transfer](#9-transfer)
 10. [Tag](#10-tag)
-11. [Tag Assignment](#11-tag-assignment)
+11. [Tag Assignment](#11-tag_assignment)
 12. [Attachment](#12-attachment)
 13. [Indexes](#13-indexes)
 
