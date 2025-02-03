@@ -42,8 +42,8 @@ CREATE TABLE currencies
 );
 
 -- Note:
--- - Shared currencies have `user_id` as NULL.
--- - User-specific currencies have `user_id` referencing `users.user_id`.
+-- - Shared currency have `user_id` as NULL.
+-- - User-specific currency have `user_id` referencing `users.user_id`.
 -- - There will be only one shared currency it will be set temporarily at users.base_currency_id during user registration.
 -- - Perhaps create its copy during registration and set new currency ownership to the user and make it base for the user.
 
@@ -326,7 +326,6 @@ CREATE TABLE attachments
 
 -- Currencies Table Indexes
 CREATE INDEX idx_currencies_user_id ON currencies (user_id);
-CREATE UNIQUE INDEX idx_currencies_global_iso_code ON currencies (iso_code) WHERE user_id IS NULL;
 CREATE UNIQUE INDEX idx_currencies_user_iso_code ON currencies (user_id, iso_code) WHERE user_id IS NOT NULL;
 
 -- account_groups Table Indexes
