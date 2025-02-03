@@ -41,12 +41,6 @@ CREATE TABLE currencies
         ON DELETE CASCADE
 );
 
--- Note:
--- - Shared currency have `user_id` as NULL.
--- - User-specific currency have `user_id` referencing `users.user_id`.
--- - There will be only one shared currency it will be set temporarily at users.base_currency_id during user registration.
--- - Perhaps create its copy during registration and set new currency ownership to the user and make it base for the user.
-
 -- ==================================================
 -- 3. Account Groups Table
 -- ==================================================
@@ -207,11 +201,6 @@ CREATE TABLE transactions
         ON DELETE RESTRICT
 );
 
--- Note:
--- - Make sure that card's account  match the transaction's account.
--- - Make sure that transactions' user_id  match the account's user_id.
--- -
-
 -- ==================================================
 -- 9. Transfers Table
 -- ==================================================
@@ -258,9 +247,6 @@ CREATE TABLE transfers
         ON DELETE RESTRICT
 );
 
--- Note:
--- - Make sure that transfers' user_id  match the account's user_id.
-
 -- ==================================================
 -- 10. Tags Table
 -- ==================================================
@@ -296,8 +282,7 @@ CREATE TABLE tag_assignments
         ON DELETE CASCADE
 );
 
--- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations.
--- Handle it in application logic.
+-- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations. It has to be handled in application logic.
 
 -- ==================================================
 -- 12. Attachments Table
@@ -360,3 +345,26 @@ CREATE INDEX idx_attachments_user_id ON attachments (user_id);
 CREATE INDEX idx_attachments_record ON attachments (record_type, record_id);
 
 -- ==================================================
+-- 14. Design Notes
+-- ==================================================
+-- - The app is not implemented yet. There is no need to think about "ALTER TABLE" clauses. Changing table scheme itself is preferred.
+-- - By design there will be only one pre-populated currency with user_id = NULL.
+--   During registration, it's copy will be created and assigned with user's id. users.base_currency_id will be assigned to this copy.
+-- - Shared currencies are not a feature, it is a temporary measure to handle Circular Dependency Between Users and Currencies.
+-- - User should not be able to change base currency to another. It would require a lot of recalculation. The user should be able to edit name or symbol.
+-- - It might be useful to let the user pick base currency from dropdown list during registration.
+--   This way user's currency will be created and assigned accordingly. It's exchange rate will be set to 1.
+-- - Storing files as BLOBs is OK. The application is not expected to be used by many users.
+-- - Exchange Rate History is not considered as feature at the moment.
+
+-- ==================================================
+-- 15. Todos
+-- ==================================================
+-- - Create triggers to prevent different id mismatches
+-- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split? What if the user wants to use the same tag for income / expense / transfer?
+-- - Consider removing transactions.currency_account_id and derive it from accounts.account_id via a join.
+-- - Consider removing transactions.currency_base_id and derive it from users.base_currency_id.
+-- - Consider handling Card Number Security. In the future the user may scan receipts from shops.
+--   With OCR, card number on the receipt will be associated with card number in database. It will help to automate adding new transactions.
+-- - Consider how to handle in the future how to associate a category with the products listed on the scanned receipt.
+-- - Ensure Tag Name uniqueness.
