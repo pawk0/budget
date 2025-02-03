@@ -148,26 +148,26 @@ Categorizes transactions and transfers.
 
 Records income and expense transactions.
 
-| Field                                | Type                       | Attributes                  | Comments                                           |
-|--------------------------------------|----------------------------|-----------------------------|----------------------------------------------------|
-| transaction_id                       | `INT`                      | PRIMARY KEY, AUTO_INCREMENT |                                                    |
-| user_id                              | `INT`                      | NOT NULL                    | Foreign Key to `user.user_id`                      |
-| transaction_type                     | `ENUM('Income','Expense')` | NOT NULL                    |                                                    |
-| account_id                           | `INT`                      | NOT NULL                    | Foreign Key to `account.account_id`                |
-| card_id                              | `INT`                      | NULL                        | Foreign Key to `card.card_id`                      |
-| category_id                          | `INT`                      | NOT NULL                    | Foreign Key to `category.category_id`              |
-| amount_transaction_currency          | `DECIMAL(18,2)`            | NOT NULL                    | Amount in transaction currency                     |
-| currency_transaction_id              | `INT`                      | NOT NULL                    | Foreign Key to `currency.currency_id`              |
-| amount_account_currency              | `DECIMAL(18,2)`            | NOT NULL                    | Amount in account currency                         |
-| currency_account_id                  | `INT`                      | NOT NULL                    | Should match account's `currency_id`               |
-| amount_base_currency                 | `DECIMAL(18,2)`            | NOT NULL                    | Amount in base currency                            |
-| currency_base_id                     | `INT`                      | NOT NULL                    | Should match `user.base_currency_id`               |
-| exchange_rate_transaction_to_account | `DECIMAL(18,8)`            | NOT NULL                    | Exchange rate from transaction to account currency |
-| exchange_rate_account_to_base        | `DECIMAL(18,8)`            | NOT NULL                    | Exchange rate from account to base currency        |
-| transaction_date                     | `DATETIME`                 | NOT NULL                    |                                                    |
-| note                                 | `TEXT`                     |                             |                                                    |
-| include_in_total                     | `BOOLEAN`                  | DEFAULT TRUE                |                                                    |
-| created_at                           | `DATETIME`                 | DEFAULT CURRENT_TIMESTAMP   |                                                    |
+| Field                                | Type                       | Attributes                  | Comments                                                                      |
+|--------------------------------------|----------------------------|-----------------------------|-------------------------------------------------------------------------------|
+| transaction_id                       | `INT`                      | PRIMARY KEY, AUTO_INCREMENT |                                                                               |
+| user_id                              | `INT`                      | NOT NULL                    | Foreign Key to `user.user_id`                                                 |
+| transaction_type                     | `ENUM('Income','Expense')` | NOT NULL                    |                                                                               |
+| account_id                           | `INT`                      | NOT NULL                    | Foreign Key to `account.account_id`                                           |
+| card_id                              | `INT`                      | NULL                        | Foreign Key to `card.card_id`                                                 |
+| category_id                          | `INT`                      | NOT NULL                    | Foreign Key to `category.category_id`                                         |
+| amount_transaction_currency          | `DECIMAL(18,2)`            | NOT NULL                    | Amount in transaction currency                                                |
+| currency_transaction_id              | `INT`                      | NOT NULL                    | **Foreign Key to `currency.currency_id`**                                     |
+| amount_account_currency              | `DECIMAL(18,2)`            | NOT NULL                    | Amount in account currency                                                    |
+| currency_account_id                  | `INT`                      | NOT NULL                    | **Foreign Key to `currency.currency_id`** (should match account's currency)   |
+| amount_base_currency                 | `DECIMAL(18,2)`            | NOT NULL                    | Amount in base currency                                                       |
+| currency_base_id                     | `INT`                      | NOT NULL                    | **Foreign Key to `currency.currency_id`** (should match user's base currency) |
+| exchange_rate_transaction_to_account | `DECIMAL(18,8)`            | NOT NULL                    | Exchange rate from transaction to account currency                            |
+| exchange_rate_account_to_base        | `DECIMAL(18,8)`            | NOT NULL                    | Exchange rate from account to base currency                                   |
+| transaction_date                     | `DATETIME`                 | NOT NULL                    |                                                                               |
+| note                                 | `TEXT`                     |                             |                                                                               |
+| include_in_total                     | `BOOLEAN`                  | DEFAULT TRUE                |                                                                               |
+| created_at                           | `DATETIME`                 | DEFAULT CURRENT_TIMESTAMP   |                                                                               |
 
 ---
 
@@ -175,25 +175,25 @@ Records income and expense transactions.
 
 Handles fund transfers between accounts, with optional marking as income or expense.
 
-| Field                   | Type                              | Attributes                  | Comments                                                     |
-|-------------------------|-----------------------------------|-----------------------------|--------------------------------------------------------------|
-| transfer_id             | `INT`                             | PRIMARY KEY, AUTO_INCREMENT |                                                              |
-| user_id                 | `INT`                             | NOT NULL                    | Foreign Key to `user.user_id`                                |
-| account_from_id         | `INT`                             | NOT NULL                    | Foreign Key to `account.account_id`                          |
-| account_to_id           | `INT`                             | NOT NULL                    | Foreign Key to `account.account_id`                          |
-| amount_from_original    | `DECIMAL(18,2)`                   | NOT NULL                    | Debited amount in source account's currency                  |
-| currency_from_id        | `INT`                             | NOT NULL                    | Foreign Key to `currency.currency_id`                        |
-| amount_to_original      | `DECIMAL(18,2)`                   | NOT NULL                    | Credited amount in destination account's currency            |
-| currency_to_id          | `INT`                             | NOT NULL                    | Foreign Key to `currency.currency_id`                        |
-| amount_base             | `DECIMAL(18,2)`                   | NOT NULL                    | Amount converted to base currency                            |
-| currency_base_id        | `INT`                             | NOT NULL                    | Should match `user.base_currency_id`                         |
-| exchange_rate_from_base | `DECIMAL(18,8)`                   | NOT NULL                    | Rate from `currency_from_id` to base currency                |
-| exchange_rate_to_base   | `DECIMAL(18,8)`                   | NOT NULL                    | Rate from `currency_to_id` to base currency                  |
-| transaction_date        | `DATETIME`                        | NOT NULL                    |                                                              |
-| note                    | `TEXT`                            |                             |                                                              |
-| is_marked               | `ENUM('None','Expense','Income')` | DEFAULT 'None'              | Indicates if the transfer is considered an expense or income |
-| category_id             | `INT`                             | NULL                        | Foreign Key to `category.category_id` if marked              |
-| created_at              | `DATETIME`                        | DEFAULT CURRENT_TIMESTAMP   |                                                              |
+| Field                   | Type                              | Attributes                  | Comments                                                                      |
+|-------------------------|-----------------------------------|-----------------------------|-------------------------------------------------------------------------------|
+| transfer_id             | `INT`                             | PRIMARY KEY, AUTO_INCREMENT |                                                                               |
+| user_id                 | `INT`                             | NOT NULL                    | Foreign Key to `user.user_id`                                                 |
+| account_from_id         | `INT`                             | NOT NULL                    | Foreign Key to `account.account_id`                                           |
+| account_to_id           | `INT`                             | NOT NULL                    | Foreign Key to `account.account_id`                                           |
+| amount_from_original    | `DECIMAL(18,2)`                   | NOT NULL                    | Debited amount in source account's currency                                   |
+| currency_from_id        | `INT`                             | NOT NULL                    | **Foreign Key to `currency.currency_id`**                                     |
+| amount_to_original      | `DECIMAL(18,2)`                   | NOT NULL                    | Credited amount in destination account's currency                             |
+| currency_to_id          | `INT`                             | NOT NULL                    | **Foreign Key to `currency.currency_id`**                                     |
+| amount_base             | `DECIMAL(18,2)`                   | NOT NULL                    | Amount converted to base currency                                             |
+| currency_base_id        | `INT`                             | NOT NULL                    | **Foreign Key to `currency.currency_id`** (should match user's base currency) |
+| exchange_rate_from_base | `DECIMAL(18,8)`                   | NOT NULL                    | Exchange rate from source currency to base currency                           |
+| exchange_rate_to_base   | `DECIMAL(18,8)`                   | NOT NULL                    | Exchange rate from destination currency to base currency                      |
+| transaction_date        | `DATETIME`                        | NOT NULL                    |                                                                               |
+| note                    | `TEXT`                            |                             |                                                                               |
+| is_marked               | `ENUM('None','Expense','Income')` | DEFAULT 'None'              | Indicates if the transfer is considered an expense or income                  |
+| category_id             | `INT`                             | NULL                        | Foreign Key to `category.category_id` if marked                               |
+| created_at              | `DATETIME`                        | DEFAULT CURRENT_TIMESTAMP   |                                                                               |
 
 ---
 
@@ -285,7 +285,7 @@ To improve query performance, the following indexes are recommended:
 ## **Notes**
 
 - **Foreign Key Relationships**:
-    - All foreign keys are maintained as per your preference, including those to the `currency` table.
+    - All currency ID fields in the transaction and transfer tables are now consistently defined as foreign keys to `currency.currency_id`.
     - Ensure that cascading rules are set appropriately (e.g., `ON DELETE CASCADE` or `ON DELETE SET NULL`) based on
       your application's needs.
 
