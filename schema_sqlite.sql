@@ -382,11 +382,12 @@ END;
 --   2. Insert the user’s base currency (with user_id set).
 --   3. Update the user’s base_currency_id to the new currency’s ID.
 -- - cards.card_number will be encrypted using application-level encryption before storage.
+-- - The user should be able to use the same tag in transactions and transfers.
 -- ==================================================
 -- 16. Additional Notes
 -- ==================================================
 -- - Create missing triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
--- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split? What if the user wants to use the same tag for income / expense / transfer?
+-- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split?
 -- - Consider how to handle in the future how to associate a category with the products listed on the scanned receipt.
 
 -- Prompt
