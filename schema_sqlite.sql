@@ -14,7 +14,7 @@ CREATE TABLE users
     username         TEXT UNIQUE NOT NULL,
     email            TEXT UNIQUE NOT NULL,
     password_hash    TEXT        NOT NULL,
-    base_currency_id INTEGER     NOT NULL,
+    base_currency_id INTEGER,
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (base_currency_id)
@@ -119,7 +119,7 @@ CREATE TABLE cards
     card_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL,
     name          TEXT    NOT NULL,
-    card_number   TEXT UNIQUE,
+    card_number   TEXT,
     account_id    INTEGER NOT NULL,
     description   TEXT,
     is_active     INTEGER  DEFAULT 1,
@@ -320,6 +320,9 @@ CREATE INDEX idx_account_groups_user_id ON account_groups (user_id);
 CREATE INDEX idx_accounts_user_id ON accounts (user_id);
 CREATE INDEX idx_accounts_currency_id ON accounts (currency_id);
 
+-- cards Table Indexes
+CREATE UNIQUE INDEX idx_cards_user_card ON cards (user_id, card_number);
+
 -- transactions Table Indexes
 CREATE INDEX idx_transactions_user_id ON transactions (user_id);
 CREATE INDEX idx_transactions_account_id ON transactions (account_id);
@@ -334,6 +337,7 @@ CREATE INDEX idx_transfers_currency_ids ON transfers (currency_from_id, currency
 
 -- tags Table Indexes
 CREATE INDEX idx_tags_user_id ON tags (user_id);
+CREATE UNIQUE INDEX idx_tags_user_name ON tags (user_id, name);
 
 -- tag_assignments Table Indexes
 CREATE INDEX idx_tag_assignments_user_id ON tag_assignments (user_id);
@@ -345,26 +349,60 @@ CREATE INDEX idx_attachments_user_id ON attachments (user_id);
 CREATE INDEX idx_attachments_record ON attachments (record_type, record_id);
 
 -- ==================================================
--- 14. Design Notes
+-- 14. Triggers
+-- ==================================================
+
+CREATE TRIGGER validate_category_type
+    BEFORE INSERT
+    ON transactions
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Category type mismatch')
+    WHERE (SELECT category_type FROM categories WHERE category_id = NEW.category_id) != NEW.transaction_type;
+END;
+
+CREATE TRIGGER validate_transaction_user
+    BEFORE INSERT
+    ON transactions
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'User mismatch')
+    WHERE (SELECT user_id FROM accounts WHERE account_id = NEW.account_id) != NEW.user_id;
+END;
+
+-- ==================================================
+-- 15. Design Notes
 -- ==================================================
 -- - The app is not implemented yet. There is no need to think about "ALTER TABLE" clauses. Changing table scheme itself is preferred.
 -- - By design there will be only one pre-populated currency with user_id = NULL.
 --   During registration, it's copy will be created and assigned with user's id. users.base_currency_id will be assigned to this copy.
 -- - Shared currencies are not a feature, it is a temporary measure to handle Circular Dependency Between Users and Currencies.
--- - User should not be able to change base currency to another. It would require a lot of recalculation. The user should be able to edit name or symbol.
+-- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
 -- - It might be useful to let the user pick base currency from dropdown list during registration.
 --   This way user's currency will be created and assigned accordingly. It's exchange rate will be set to 1.
 -- - Storing files as BLOBs is OK. The application is not expected to be used by many users.
 -- - Exchange Rate History is not considered as feature at the moment.
-
+-- - App uses SQLite as database.
+-- - The app doesn't allow changing account currencies once transactions or transfers exist.
+-- - Transfer may be marked as expense for example when the user transfers money from Account A to Loan Account and loan is being replayed It will be considered as expense for Account A or when user is transferring money to the account he cannot withdraw from, but it can be spent on buying things. Both cases would be an expense for the "Account From" Account.
+-- - Transfer may be marked as income when "Account From" is difficult to be withdrawn from. For example when small amounts of cashbacks are transferred to this account by the shop and the User may withdraw it but only when account balance is higher than 50 dollars. Withdrawing from this account to "Account To" would be considered as an income for the "Account To".
+-- - During registration:
+--   1. Create the user with base_currency_id = NULL.
+--   2. Insert the user’s base currency (with user_id set).
+--   3. Update the user’s base_currency_id to the new currency’s ID.
+--   Application logic must enforce base_currency_id after registration.
+-- - cards.card_number will be encrypted using application-level encryption before storage.
 -- ==================================================
--- 15. Todos
+-- 16. Additional Notes
 -- ==================================================
--- - Create triggers to prevent different id mismatches
+-- - Create triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
 -- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split? What if the user wants to use the same tag for income / expense / transfer?
--- - Consider removing transactions.currency_account_id and derive it from accounts.account_id via a join.
--- - Consider removing transactions.currency_base_id and derive it from users.base_currency_id.
--- - Consider handling Card Number Security. In the future the user may scan receipts from shops.
---   With OCR, card number on the receipt will be associated with card number in database. It will help to automate adding new transactions.
 -- - Consider how to handle in the future how to associate a category with the products listed on the scanned receipt.
--- - Ensure Tag Name uniqueness.
+
+-- Prompt
+-- Consider any design flaws that this schema might have.
+-- Explain every flaw.
+-- Provide solutions.
+-- Provide proposals how to make it better.
+-- You can doubt Design Notes if you have good reason.
+-- Additionally consider thoughts mentioned in Additional Notes
