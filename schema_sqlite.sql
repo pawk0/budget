@@ -221,8 +221,6 @@ CREATE TABLE transfers
     exchange_rate_to_base   REAL     NOT NULL,
     transfer_date           DATETIME NOT NULL,
     note                    TEXT,
-    is_marked               TEXT CHECK (is_marked IN ('None', 'Expense', 'Income')) DEFAULT 'None',
-    category_id             INTEGER,
     created_at              DATETIME                                                DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES users (user_id)
@@ -233,9 +231,6 @@ CREATE TABLE transfers
     FOREIGN KEY (account_to_id)
         REFERENCES accounts (account_id)
         ON DELETE CASCADE,
-    FOREIGN KEY (category_id)
-        REFERENCES categories (category_id)
-        ON DELETE SET NULL,
     FOREIGN KEY (currency_from_id)
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
@@ -376,11 +371,10 @@ END;
 -- - Shared currencies are not a feature.
 -- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
 -- - Storing files as BLOBs is OK. The application is not expected to be used by many users.
--- - Exchange Rate History is not considered as feature at the moment.
+-- - Different currency transactions and transfers are rare. There is no need to store historical rates in another table.
+-- - I want to keep amounts and exchange rates in transfer / transaction tables. Calculating amounts on the fly may lead to round off errors.
 -- - App uses SQLite as database.
 -- - The app doesn't allow changing account currencies once transactions or transfers exist.
--- - Transfer may be marked as expense for example when the user transfers money from Account A to Loan Account and loan is being replayed It will be considered as expense for Account A or when user is transferring money to the account he cannot withdraw from, but it can be spent on buying things. Both cases would be an expense for the "Account From" Account.
--- - Transfer may be marked as income when "Account From" is difficult to be withdrawn from. For example when small amounts of cashbacks are transferred to this account by the shop and the User may withdraw it but only when account balance is higher than 50 dollars. Withdrawing from this account to "Account To" would be considered as an income for the "Account To".
 -- - It might be useful to let the user pick base currency from dropdown list during registration.
 --   This way user's currency will be created and assigned accordingly. It's exchange rate will be set to 1.
 -- - During registration:
@@ -392,7 +386,7 @@ END;
 -- ==================================================
 -- 16. Additional Notes
 -- ==================================================
--- - Create triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
+-- - Create missing triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
 -- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split? What if the user wants to use the same tag for income / expense / transfer?
 -- - Consider how to handle in the future how to associate a category with the products listed on the scanned receipt.
 
