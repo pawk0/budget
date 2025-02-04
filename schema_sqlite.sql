@@ -381,7 +381,6 @@ END;
 --   1. Create the user with base_currency_id = NULL.
 --   2. Insert the user’s base currency (with user_id set).
 --   3. Update the user’s base_currency_id to the new currency’s ID.
---   Application logic must enforce base_currency_id after registration.
 -- - cards.card_number will be encrypted using application-level encryption before storage.
 -- ==================================================
 -- 16. Additional Notes
