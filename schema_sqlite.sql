@@ -221,7 +221,7 @@ CREATE TABLE transfers
     exchange_rate_to_base   REAL     NOT NULL,
     transfer_date           DATETIME NOT NULL,
     note                    TEXT,
-    created_at              DATETIME                                                DEFAULT CURRENT_TIMESTAMP,
+    created_at              DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES users (user_id)
         ON DELETE CASCADE,
@@ -365,8 +365,77 @@ BEGIN
     WHERE (SELECT user_id FROM accounts WHERE account_id = NEW.account_id) != NEW.user_id;
 END;
 
+CREATE TRIGGER validate_transaction_category_user
+    BEFORE INSERT
+    ON transactions
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Category user mismatch')
+    WHERE (SELECT user_id FROM categories WHERE category_id = NEW.category_id) != NEW.user_id;
+END;
+
+CREATE TRIGGER validate_card_account_user
+    BEFORE INSERT
+    ON cards
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Account does not belong to user')
+    WHERE (SELECT user_id FROM accounts WHERE account_id = NEW.account_id) != NEW.user_id;
+END;
+
+-- Ensure account currency matches user
+CREATE TRIGGER validate_account_currency_user
+    BEFORE INSERT
+    ON accounts
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Currency does not belong to user')
+    WHERE (SELECT user_id FROM currencies WHERE currency_id = NEW.currency_id) != NEW.user_id;
+END;
+
+-- Ensure user's base currency belongs to them
+CREATE TRIGGER validate_user_base_currency
+    BEFORE UPDATE
+    ON users
+    FOR EACH ROW
+    WHEN NEW.base_currency_id IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'Base currency does not belong to user')
+    WHERE (SELECT user_id FROM currencies WHERE currency_id = NEW.base_currency_id) != NEW.user_id;
+END;
+
+-- Ensure transaction currencies belong to user
+CREATE TRIGGER validate_transaction_currencies_user
+    BEFORE INSERT
+    ON transactions
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Currency user mismatch')
+    WHERE (SELECT user_id FROM currencies WHERE currency_id = NEW.currency_transaction_id) != NEW.user_id
+       OR (SELECT user_id FROM currencies WHERE currency_id = NEW.currency_account_id) != NEW.user_id
+       OR (SELECT user_id FROM currencies WHERE currency_id = NEW.currency_base_id) != NEW.user_id;
+END;
+
+CREATE TRIGGER validate_transaction_category_user
+    BEFORE INSERT
+    ON transactions
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Category user mismatch')
+    WHERE (SELECT user_id FROM categories WHERE category_id = NEW.category_id) != NEW.user_id;
+END;
+
+CREATE TRIGGER validate_card_account_user
+    BEFORE INSERT
+    ON cards
+    FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'Account does not belong to user')
+    WHERE (SELECT user_id FROM accounts WHERE account_id = NEW.account_id) != NEW.user_id;
+END;
+
 -- ==================================================
--- 15. Design Notes
+-- 15. Design Notes [IMPORTANT]
 -- ==================================================
 -- - Shared currencies are not a feature.
 -- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
@@ -374,9 +443,7 @@ END;
 -- - Different currency transactions and transfers are rare. There is no need to store historical rates in another table.
 -- - I want to keep amounts and exchange rates in transfer / transaction tables. Calculating amounts on the fly may lead to round off errors.
 -- - App uses SQLite as database.
--- - The app doesn't allow changing account currencies once transactions or transfers exist.
--- - It might be useful to let the user pick base currency from dropdown list during registration.
---   This way user's currency will be created and assigned accordingly. It's exchange rate will be set to 1.
+-- - It might be useful to let the user pick base currency from dropdown list during registration. This way user's currency will be created and assigned accordingly. It's exchange rate will be set to 1.
 -- - During registration:
 --   1. Create the user with base_currency_id = NULL.
 --   2. Insert the user’s base currency (with user_id set).
@@ -387,14 +454,13 @@ END;
 -- 16. Additional Notes
 -- ==================================================
 -- - Create missing triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
--- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind. Should they be split?
--- - Consider how to handle in the future how to associate a category with the products listed on the scanned receipt.
+-- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind.
 
--- Prompt
--- Consider any design flaws that this schema might have.
--- Explain every flaw.
--- Provide solutions.
--- Show required changes in code.
--- Provide proposals how to make it better.
--- You can doubt Design Notes if you have good reason.
--- Additionally consider thoughts mentioned in Additional Notes
+Consider any design flaws that this schema might have.
+Explain every flaw.
+Provide solutions.
+Show required changes in code.
+Provide proposals how to make it better.
+You can doubt Design Notes if you have good reason.
+Additionally consider thoughts mentioned in Additional Notes.
+Add missing comments in triggers.
