@@ -347,6 +347,7 @@ CREATE INDEX idx_attachments_record ON attachments (record_type, record_id);
 -- 14. Triggers
 -- ==================================================
 
+-- Validate Category Type in Transactions
 CREATE TRIGGER validate_category_type
     BEFORE INSERT
     ON transactions
@@ -456,11 +457,11 @@ END;
 -- - Create missing triggers to prevent different id mismatches, think how to handle that considering that app uses sqlite database.
 -- - Reconsider Polymorphic Associations (Tags & Attachments). Have Category-Transaction Type Mismatches in mind.
 
-Consider any design flaws that this schema might have.
-Explain every flaw.
-Provide solutions.
-Show required changes in code.
-Provide proposals how to make it better.
-You can doubt Design Notes if you have good reason.
-Additionally consider thoughts mentioned in Additional Notes.
-Add missing comments in triggers.
+    Consider any design flaws that this schema might have.
+    Explain every flaw.
+    Provide solutions.
+    Show required changes in code.
+    Provide proposals how to make it better.
+    You can doubt Design Notes if you have good reason.
+    Additionally consider thoughts mentioned in Additional Notes.
+    Add missing comments in triggers.
