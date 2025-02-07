@@ -11,7 +11,6 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE users
 (
     user_id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    username         TEXT UNIQUE NOT NULL,
     email            TEXT UNIQUE NOT NULL,
     password_hash    TEXT        NOT NULL,
     base_currency_id INTEGER,
@@ -116,7 +115,7 @@ CREATE TABLE accounts
 
 CREATE TABLE cards
 (
-    card_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL,
     name          TEXT    NOT NULL,
     card_number   TEXT,
