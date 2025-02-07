@@ -278,6 +278,27 @@ CREATE TABLE tag_assignments
 -- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations. It has to be handled in application logic.
 
 -- ==================================================
+-- 12. Attachments Table
+-- ==================================================
+
+CREATE TABLE attachments
+(
+    attachment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER                                                   NOT NULL,
+    record_type   TEXT CHECK (record_type IN ('Transactions', 'Transfers')) NOT NULL,
+    record_id     INTEGER                                                   NOT NULL,
+    file_name     TEXT                                                      NOT NULL,
+    file_type     TEXT                                                      NOT NULL,
+    file_data     BLOB                                                      NOT NULL,
+    uploaded_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id)
+        REFERENCES users (user_id)
+        ON DELETE CASCADE
+);
+-- Note: As with tag_assignments, handle 'record_id' integrity in application logic.
+
+
+-- ==================================================
 -- 15. Design Notes [IMPORTANT]
 -- ==================================================
 -- - Shared currencies are not a feature.
