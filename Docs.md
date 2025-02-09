@@ -270,8 +270,6 @@ Manages credit or debit cards linked to bank accounts.
 - **Flexibility**: The schema accommodates multiple currencies, various transaction types, and detailed tracking of
   financial activities.
 
----
-
 ### **Usage Scenarios**
 
 #### **Recording a Transfer**
@@ -323,3 +321,5 @@ Manages credit or debit cards linked to bank accounts.
 3. **Create Expense Items**:
     - For each product purchased, create an `expense_items` record
     - Link to `expenses` and `products`
+
+---
