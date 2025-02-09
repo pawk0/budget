@@ -89,6 +89,7 @@ Table cards {
 Table incomes {
   id                              integer       [primary key, increment]
   bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account credited for the income']
+  category_id                     integer       [not null, ref: > income_categories.id, note: 'Income category']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the income']
   amount_in_transaction_currency  decimal(15,2) [not null, note: 'Income amount in currency of the income']
   amount_in_user_currency         decimal(15,2) [not null, note: 'Income amount in user base currency']
@@ -170,4 +171,10 @@ Table transfer_tags {
   indexes {
     (transfer_id, tag_id) [unique]
   }
+}
+
+Table income_categories {
+  id          integer       [primary key, increment]
+  name        varchar(255)  [not null, unique, note: 'Category name (e.g., Salary, Gift)']
+  created_at  timestamp     [not null, default: `now()`, note: 'Timestamp of category creation']
 }
