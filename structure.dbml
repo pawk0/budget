@@ -104,7 +104,7 @@ Table incomes {
   currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the income']
   user_base_amount    decimal(15,2) [not null, note: 'Income amount in user base currency']
   exchange_rate       decimal(18,8) [not null, note: 'Exchange rate to user base currency at time of income']
-  received_date       timestamp     [not null, default: `now()`, note: 'Date the income was received']
+  income_date         timestamp     [not null, default: `now()`, note: 'Date the income was received']
   note                text          [note: 'Additional notes about the income']
 }
 
@@ -138,6 +138,7 @@ Table expenses {
 Table expense_items {
   id          integer       [primary key, increment]
   expense_id  integer       [not null, ref: > expenses.id, note: 'Associated expense']
+  shop_id     integer       [ref: > shops.id, note: 'Shop where the product was purchased']
   product_id  integer       [not null, ref: > products.id, note: 'Purchased product']
   quantity    decimal(10,3) [not null, note: 'Quantity of the product purchased']
   unit_price  decimal(15,2) [not null, note: 'Unit price of the product in expense currency']
