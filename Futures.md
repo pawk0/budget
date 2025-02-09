@@ -60,3 +60,8 @@
 - indexes
 - triggers
 - what if for example product package size changes, but keeps it's barcode. How does the app handle that?
+
+---
+
+#### Prompt examples
+- ensure app handles edge cases, maintains data integrity, and provides clear user feedback.
