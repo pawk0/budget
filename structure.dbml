@@ -3,31 +3,48 @@
 
 Table products {
   id                  integer       [primary key, increment]
-  name                varchar(255)  [not null, unique, note: 'Name of the product']
-  barcode             varchar(50)   [not null, unique, note: 'Product barcode']
+  user_id             integer       [not null, ref: > users.id, note: 'Owner']
+  name                varchar(255)  [not null, note: 'Product name']
+  barcode             varchar(50)   [not null, note: 'Product barcode']
   product_category_id integer       [not null, ref: > product_categories.id, note: 'Reference to product category']
   package_size        decimal(10,3) [not null, note: 'Size of a single unit (e.g., 1.5 liters/kg per item)']
   unit                varchar(10)   [not null, note: 'Unit of measurement (e.g., L, kg, pcs)']
   deleted_at          timestamp     [note: 'Timestamp when the product was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Product names are unique per user']
+    (user_id, barcode) [unique, note: 'Barcodes are unique per user']
+  }
 }
 
 
 Table product_categories {
   id         integer      [primary key, increment]
-  name       varchar(255) [not null, unique, note: 'Category name']
+  user_id    integer      [not null, ref: > users.id, note: 'Owner']
+  name       varchar(255) [not null, note: 'Category name']
   deleted_at timestamp    [note: 'Timestamp when the category was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Category names are unique per user']
+  }
 }
 
 
 Table shops {
   id         integer       [primary key, increment]
-  name       varchar(255)  [not null, unique, note: 'Shop name']
+  user_id    integer       [not null, ref: > users.id, note: 'Owner']
+  name       varchar(255)  [not null, note: 'Shop name'] // Updated: Removed global unique
   deleted_at timestamp     [note: 'Timestamp when the shop was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Shop names are unique per user']
+  }
 }
 
 
 Table product_prices {
   id                     integer       [primary key, increment]
+  user_id                integer       [not null, ref: > users.id, note: 'Owner']
   product_id             integer       [not null, ref: > products.id, note: 'Reference to the product']
   shop_id                integer       [not null, ref: > shops.id, note: 'Reference to the shop']
   price                  decimal(10,2) [not null, note: 'Price of the product']
@@ -36,17 +53,23 @@ Table product_prices {
   effective_date         timestamp     [not null, default: `now()`, note: 'Date when the price was effective']
 
   indexes {
-    (product_id, shop_id) [unique]
+    (user_id, product_id, shop_id) [unique, note: 'Unique price per user, product, and shop']
   }
 }
 
 Table currencies {
   id            integer       [primary key, increment]
-  name          varchar(50)   [not null, unique, note: 'Currency name']
-  iso_code      char(3)       [not null, unique, note: 'ISO currency code (e.g., USD, EUR)']
+  user_id       integer       [not null, ref: > users.id, note: 'Owner']
+  name          varchar(50)   [not null, note: 'Currency name']
+  iso_code      char(3)       [not null, note: 'ISO currency code (e.g., USD, EUR)']
   exchange_rate decimal(18,8) [not null, default: 1.0, note: 'Latest exchange rate to base currency']
   updated_at    timestamp     [not null, default: `now()`, note: 'Exchange rate last updated at']
   deleted_at    timestamp     [note: 'Timestamp when the currency was soft-deleted']
+
+  indexes {
+    (user_id, iso_code) [unique, note: 'Currency codes are unique per user']
+    (user_id, name) [unique, note: 'Currency names are unique per user']
+  }
 }
 
 
@@ -62,40 +85,55 @@ Table users {
 
 Table account_groups {
   id         integer      [primary key, increment]
-  user_id    integer      [not null, ref: > users.id, note: 'Owner of the account group']
+  user_id    integer      [not null, ref: > users.id, note: 'Owner']
   name       varchar(255) [not null, note: 'Account group name']
-  note       text         [note: 'Additional notes about the account group']
+  note       text         [note: 'Additional notes']
   deleted_at timestamp    [note: 'Timestamp when the account group was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Group names are unique per user']
+  }
 }
 
 
 Table bank_accounts {
   id                integer       [primary key, increment]
+  user_id           integer       [not null, ref: > users.id, note: 'Owner']
   account_group_id  integer       [not null, ref: > account_groups.id, note: 'Associated account group']
   currency_id       integer       [not null, ref: > currencies.id, note: 'Currency of the bank account']
   name              varchar(255)  [not null, note: 'Bank account name']
-  note              text          [note: 'Additional notes about the bank account']
+  note              text          [note: 'Additional notes']
   include_in_total  boolean       [not null, default: true, note: 'Include in total calculations']
   is_visible        boolean       [not null, default: true, note: 'Visibility status of the account']
   created_at        timestamp     [not null, default: `now()`, note: 'Account creation date']
   closed_at         timestamp     [default: null, note: 'Account closure date']
   deleted_at        timestamp     [note: 'Timestamp when the bank account was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Account names are unique per user']
+  }
 }
 
 
 Table cards {
   id               integer       [primary key, increment]
+  user_id          integer       [not null, ref: > users.id, note: 'Owner']
   bank_account_id  integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
   name             varchar(255)  [not null, note: 'Card name']
-  last_four_digits varchar(4)   [not null, note: 'Last 4 digits of the card (masked in UI)']
-  note             text          [note: 'Additional notes about the card']
-  created_at       timestamp     [not null, default: `now()`, note: 'Card issuance date']
+  last_four_digits varchar(4)    [not null, note: 'Last 4 digits of the card']
+  note             text          [note: 'Additional notes']
+  created_at       timestamp     [not null, default: `now()`]
   closed_at        timestamp     [default: null, note: 'Card closure date']
   deleted_at       timestamp     [note: 'Timestamp when the card was soft-deleted']
+
+  indexes {
+    (user_id, last_four_digits) [unique, note: 'Card numbers are unique per user']
+  }
 }
 
 Table incomes {
   id                              integer       [primary key, increment]
+  user_id                         integer       [not null, ref: > users.id, note: 'Owner']
   bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account credited for the income']
   category_id                     integer       [not null, ref: > income_categories.id, note: 'Income category']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the income']
@@ -103,24 +141,26 @@ Table incomes {
   amount_in_user_currency         decimal(15,2) [not null, note: 'Income amount in user base currency']
   amount_in_bank_account_currency decimal(15,2) [not null, note: 'Income amount in bank account currency']
   income_date                     timestamp     [not null, default: `now()`, note: 'Date the income was received']
-  note                            text          [note: 'Additional notes about the income']
+  note                            text          [note: 'Additional notes']
   deleted_at                      timestamp     [note: 'Timestamp when the income was soft-deleted']
 }
 
 Table transfers {
   id                 integer       [primary key, increment]
+  user_id            integer       [not null, ref: > users.id, note: 'Owner']
   from_account_id    integer       [not null, ref: > bank_accounts.id, note: 'Source bank account']
   to_account_id      integer       [not null, ref: > bank_accounts.id, note: 'Destination bank account']
   amount_from        decimal(15,2) [not null, note: 'Amount deducted from source account (in source account currency)']
   amount_to          decimal(15,2) [not null, note: 'Amount credited to destination account (in destination account currency)']
   amount_user_base   decimal(15,2) [not null, note: 'Amount in user\'s base currency']
   transfer_date      timestamp     [not null, default: `now()`, note: 'Transfer creation timestamp']
-  note               text          [note: 'Additional notes about the transfer']
+  note               text          [note: 'Additional notes']
   deleted_at         timestamp     [note: 'Timestamp when the transfer was soft-deleted']
 }
 
 Table expenses {
   id                              integer       [primary key, increment]
+  user_id                         integer       [not null, ref: > users.id, note: 'Owner']
   bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account debited for the expense']
   shop_id                         integer       [not null, ref: > shops.id, note: 'Shop where the expense occurred']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the expense']
@@ -128,12 +168,13 @@ Table expenses {
   amount_in_user_currency         decimal(15,2) [not null, note: 'Expense amount in user base currency']
   amount_in_bank_account_currency decimal(15,2) [not null, note: 'Expense amount in bank account currency']
   expense_date                    timestamp     [not null, default: `now()`, note: 'Date of the expense']
-  note                            text          [note: 'Additional notes about the expense']
+  note                            text          [note: 'Additional notes']
   deleted_at                      timestamp     [note: 'Timestamp when the expense was soft-deleted']
 }
 
 Table expense_items {
   id          integer       [primary key, increment]
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   expense_id  integer       [not null, ref: > expenses.id, note: 'Associated expense']
   product_id  integer       [not null, ref: > products.id, note: 'Purchased product']
   quantity    decimal(10,3) [not null, note: 'Quantity of the product purchased']
@@ -148,13 +189,19 @@ Table expense_items {
 
 Table tags {
   id          integer       [primary key, increment]
-  name        varchar(255)  [not null, unique, note: 'Name of the tag (e.g., "Groceries", "Tax")']
-  created_at  timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was created']
-  deleted_at          timestamp     [note: 'Timestamp when the tag was soft-deleted']
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
+  name        varchar(255)  [not null, note: 'Tag name (e.g., "Groceries", "Tax")']
+  created_at  timestamp     [not null, default: `now()`]
+  deleted_at  timestamp     [note: 'Timestamp when the tag was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Tag names are unique per user']
+  }
 }
 
 Table income_tags {
   id          integer       [primary key, increment]
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   income_id   integer       [not null, ref: > incomes.id, note: 'Reference to the income transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the income']
@@ -167,6 +214,7 @@ Table income_tags {
 
 Table expense_tags {
   id          integer       [primary key, increment]
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   expense_id  integer       [not null, ref: > expenses.id, note: 'Reference to the expense transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the expense']
@@ -179,6 +227,7 @@ Table expense_tags {
 
 Table transfer_tags {
   id          integer       [primary key, increment]
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   transfer_id integer       [not null, ref: > transfers.id, note: 'Reference to the transfer transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the transfer']
@@ -191,7 +240,12 @@ Table transfer_tags {
 
 Table income_categories {
   id          integer       [primary key, increment]
-  name        varchar(255)  [not null, unique, note: 'Category name (e.g., Salary, Gift)']
-  created_at  timestamp     [not null, default: `now()`, note: 'Timestamp of category creation']
+  user_id     integer       [not null, ref: > users.id, note: 'Owner']
+  name        varchar(255)  [not null, note: 'Category name (e.g., Salary, Gift)']
+  created_at  timestamp     [not null, default: `now()`]
   deleted_at  timestamp     [note: 'Timestamp when the category was soft-deleted']
+
+  indexes {
+    (user_id, name) [unique, note: 'Category names are unique per user']
+  }
 }

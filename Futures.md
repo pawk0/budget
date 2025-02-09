@@ -1,3 +1,13 @@
+### **Notes for Application Logic**
+- Foreign Key Validation:
+  - Ensure referenced records (e.g., `products.id in product_prices`) belong to the same user as the parent record.
+  - Example: When inserting into `product_prices`, validate that `product_prices.user_id = products.user_id`.
+- Soft-deleted records must be Filter out by checking `WHERE deleted_at IS NULL`.
+- Ensure all `DELETE` operations set `deleted_at` instead of hard-deleting records.
+- Filter out soft-deleted records in queries (e.g., `WHERE deleted_at IS NULL`).
+- The `users.base_currency_id` must reference a currency owned by the user (`currencies.user_id = users.id`).
+---
+
 ### **Usage Scenarios**
 
 #### **Customized Dashboards**
@@ -24,19 +34,10 @@
 
 ---
 
-#### **Price Comparison and Optimizations**
-
-1. **Compare Prices Across Shops**:
-    - Query `product_prices` to compare prices of the same product at different shops.
-
----
-
 #### **Additional todos**
+- Compare Prices of products Across Shops
 - price / kg or l in `product_prices` table (maybe a calculated field)
 - split payments (pay for an expense with 2 or more accounts), (probably expense-level splits would be considered)
 - indexes
 - triggers
-- soft-deleted records must be Filter out by checking `WHERE deleted_at IS NULL`.
-- Ensure all `DELETE` operations set `deleted_at` instead of hard-deleting records.
-- Filter out soft-deleted records in queries (e.g., `WHERE deleted_at IS NULL`).
 - what if for example product package size changes, but keeps it's barcode. How does the app handle that?
