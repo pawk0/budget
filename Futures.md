@@ -32,5 +32,5 @@
 ---
 
 #### **Additional todos**
-- price / kg or l in `product_prices`
+- price / kg or l in `product_prices` table (maybe a calculated field)
 - split payments (pay for an expense with 2 or more accounts), (probably expense-level splits would be considered)

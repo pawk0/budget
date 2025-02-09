@@ -106,7 +106,7 @@ Table transfers {
   amount_to          decimal(15,2) [not null, note: 'Amount credited to destination account (in destination account currency)']
   amount_user_base   decimal(15,2) [not null, note: 'Amount in user\'s base currency']
   transfer_date      timestamp     [not null, default: `now()`, note: 'Transfer creation timestamp']
-  note                            text          [note: 'Additional notes about the transfer']
+  note               text          [note: 'Additional notes about the transfer']
 }
 
 Table expenses {
