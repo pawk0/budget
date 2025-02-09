@@ -323,3 +323,157 @@ Manages credit or debit cards linked to bank accounts.
     - Link to `expenses` and `products`
 
 ---
+
+## **5. Appendix**
+
+### **Full DBML Schema**
+
+```DBML
+// Use DBML to define your database structure
+// Docs: https://dbml.dbdiagram.io/docs
+
+Table products {
+  id                  integer       [primary key, increment]
+  name                varchar(255)  [not null, unique, note: 'Name of the product']
+  barcode             varchar(50)   [not null, unique, note: 'Product barcode']
+  product_category_id integer       [not null, ref: > product_categories.id, note: 'Reference to product category']
+  unit_quantity       decimal(10,3) [not null, note: 'Quantity in units (e.g., 1.5 for liters or kg)']
+  unit                varchar(10)   [not null, note: 'Unit of quantity (e.g., l, kg)']
+}
+
+
+Table product_categories {
+  id   integer       [primary key, increment]
+  name varchar(255)  [not null, unique, note: 'Category name']
+}
+
+
+Table shops {
+  id   integer       [primary key, increment]
+  name varchar(255)  [not null, unique, note: 'Shop name']
+}
+
+
+Table product_price_history {
+  id          integer       [primary key, increment]
+  product_id  integer       [not null, ref: > products.id, note: 'Reference to the product']
+  shop_id     integer       [not null, ref: > shops.id, note: 'Reference to the shop']
+  price       decimal(10,2) [not null, note: 'Price of the product']
+  quantity    decimal(10,3) [not null, note: 'Quantity in units (e.g., 1.5 for kg or l)']
+  effective_date timestamp  [not null, default: `now()`, note: 'Date when the price was effective']
+}
+
+
+Table currencies {
+  id            integer       [primary key, increment]
+  name          varchar(50)   [not null, unique, note: 'Currency name']
+  iso_code      char(3)       [not null, unique, note: 'ISO currency code (e.g., USD, EUR)']
+  exchange_rate decimal(18,8) [not null, default: 1.0, note: 'Exchange rate to base currency']
+  updated_at    timestamp     [not null, default: `now()`, note: 'Exchange rate last updated at']
+}
+
+
+Table users {
+  id               integer       [primary key, increment]
+  login            varchar(255)  [not null, unique, note: 'User login']
+  password_hash    varchar(255)  [not null, note: 'Hashed user password']
+  base_currency_id integer       [not null, ref: > currencies.id, note: 'User\'s base currency']
+  created_at       timestamp     [not null, default: `now()`, note: 'User account creation date']
+}
+
+
+Table account_groups {
+  id       integer       [primary key, increment]
+  user_id  integer       [not null, ref: > users.id, note: 'Owner of the account group']
+  name     varchar(255)  [not null, note: 'Account group name']
+  note     text          [note: 'Additional notes about the account group']
+}
+
+
+Table bank_accounts {
+  id                integer       [primary key, increment]
+  account_group_id  integer       [not null, ref: > account_groups.id, note: 'Associated account group']
+  currency_id       integer       [not null, ref: > currencies.id, note: 'Currency of the bank account']
+  name              varchar(255)  [not null, note: 'Bank account name']
+  note              text          [note: 'Additional notes about the bank account']
+  include_in_total  boolean       [not null, default: true, note: 'Include in total calculations']
+  is_visible        boolean       [not null, default: true, note: 'Visibility status of the account']
+  created_at        timestamp     [not null, default: `now()`, note: 'Account creation date']
+  closed_at         timestamp     [default: null, note: 'Account closure date']
+}
+
+
+Table cards {
+  id              integer       [primary key, increment]
+  bank_account_id integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
+  name            varchar(255)  [not null, note: 'Card name']
+  card_number     varchar(50)   [not null, unique, note: 'Card number']
+  note            text          [note: 'Additional notes about the card']
+  created_at      timestamp     [not null, default: `now()`, note: 'Card issuance date']
+  closed_at       timestamp     [default: null, note: 'Card closure date']
+}
+
+Table transactions {
+  id                  integer       [primary key, increment]
+  bank_account_id     integer       [not null, ref: > bank_accounts.id, note: 'Bank account associated with the transaction']
+  amount              decimal(15,2) [not null, note: 'Transaction amount (positive for credit, negative for debit)']
+  currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the transaction']
+  user_base_amount    decimal(15,2) [not null, note: 'Transaction amount in user base currency']
+  exchange_rate       decimal(18,8) [not null, note: 'Exchange rate to user base currency at the time of transaction']
+  transaction_type    varchar(50)   [not null, note: 'Type of transaction (e.g., transfer, income, expense)']
+  note                text          [note: 'Description or notes about the transaction']
+  related_entity_id   integer       [note: 'Reference to related entity (transfer id, income id, expense id)']
+  created_at          timestamp     [not null, default: `now()`, note: 'Transaction creation timestamp']
+}
+
+Table incomes {
+  id                  integer       [primary key, increment]
+  user_id             integer       [not null, ref: > users.id, note: 'User receiving the income']
+  transaction_id      integer       [not null, ref: > transactions.id, note: 'Associated transaction']
+  source              varchar(255)  [not null, note: 'Source of the income']
+  amount              decimal(15,2) [not null, note: 'Income amount in account currency']
+  currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the income']
+  user_base_amount    decimal(15,2) [not null, note: 'Income amount in user base currency']
+  exchange_rate       decimal(18,8) [not null, note: 'Exchange rate to user base currency at time of income']
+  received_date       timestamp     [not null, default: `now()`, note: 'Date the income was received']
+  note                text          [note: 'Additional notes about the income']
+}
+
+Table transfers {
+  id                  integer       [primary key, increment]
+  from_transaction_id integer       [not null, ref: > transactions.id, note: 'Transaction deducting from source account']
+  to_transaction_id   integer       [not null, ref: > transactions.id, note: 'Transaction adding to destination account']
+  from_account_id     integer       [not null, ref: > bank_accounts.id, note: 'Source bank account']
+  to_account_id       integer       [not null, ref: > bank_accounts.id, note: 'Destination bank account']
+  amount_from         decimal(15,2) [not null, note: 'Amount deducted from source account (in source currency)']
+  amount_to           decimal(15,2) [not null, note: 'Amount credited to destination account (in destination currency)']
+  amount_user_base    decimal(15,2) [not null, note: 'Amount in user\'s base currency']
+  exchange_rate_from  decimal(18,8) [not null, note: 'Exchange rate from source currency to base currency at time of transfer']
+  exchange_rate_to    decimal(18,8) [not null, note: 'Exchange rate from destination currency to base currency at time of transfer']
+  created_at          timestamp     [not null, default: `now()`, note: 'Transfer creation timestamp']
+}
+
+Table expenses {
+  id                  integer       [primary key, increment]
+  user_id             integer       [not null, ref: > users.id, note: 'User who made the expense']
+  transaction_id      integer       [not null, ref: > transactions.id, note: 'Associated transaction']
+  shop_id             integer       [ref: > shops.id, note: 'Shop where the expense occurred']
+  amount              decimal(15,2) [not null, note: 'Expense amount in account currency']
+  currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the expense']
+  user_base_amount    decimal(15,2) [not null, note: 'Expense amount in user base currency']
+  exchange_rate       decimal(18,8) [not null, note: 'Exchange rate to user base currency at time of expense']
+  expense_date        timestamp     [not null, default: `now()`, note: 'Date of the expense']
+  note                text          [note: 'Additional notes about the expense']
+}
+
+Table expense_items {
+  id          integer       [primary key, increment]
+  expense_id  integer       [not null, ref: > expenses.id, note: 'Associated expense']
+  product_id  integer       [not null, ref: > products.id, note: 'Purchased product']
+  quantity    decimal(10,3) [not null, note: 'Quantity of the product purchased']
+  unit_price  decimal(15,2) [not null, note: 'Unit price of the product in expense currency']
+  total_price decimal(15,2) [not null, note: 'Total price (quantity * unit_price)']
+}
+```
+
+---
