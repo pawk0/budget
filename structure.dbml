@@ -1,19 +1,21 @@
 // Use DBML to define your database structure
 // Docs: https://dbml.dbdiagram.io/docs
 
-Table product_categories {
-  id   integer       [primary key, increment]
-  name varchar(255)  [not null, unique, note: 'Category name']
-}
-
 Table products {
   id                  integer       [primary key, increment]
-  name                varchar(255)  [not null, unique, note: 'Product name']
+  name                varchar(255)  [not null, unique, note: 'Name of the product']
   barcode             varchar(50)   [not null, unique, note: 'Product barcode']
   product_category_id integer       [not null, ref: > product_categories.id, note: 'Reference to product category']
   unit_quantity       decimal(10,3) [not null, note: 'Quantity in units (e.g., 1.5 for liters or kg)']
   unit                varchar(10)   [not null, note: 'Unit of quantity (e.g., l, kg)']
 }
+
+
+Table product_categories {
+  id   integer       [primary key, increment]
+  name varchar(255)  [not null, unique, note: 'Category name']
+}
+
 
 Table shops {
   id   integer       [primary key, increment]
@@ -51,6 +53,7 @@ Table users {
 
 Table account_groups {
   id       integer       [primary key, increment]
+  user_id  integer       [not null, ref: > users.id, note: 'Owner of the account group']
   name     varchar(255)  [not null, note: 'Account group name']
   note     text          [note: 'Additional notes about the account group']
 }
