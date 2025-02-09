@@ -124,7 +124,42 @@ Table expense_items {
   total_price decimal(15,2) [not null, note: 'Total price (quantity * unit_price)']
 
   indexes {
-    // Composite primary key: Ensures that each combination of expense_id and product_id is unique.
-    (expense_id, product_id) [pk]
+    (expense_id, product_id) [pk, note: 'Composite primary key']
+  }
+}
+
+Table tags {
+  id          integer       [primary key, increment]
+  name        varchar(255)  [not null, unique, note: 'Name of the tag (e.g., "Groceries", "Tax")']
+  created_at  timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was created']
+}
+
+Table income_tags {
+  income_id   integer       [not null, ref: > incomes.id, note: 'Reference to the income transaction']
+  tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
+  tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the income']
+
+  indexes {
+    (income_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
+  }
+}
+
+Table expense_tags {
+  expense_id  integer       [not null, ref: > expenses.id, note: 'Reference to the expense transaction']
+  tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
+  tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the expense']
+
+  indexes {
+    (expense_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
+  }
+}
+
+Table transfer_tags {
+  transfer_id integer       [not null, ref: > transfers.id, note: 'Reference to the transfer transaction']
+  tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
+  tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the transfer']
+
+  indexes {
+    (transfer_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
   }
 }
