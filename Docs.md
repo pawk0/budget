@@ -1,144 +1,232 @@
+### **Explanation and Workflows**
+
+#### **Transfers**
+
+- **Workflow**:
+    - User initiates a transfer between two bank accounts (which may have different currencies).
+    - Calculate the exchange rates and amounts in each currency, as well as in the user's base currency.
+    - Create transactions reflecting the debit from the source account and the credit to the destination account.
+    - Record the transfer in the `transfers` table, including transaction references and amounts.
+
+- **Why Store Amounts in Different Currencies**:
+    - Storing `amount_from`, `amount_to`, and `amount_user_base` ensures precision and avoids rounding errors.
+    - Capturing exchange rates at the time of transfer provides accurate historical data.
+
+#### **Incomes**
+
+- **Workflow**:
+    - User receives income into a bank account (e.g., salary, interest).
+    - Create a transaction reflecting the credit to the bank account.
+    - Record the income in the `incomes` table, linking it to the transaction.
+
+- **Currency Consideration**:
+    - Income may be in a different currency from the user's base currency; exchange rates are used to convert amounts.
+
+#### **Expenses**
+
+- **Workflow**:
+    - User makes an expense, such as purchasing products from a store.
+    - Create a transaction reflecting the debit from the bank account.
+    - Record the expense in the `expenses` table, linking it to the transaction.
+    - Use the `expense_items` table to record detailed information about purchased products.
+
+- **Integration with Products**:
+    - By linking expenses to products via `expense_items`, users can track spending by product, category, or shop.
+
+- **Currency Consideration**:
+    - Expenses may be in different currencies; exchange rates are used to convert amounts to the user's base currency.
+
+### **Key Features**
+
+- **Exchange Rates**: All financial tables capture exchange rates at the time of the transaction to ensure accurate
+  conversions and reporting.
+
+- **User Base Amounts**: Storing amounts in the user's base currency simplifies reporting and financial analysis.
+
+- **Data Integrity**: Referential integrity is maintained through foreign keys, ensuring that all transactions, incomes,
+  expenses, and transfers are properly linked.
+
+- **Flexibility**: The schema accommodates multiple currencies, various transaction types, and detailed tracking of
+  financial activities.
 
 ---
 
-# **Database Schema Documentation**
+### **Usage Scenarios**
 
-This documentation provides a detailed overview of the database schema designed for scanning and handling receipts from shops, managing financial transactions, and supporting multi-currency operations. It includes explanations of each table, workflows, and usage scenarios.
+#### **Recording a Transfer**
+
+1. **Create Transactions**:
+    - **Source Account Transaction**:
+        - `bank_account_id`: Source account
+        - `amount`: Negative amount deducted
+        - `currency_id`: Source account currency
+        - `user_base_amount`: Calculated using `exchange_rate_from`
+        - `transaction_type`: 'transfer'
+    - **Destination Account Transaction**:
+        - `bank_account_id`: Destination account
+        - `amount`: Positive amount credited
+        - `currency_id`: Destination account currency
+        - `user_base_amount`: Calculated using `exchange_rate_to`
+        - `transaction_type`: 'transfer'
+
+2. **Create Transfer Record**:
+    - Reference both transactions
+    - Record amounts and exchange rates
+
+#### **Recording an Income**
+
+1. **Create Transaction**:
+    - `bank_account_id`: Account receiving income
+    - `amount`: Positive income amount
+    - `currency_id`: Currency of the income
+    - `user_base_amount`: Calculated using exchange rate
+    - `transaction_type`: 'income'
+
+2. **Create Income Record**:
+    - Link to transaction
+    - Record source, amount, exchange rate
+
+#### **Recording an Expense**
+
+1. **Create Transaction**:
+    - `bank_account_id`: Account used for expense
+    - `amount`: Negative expense amount
+    - `currency_id`: Currency of the expense
+    - `user_base_amount`: Calculated using exchange rate
+    - `transaction_type`: 'expense'
+
+2. **Create Expense Record**:
+    - Link to transaction
+    - Record shop, amount, exchange rate
+
+3. **Create Expense Items**:
+    - For each product purchased, create an `expense_items` record
+    - Link to `expenses` and `products`
 
 ---
 
-## **Table of Contents**
-
-1. [Product Management](#1-product-management)
-   - [Tables](#tables)
-   - [Explanation and Workflows](#explanation-and-workflows)
-   - [Usage Scenarios](#usage-scenarios)
-2. [Currency Management](#2-currency-management)
-   - [Tables](#tables-1)
-   - [Explanation and Workflows](#explanation-and-workflows-1)
-   - [Usage Scenarios](#usage-scenarios-1)
-3. [User and Account Management](#3-user-and-account-management)
-   - [Tables](#tables-2)
-   - [Explanation and Workflows](#explanation-and-workflows-2)
-   - [Usage Scenarios](#usage-scenarios-2)
-4. [Financial Transactions](#4-financial-transactions)
-   - [Tables](#tables-3)
-   - [Explanation and Workflows](#explanation-and-workflows-3)
-   - [Usage Scenarios](#usage-scenarios-3)
-5. [Expense Tracking and Analysis](#5-expense-tracking-and-analysis)
-   - [Tables](#tables-4)
-   - [Explanation and Workflows](#explanation-and-workflows-4)
-   - [Usage Scenarios](#usage-scenarios-4)
-6. [Appendix](#6-appendix)
-   - [Full DBML Schema](#full-dbml-schema)
+---
 
 ---
 
-## **1. Product Management**
+## **1. Products and Product Management**
 
-### **Tables**
+### **Tables Involved**
 
-- `product_categories`
 - `products`
-- `shops`
+- `product_categories`
 - `product_price_history`
+- `shops`
 
 ### **Explanation and Workflows**
 
-#### **Product Categories (`product_categories`)**
+#### **Products Table**
 
-- **Purpose**: Classify products into logical groups for better organization and reporting.
+The `products` table is the cornerstone for managing product information. It stores unique details about each product,
+ensuring efficient tracking and retrieval.
+
 - **Key Fields**:
-  - `id`: Primary key.
-  - `name`: Unique name of the category.
+    - `name`: Unique identifier for the product name.
+    - `barcode`: Universal barcode for product identification.
+    - `product_category_id`: Links to `product_categories` for product classification.
+    - `unit_quantity` and `unit`: Define the standard measurement for the product (e.g., 1.5 liters).
 
-#### **Products (`products`)**
+#### **Product Categories Table**
 
-- **Purpose**: Store unique product information.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `name`: Unique product name.
-  - `barcode`: Unique product barcode.
-  - `product_category_id`: Foreign key referencing `product_categories`.
-  - `unit_quantity`: Quantity per unit (e.g., 1.5).
-  - `unit`: Unit of measurement (e.g., kg, l).
+This table categorizes products into logical groupings.
 
-#### **Shops (`shops`)**
+- **Usage**:
+    - Simplifies product filtering and reporting.
+    - Facilitates inventory management by grouping similar products.
 
-- **Purpose**: Record shops where products are purchased.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `name`: Unique shop name.
+#### **Product Price History Table**
 
-#### **Product Price History (`product_price_history`)**
+Tracks historical pricing data for products across different shops.
 
-- **Purpose**: Track historical pricing data for products across different shops.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `product_id`: Foreign key referencing `products`.
-  - `shop_id`: Foreign key referencing `shops`.
-  - `price`: Price of the product.
-  - `quantity`: Quantity purchased.
-  - `effective_date`: Date when the price was effective.
+- **Workflow**:
+    - Each time a product's price changes, a new record is added.
+    - Stores `price`, `quantity`, and `effective_date` to capture when and how pricing adjustments occur.
+
+#### **Shops Table**
+
+Stores information about shops where products are purchased or sold.
+
+- **Usage**:
+    - Essential for tracking where products are sourced.
+    - Enables analysis of pricing variations across different shops.
+
+---
 
 ### **Usage Scenarios**
 
 #### **Adding a New Product**
 
-1. **Collect Product Details**: Name, barcode, category, unit quantity, unit.
-2. **Add Category**: If the category doesn't exist, insert it into `product_categories`.
-3. **Insert Product**: Add the product to `products` with the collected details.
-4. **Log Initial Price**: Create a record in `product_price_history` with price and shop details.
+1. **Determine Product Details**:
+    - Gather product name, barcode, category, unit quantity, and unit.
+
+2. **Create Product Category** (if not existing):
+    - Check if the category exists in `product_categories`.
+    - If not, add a new category.
+
+3. **Insert into Products Table**:
+    - Add the product to the `products` table with all relevant details.
+
+4. **Log Initial Price**:
+    - Add an entry in `product_price_history` with the initial price and shop details.
 
 #### **Updating Product Price**
 
-1. **Identify Product**: Locate the product using `name` or `barcode`.
-2. **Add Price Record**: Insert a new entry into `product_price_history` with the new price, shop, and date.
+1. **Identify the Product**:
+    - Use barcode or name to locate the product in the `products` table.
 
-#### **Analyzing Price Trends**
-
-1. **Retrieve Data**: Query `product_price_history` for a specific product.
-2. **Analyze**: Examine price changes over time to identify trends.
-3. **Make Decisions**: Use insights to optimize purchasing strategies.
+2. **Add Price History Record**:
+    - Insert a new record into `product_price_history` with the updated price, shop, and effective date.
 
 ---
 
 ## **2. Currency Management**
 
-### **Tables**
+### **Tables Involved**
 
 - `currencies`
 
 ### **Explanation and Workflows**
 
-#### **Currencies (`currencies`)**
+#### **Currencies Table**
 
-- **Purpose**: Manage different currencies and their exchange rates relative to the base currency.
+Manages different currencies and their exchange rates relative to the base currency.
+
 - **Key Fields**:
-  - `id`: Primary key.
-  - `name`: Currency name.
-  - `iso_code`: ISO currency code (e.g., USD, EUR).
-  - `exchange_rate`: Exchange rate to the base currency.
-  - `updated_at`: Timestamp of the last exchange rate update.
+    - `name` and `iso_code`: Identify the currency.
+    - `exchange_rate`: Current rate compared to the base currency.
+    - `updated_at`: Timestamp of the last exchange rate update.
 
 ### **Usage Scenarios**
 
 #### **Updating Exchange Rates**
 
-1. **Fetch Rates**: Obtain current exchange rates from a reliable source.
-2. **Update Records**: Update `exchange_rate` and `updated_at` in `currencies`.
-3. **Ensure Accuracy**: Verify that transactions use updated rates moving forward.
+1. **Fetch Latest Rates**:
+    - Retrieve current exchange rates from a reliable financial API.
+
+2. **Update Currencies Table**:
+    - For each currency, update the `exchange_rate` and `updated_at` fields.
+
+3. **Consistency Check**:
+    - Ensure all financial transactions use the updated rates from this point forward.
 
 #### **Adding a New Currency**
 
-1. **Determine Necessity**: Establish the need for a new currency.
-2. **Insert Currency**: Add the new currency to `currencies` with necessary details.
+1. **Insert Currency Details**:
+    - Add the new currency to the `currencies` table with default exchange rates.
+
+2. **Set Exchange Rate**:
+    - Update the `exchange_rate` to reflect the current market rate.
 
 ---
 
-## **3. User and Account Management**
+## **3. User Account Management**
 
-### **Tables**
+### **Tables Involved**
 
 - `users`
 - `account_groups`
@@ -147,336 +235,176 @@ This documentation provides a detailed overview of the database schema designed 
 
 ### **Explanation and Workflows**
 
-#### **Users (`users`)**
+#### **Users Table**
 
-- **Purpose**: Store user authentication details and preferences.
+Stores essential user information, including authentication details and base currency preference.
+
 - **Key Fields**:
-  - `id`: Primary key.
-  - `login`: Unique user login.
-  - `password_hash`: Hashed password.
-  - `base_currency_id`: Foreign key referencing `currencies`.
+    - `login`: User's unique username.
+    - `password_hash`: Securely stored password.
+    - `base_currency_id`: User's chosen currency for default transactions.
 
-#### **Account Groups (`account_groups`)**
+#### **Account Groups Table**
 
-- **Purpose**: Organize bank accounts into groups.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `user_id`: Foreign key referencing `users`.
-  - `name`: Name of the account group.
-  - `note`: Additional notes.
+Allows users to organize their bank accounts into logical groups (e.g., savings, checking).
 
-#### **Bank Accounts (`bank_accounts`)**
+- **Usage**:
+    - Enhances user experience by categorizing accounts.
 
-- **Purpose**: Represent individual bank accounts.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `account_group_id`: Foreign key referencing `account_groups`.
-  - `currency_id`: Foreign key referencing `currencies`.
-  - `name`: Bank account name.
-  - `include_in_total`: Boolean flag to include in total calculations.
-  - `is_visible`: Boolean flag for visibility.
-  - `created_at`: Account creation date.
-  - `closed_at`: Account closure date (nullable).
+#### **Bank Accounts Table**
 
-#### **Cards (`cards`)**
+Represents individual bank accounts owned by users.
 
-- **Purpose**: Manage credit or debit cards linked to bank accounts.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `bank_account_id`: Foreign key referencing `bank_accounts`.
-  - `name`: Card name.
-  - `card_number`: Unique card number.
-  - `created_at`: Card issuance date.
-  - `closed_at`: Card closure date (nullable).
+- **Key Attributes**:
+    - `currency_id`: Currency in which the account operates.
+    - `include_in_total`: Indicates if the account should be included in total balance calculations.
+    - `is_visible`: Controls visibility in the user's interface.
+
+#### **Cards Table**
+
+Manages credit or debit cards linked to bank accounts.
+
+- **Important Fields**:
+    - `bank_account_id`: Associates the card with a bank account.
+    - `card_number`: Masked or tokenized for security.
+    - `closed_at`: Indicates if the card is active or has been closed.
 
 ### **Usage Scenarios**
 
 #### **User Registration**
 
-1. **Collect User Info**: Login credentials, base currency.
-2. **Create User**: Insert into `users` with hashed password.
-3. **Initialize Account Groups**: Optionally create default groups.
+1. **Collect User Information**:
+    - Obtain login credentials and preferred base currency.
+
+2. **Create User Record**:
+    - Insert new user into the `users` table with a securely hashed password.
+
+3. **Initialize Account Groups**:
+    - Optionally, create default `account_groups` for the user (e.g., 'Personal', 'Business').
 
 #### **Adding a Bank Account**
 
-1. **Gather Details**: Account name, currency, notes.
-2. **Check or Create Group**: Ensure `account_group` exists.
-3. **Insert Account**: Add to `bank_accounts`.
+1. **Determine Account Details**:
+    - Gather account name, currency, and any notes.
 
-#### **Linking a Card**
+2. **Create Account Group** (if necessary):
+    - If the relevant `account_group` doesn't exist, create one.
 
-1. **Collect Card Info**: Name, number, associated account.
-2. **Insert Card**: Add to `cards`, linking to `bank_accounts`.
+3. **Insert Bank Account**:
+    - Add the new account to the `bank_accounts` table, linking it to the appropriate `account_group` and `currency`.
+
+4. **Set Account Preferences**:
+    - Adjust `include_in_total` and `is_visible` according to user preference.
+
+#### **Linking a Card to an Account**
+
+1. **Gather Card Information**:
+    - Collect card name, number, and associated bank account.
+
+2. **Insert Card Record**:
+    - Add the card to the `cards` table, ensuring `bank_account_id` is correctly linked.
+
+3. **Security Measures**:
+    - Store card numbers securely, complying with data protection regulations.
+
+#### **Closing a Bank Account or Card**
+
+1. **Update Closure Date**:
+    - Set `closed_at` to the current date in the relevant table (`bank_accounts` or `cards`).
+
+2. **Adjust Visibility**:
+    - Optionally, set `is_visible` to `false` if the account or card should be hidden from the user's interface.
+
+3. **Maintain Historical Data**:
+    - Keep records intact for reporting and compliance purposes.
 
 ---
 
-## **4. Financial Transactions**
+## **4. Financial Transactions and Reporting**
 
-### **Tables**
+### **Tables Involved**
 
 - `transactions`
 - `transfers`
 - `incomes`
-
-### **Explanation and Workflows**
-
-#### **Transactions (`transactions`)**
-
-- **Purpose**: Record all financial activities.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `bank_account_id`: Foreign key referencing `bank_accounts`.
-  - `card_id`: Foreign key referencing `cards` (nullable).
-  - `amount`: Transaction amount.
-  - `currency_id`: Foreign key referencing `currencies`.
-  - `user_base_amount`: Amount converted to user's base currency.
-  - `exchange_rate`: Exchange rate at the time of transaction.
-  - `transaction_type`: Type of transaction (e.g., income, expense, transfer).
-  - `related_entity_id`: Reference to related entity.
-  - `description`: Description of the transaction.
-  - `created_at`: Timestamp.
-
-#### **Transfers (`transfers`)**
-
-- **Purpose**: Handle account-to-account transfers, including currency conversions.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `from_transaction_id`: Foreign key to source `transactions` record.
-  - `to_transaction_id`: Foreign key to destination `transactions` record.
-  - `from_account_id`: Foreign key referencing source `bank_accounts`.
-  - `to_account_id`: Foreign key referencing destination `bank_accounts`.
-  - `amount_from`: Amount deducted from source account.
-  - `amount_to`: Amount credited to destination account.
-  - `amount_user_base`: Amount in user's base currency.
-  - `exchange_rate_from`: Exchange rate from source currency.
-  - `exchange_rate_to`: Exchange rate to destination currency.
-  - `description`: Transfer description.
-  - `created_at`: Timestamp.
-
-#### **Incomes (`incomes`)**
-
-- **Purpose**: Record income transactions like salaries or interest.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `user_id`: Foreign key referencing `users`.
-  - `transaction_id`: Foreign key referencing `transactions`.
-  - `source`: Income source.
-  - `amount`: Amount in account currency.
-  - `currency_id`: Foreign key referencing `currencies`.
-  - `user_base_amount`: Amount in user's base currency.
-  - `exchange_rate`: Exchange rate at the time of income.
-  - `received_date`: Date received.
-  - `description`: Income description.
-
-### **Usage Scenarios**
-
-#### **Recording a Transfer**
-
-1. **Create Source Transaction**: Negative amount from source account.
-2. **Create Destination Transaction**: Positive amount to destination account.
-3. **Record Transfer**: Insert into `transfers` linking both transactions.
-
-#### **Recording an Income**
-
-1. **Create Transaction**: Positive amount in `transactions`.
-2. **Insert Income**: Add record to `incomes` linking the transaction.
-
----
-
-## **5. Expense Tracking and Analysis**
-
-### **Tables**
-
 - `expenses`
 - `expense_items`
 
-### **Explanation and Workflows**
+### **Extended Usage Scenarios**
 
-#### **Expenses (`expenses`)**
+#### **Generating Financial Reports**
 
-- **Purpose**: Record expense transactions.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `user_id`: Foreign key referencing `users`.
-  - `transaction_id`: Foreign key referencing `transactions`.
-  - `shop_id`: Foreign key referencing `shops` (nullable).
-  - `amount`: Expense amount.
-  - `currency_id`: Foreign key referencing `currencies`.
-  - `user_base_amount`: Amount in user's base currency.
-  - `exchange_rate`: Exchange rate at the time of expense.
-  - `expense_date`: Date of expense.
-  - `description`: Expense description.
+1. **Aggregate Transactions**:
+    - Query the `transactions` table to retrieve all transactions within a specified date range.
 
-#### **Expense Items (`expense_items`)**
+2. **Convert Amounts to Base Currency**:
+    - Use `amount_user_base` for consistency in reporting.
 
-- **Purpose**: Associate purchased products with expenses.
-- **Key Fields**:
-  - `id`: Primary key.
-  - `expense_id`: Foreign key referencing `expenses`.
-  - `product_id`: Foreign key referencing `products`.
-  - `quantity`: Quantity purchased.
-  - `unit_price`: Price per unit.
-  - `total_price`: Total price (quantity × unit_price).
-  - `description`: Item description.
+3. **Categorize Transactions**:
+    - Group by `transaction_type` to separate incomes, expenses, and transfers.
 
-### **Usage Scenarios**
+4. **Analyze Spending Habits**:
+    - Drill down into `expenses` and `expense_items` to see detailed spending patterns.
 
-#### **Recording an Expense**
+#### **Audit Trail and Compliance**
 
-1. **Create Transaction**: Negative amount in `transactions`.
-2. **Insert Expense**: Add record to `expenses` linking the transaction.
-3. **Add Expense Items**: For each product purchased, insert into `expense_items`.
+1. **Maintain Detailed Records**:
+    - Ensure all financial transactions are accurately recorded with timestamps and related entities.
 
-#### **Analyzing Expenses**
+2. **Access Historical Data**:
+    - Preserve historical exchange rates and transaction details for auditing purposes.
 
-1. **Retrieve Expenses**: Query `expenses` within a date range.
-2. **Summarize Data**: Group by categories, shops, or products.
-3. **Visualize Spending**: Generate reports or charts to highlight spending patterns.
+#### **Handling Refunds and Chargebacks**
+
+1. **Record the Refund Transaction**:
+    - Create a new transaction with a positive amount for refunds to the bank account.
+
+2. **Link to Original Expense**:
+    - Use `related_entity_id` in `transactions` or `expenses` to reference the original transaction.
+
+3. **Update Expense Records**:
+    - Adjust the `expenses` and `expense_items` entries if necessary to reflect the refund.
+
+#### **Price Comparison and Optimizations**
+
+1. **Compare Prices Across Shops**:
+    - Query `product_price_history` to compare prices of the same product at different shops.
+
+2. **Recommend Best Deals**:
+    - Advise users where to purchase based on price trends and historical data.
+
+3. **Automate Alerts**:
+    - Notify users when prices drop for products they're interested in.
 
 ---
 
-## **6. Appendix**
+## **5. User Engagement and Personalization**
 
-### **Full DBML Schema**
+### **Usage Scenarios**
 
-```DBML
-Table product_categories {
-  id   integer       [pk, increment]
-  name varchar(255)  [not null, unique, note: 'Category name']
-}
+#### **Customized Dashboards**
 
-Table products {
-  id                  integer       [pk, increment]
-  name                varchar(255)  [not null, unique, note: 'Product name']
-  barcode             varchar(50)   [not null, unique, note: 'Product barcode']
-  product_category_id integer       [not null, ref: > product_categories.id, note: 'Product category']
-  unit_quantity       decimal(10,3) [not null, note: 'Unit quantity (e.g., 1.5)']
-  unit                varchar(10)   [not null, note: 'Unit of measurement (e.g., kg, l)']
-}
+1. **Personalize Content**:
+    - Display user-specific data such as account balances and recent transactions.
 
-Table shops {
-  id   integer       [pk, increment]
-  name varchar(255)  [not null, unique, note: 'Shop name']
-}
+2. **Widgets and Reports**:
+    - Allow users to add widgets showing net worth or expense breakdowns.
 
-Table product_price_history {
-  id             integer       [pk, increment]
-  product_id     integer       [not null, ref: > products.id, note: 'Product reference']
-  shop_id        integer       [not null, ref: > shops.id, note: 'Shop reference']
-  price          decimal(15,2) [not null, note: 'Price of the product']
-  quantity       decimal(10,3) [not null, note: 'Quantity purchased']
-  effective_date timestamp     [not null, default: `now()`, note: 'Date when the price was effective']
-}
+---
 
-Table currencies {
-  id            integer       [pk, increment]
-  name          varchar(50)   [not null, unique, note: 'Currency name']
-  iso_code      char(3)       [not null, unique, note: 'ISO currency code']
-  exchange_rate decimal(18,8) [not null, default: 1.0, note: 'Exchange rate to base currency']
-  updated_at    timestamp     [not null, default: `now()`, note: 'Exchange rate last updated at']
-}
+## **6. Integration with External Services**
 
-Table users {
-  id               integer       [pk, increment]
-  login            varchar(255)  [not null, unique, note: 'User login']
-  password_hash    varchar(255)  [not null, note: 'Hashed user password']
-  base_currency_id integer       [not null, ref: > currencies.id, note: 'User\'s base currency']
-  created_at       timestamp     [not null, default: `now()`, note: 'User account creation date']
-}
+### **Usage Scenarios**
 
-Table account_groups {
-  id       integer       [pk, increment]
-  user_id  integer       [not null, ref: > users.id, note: 'Owner of the account group']
-  name     varchar(255)  [not null, note: 'Account group name']
-  note     text          [note: 'Additional notes']
-}
+#### **Expense Receipt Scanning**
 
-Table bank_accounts {
-  id                integer       [pk, increment]
-  account_group_id  integer       [not null, ref: > account_groups.id, note: 'Associated account group']
-  currency_id       integer       [not null, ref: > currencies.id, note: 'Currency of the bank account']
-  name              varchar(255)  [not null, note: 'Bank account name']
-  note              text          [note: 'Additional notes']
-  include_in_total  boolean       [not null, default: true, note: 'Include in total calculations']
-  is_visible        boolean       [not null, default: true, note: 'Visibility status']
-  created_at        timestamp     [not null, default: `now()`, note: 'Account creation date']
-  closed_at         timestamp     [default: null, note: 'Account closure date']
-}
+1. **OCR Technology**:
+    - Implement Optical Character Recognition to extract data from scanned receipts.
 
-Table cards {
-  id              integer       [pk, increment]
-  bank_account_id integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
-  name            varchar(255)  [not null, note: 'Card name']
-  card_number     varchar(50)   [not null, unique, note: 'Card number']
-  note            text          [note: 'Additional notes']
-  created_at      timestamp     [not null, default: `now()`, note: 'Card issuance date']
-  closed_at       timestamp     [default: null, note: 'Card closure date']
-}
+2. **Auto-Populate Expenses**:
+    - Automatically fill in expense details and link to products using barcode and product data.
 
-Table transactions {
-  id                  integer       [pk, increment]
-  bank_account_id     integer       [not null, ref: > bank_accounts.id, note: 'Associated bank account']
-  card_id             integer       [ref: > cards.id, note: 'Associated card']
-  amount              decimal(15,2) [not null, note: 'Transaction amount']
-  currency_id         integer       [not null, ref: > currencies.id, note: 'Transaction currency']
-  amount_user_base    decimal(15,2) [not null, note: 'Amount in user base currency']
-  exchange_rate       decimal(18,8) [not null, note: 'Exchange rate at transaction time']
-  transaction_type    varchar(50)   [not null, note: 'Transaction type']
-  related_entity_id   integer       [note: 'Reference to related entity']
-  description         text          [note: 'Transaction description']
-  created_at          timestamp     [not null, default: `now()`, note: 'Transaction timestamp']
-}
-
-Table transfers {
-  id                  integer       [pk, increment]
-  from_transaction_id integer       [not null, ref: > transactions.id, note: 'Source transaction']
-  to_transaction_id   integer       [not null, ref: > transactions.id, note: 'Destination transaction']
-  from_account_id     integer       [not null, ref: > bank_accounts.id, note: 'Source account']
-  to_account_id       integer       [not null, ref: > bank_accounts.id, note: 'Destination account']
-  amount_from         decimal(15,2) [not null, note: 'Amount from source account']
-  amount_to           decimal(15,2) [not null, note: 'Amount to destination account']
-  amount_user_base    decimal(15,2) [not null, note: 'Amount in user base currency']
-  exchange_rate_from  decimal(18,8) [not null, note: 'Exchange rate from source currency']
-  exchange_rate_to    decimal(18,8) [not null, note: 'Exchange rate to destination currency']
-  description         text          [note: 'Transfer description']
-  created_at          timestamp     [not null, default: `now()`, note: 'Transfer timestamp']
-}
-
-Table incomes {
-  id               integer       [pk, increment]
-  user_id          integer       [not null, ref: > users.id, note: 'User receiving income']
-  transaction_id   integer       [not null, ref: > transactions.id, note: 'Associated transaction']
-  source           varchar(255)  [not null, note: 'Income source']
-  amount           decimal(15,2) [not null, note: 'Income amount']
-  currency_id      integer       [not null, ref: > currencies.id, note: 'Income currency']
-  amount_user_base decimal(15,2) [not null, note: 'Amount in user base currency']
-  exchange_rate    decimal(18,8) [not null, note: 'Exchange rate at income time']
-  received_date    timestamp     [not null, default: `now()`, note: 'Date received']
-  description      text          [note: 'Income description']
-}
-
-Table expenses {
-  id               integer       [pk, increment]
-  user_id          integer       [not null, ref: > users.id, note: 'User making expense']
-  transaction_id   integer       [not null, ref: > transactions.id, note: 'Associated transaction']
-  shop_id          integer       [ref: > shops.id, note: 'Shop of expense']
-  amount           decimal(15,2) [not null, note: 'Expense amount']
-  currency_id      integer       [not null, ref: > currencies.id, note: 'Expense currency']
-  amount_user_base decimal(15,2) [not null, note: 'Amount in user base currency']
-  exchange_rate    decimal(18,8) [not null, note: 'Exchange rate at expense time']
-  expense_date     timestamp     [not null, default: `now()`, note: 'Date of expense']
-  description      text          [note: 'Expense description']
-}
-
-Table expense_items {
-  id            integer       [pk, increment]
-  expense_id    integer       [not null, ref: > expenses.id, note: 'Associated expense']
-  product_id    integer       [not null, ref: > products.id, note: 'Purchased product']
-  quantity      decimal(10,3) [not null, note: 'Quantity']
-  unit_price    decimal(15,2) [not null, note: 'Price per unit']
-  total_price   decimal(15,2) [not null, note: 'Total price']
-  description   text          [note: 'Item description']
-}
-```
-
+3. **Verification Workflow**:
+    - Allow users to review and confirm automatically extracted data for accuracy.
+    - 
 ---

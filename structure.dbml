@@ -143,4 +143,3 @@ Table expense_items {
   unit_price  decimal(15,2) [not null, note: 'Unit price of the product in expense currency']
   total_price decimal(15,2) [not null, note: 'Total price (quantity * unit_price)']
 }
-
