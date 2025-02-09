@@ -161,7 +161,6 @@ This documentation provides a detailed overview of the database schema designed 
 - **Purpose**: Organize bank accounts into groups.
 - **Key Fields**:
   - `id`: Primary key.
-  - `user_id`: Foreign key referencing `users`.
   - `name`: Name of the account group.
   - `note`: Additional notes.
 
@@ -386,7 +385,6 @@ Table users {
 
 Table account_groups {
   id       integer       [pk, increment]
-  user_id  integer       [not null, ref: > users.id, note: 'Owner of the account group']
   name     varchar(255)  [not null, note: 'Account group name']
   note     text          [note: 'Additional notes']
 }
