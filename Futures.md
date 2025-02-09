@@ -36,4 +36,7 @@
 - split payments (pay for an expense with 2 or more accounts), (probably expense-level splits would be considered)
 - indexes
 - triggers
-- soft-deleted records must be Filter out by checking WHERE deleted_at IS NULL.
+- soft-deleted records must be Filter out by checking `WHERE deleted_at IS NULL`.
+- Ensure all `DELETE` operations set `deleted_at` instead of hard-deleting records.
+- Filter out soft-deleted records in queries (e.g., `WHERE deleted_at IS NULL`).
+- what if for example product package size changes, but keeps it's barcode. How does the app handle that?
