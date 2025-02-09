@@ -1,114 +1,3 @@
-### **Explanation and Workflows**
-
-#### **Transfers**
-
-- **Workflow**:
-    - User initiates a transfer between two bank accounts (which may have different currencies).
-    - Calculate the exchange rates and amounts in each currency, as well as in the user's base currency.
-    - Create transactions reflecting the debit from the source account and the credit to the destination account.
-    - Record the transfer in the `transfers` table, including transaction references and amounts.
-
-- **Why Store Amounts in Different Currencies**:
-    - Storing `amount_from`, `amount_to`, and `amount_user_base` ensures precision and avoids rounding errors.
-    - Capturing exchange rates at the time of transfer provides accurate historical data.
-
-#### **Incomes**
-
-- **Workflow**:
-    - User receives income into a bank account (e.g., salary, interest).
-    - Create a transaction reflecting the credit to the bank account.
-    - Record the income in the `incomes` table, linking it to the transaction.
-
-- **Currency Consideration**:
-    - Income may be in a different currency from the user's base currency; exchange rates are used to convert amounts.
-
-#### **Expenses**
-
-- **Workflow**:
-    - User makes an expense, such as purchasing products from a store.
-    - Create a transaction reflecting the debit from the bank account.
-    - Record the expense in the `expenses` table, linking it to the transaction.
-    - Use the `expense_items` table to record detailed information about purchased products.
-
-- **Integration with Products**:
-    - By linking expenses to products via `expense_items`, users can track spending by product, category, or shop.
-
-- **Currency Consideration**:
-    - Expenses may be in different currencies; exchange rates are used to convert amounts to the user's base currency.
-
-### **Key Features**
-
-- **Exchange Rates**: All financial tables capture exchange rates at the time of the transaction to ensure accurate
-  conversions and reporting.
-
-- **User Base Amounts**: Storing amounts in the user's base currency simplifies reporting and financial analysis.
-
-- **Data Integrity**: Referential integrity is maintained through foreign keys, ensuring that all transactions, incomes,
-  expenses, and transfers are properly linked.
-
-- **Flexibility**: The schema accommodates multiple currencies, various transaction types, and detailed tracking of
-  financial activities.
-
----
-
-### **Usage Scenarios**
-
-#### **Recording a Transfer**
-
-1. **Create Transactions**:
-    - **Source Account Transaction**:
-        - `bank_account_id`: Source account
-        - `amount`: Negative amount deducted
-        - `currency_id`: Source account currency
-        - `user_base_amount`: Calculated using `exchange_rate_from`
-        - `transaction_type`: 'transfer'
-    - **Destination Account Transaction**:
-        - `bank_account_id`: Destination account
-        - `amount`: Positive amount credited
-        - `currency_id`: Destination account currency
-        - `user_base_amount`: Calculated using `exchange_rate_to`
-        - `transaction_type`: 'transfer'
-
-2. **Create Transfer Record**:
-    - Reference both transactions
-    - Record amounts and exchange rates
-
-#### **Recording an Income**
-
-1. **Create Transaction**:
-    - `bank_account_id`: Account receiving income
-    - `amount`: Positive income amount
-    - `currency_id`: Currency of the income
-    - `user_base_amount`: Calculated using exchange rate
-    - `transaction_type`: 'income'
-
-2. **Create Income Record**:
-    - Link to transaction
-    - Record source, amount, exchange rate
-
-#### **Recording an Expense**
-
-1. **Create Transaction**:
-    - `bank_account_id`: Account used for expense
-    - `amount`: Negative expense amount
-    - `currency_id`: Currency of the expense
-    - `user_base_amount`: Calculated using exchange rate
-    - `transaction_type`: 'expense'
-
-2. **Create Expense Record**:
-    - Link to transaction
-    - Record shop, amount, exchange rate
-
-3. **Create Expense Items**:
-    - For each product purchased, create an `expense_items` record
-    - Link to `expenses` and `products`
-
----
-
----
-
----
-
 ## **1. Products and Product Management**
 
 ### **Tables Involved**
@@ -330,81 +219,107 @@ Manages credit or debit cards linked to bank accounts.
 - `expenses`
 - `expense_items`
 
-### **Extended Usage Scenarios**
+### **Explanation and Workflows**
 
-#### **Generating Financial Reports**
+#### **Transfers**
 
-1. **Aggregate Transactions**:
-    - Query the `transactions` table to retrieve all transactions within a specified date range.
+- **Workflow**:
+    - User initiates a transfer between two bank accounts (which may have different currencies).
+    - Calculate the exchange rates and amounts in each currency, as well as in the user's base currency.
+    - Create transactions reflecting the debit from the source account and the credit to the destination account.
+    - Record the transfer in the `transfers` table, including transaction references and amounts.
 
-2. **Convert Amounts to Base Currency**:
-    - Use `amount_user_base` for consistency in reporting.
+- **Why Store Amounts in Different Currencies**:
+    - Storing `amount_from`, `amount_to`, and `amount_user_base` ensures precision and avoids rounding errors.
+    - Capturing exchange rates at the time of transfer provides accurate historical data.
 
-3. **Categorize Transactions**:
-    - Group by `transaction_type` to separate incomes, expenses, and transfers.
+#### **Incomes**
 
-4. **Analyze Spending Habits**:
-    - Drill down into `expenses` and `expense_items` to see detailed spending patterns.
+- **Workflow**:
+    - User receives income into a bank account (e.g., salary, interest).
+    - Create a transaction reflecting the credit to the bank account.
+    - Record the income in the `incomes` table, linking it to the transaction.
 
-#### **Audit Trail and Compliance**
+- **Currency Consideration**:
+    - Income may be in a different currency from the user's base currency; exchange rates are used to convert amounts.
 
-1. **Maintain Detailed Records**:
-    - Ensure all financial transactions are accurately recorded with timestamps and related entities.
+#### **Expenses**
 
-2. **Access Historical Data**:
-    - Preserve historical exchange rates and transaction details for auditing purposes.
+- **Workflow**:
+    - User makes an expense, such as purchasing products from a store.
+    - Create a transaction reflecting the debit from the bank account.
+    - Record the expense in the `expenses` table, linking it to the transaction.
+    - Use the `expense_items` table to record detailed information about purchased products.
 
-#### **Handling Refunds and Chargebacks**
+- **Integration with Products**:
+    - By linking expenses to products via `expense_items`, users can track spending by product, category, or shop.
 
-1. **Record the Refund Transaction**:
-    - Create a new transaction with a positive amount for refunds to the bank account.
+- **Currency Consideration**:
+    - Expenses may be in different currencies; exchange rates are used to convert amounts to the user's base currency.
 
-2. **Link to Original Expense**:
-    - Use `related_entity_id` in `transactions` or `expenses` to reference the original transaction.
+### **Key Features**
 
-3. **Update Expense Records**:
-    - Adjust the `expenses` and `expense_items` entries if necessary to reflect the refund.
+- **Exchange Rates**: All financial tables capture exchange rates at the time of the transaction to ensure accurate
+  conversions and reporting.
 
-#### **Price Comparison and Optimizations**
+- **User Base Amounts**: Storing amounts in the user's base currency simplifies reporting and financial analysis.
 
-1. **Compare Prices Across Shops**:
-    - Query `product_price_history` to compare prices of the same product at different shops.
+- **Data Integrity**: Referential integrity is maintained through foreign keys, ensuring that all transactions, incomes,
+  expenses, and transfers are properly linked.
 
-2. **Recommend Best Deals**:
-    - Advise users where to purchase based on price trends and historical data.
-
-3. **Automate Alerts**:
-    - Notify users when prices drop for products they're interested in.
+- **Flexibility**: The schema accommodates multiple currencies, various transaction types, and detailed tracking of
+  financial activities.
 
 ---
-
-## **5. User Engagement and Personalization**
 
 ### **Usage Scenarios**
 
-#### **Customized Dashboards**
+#### **Recording a Transfer**
 
-1. **Personalize Content**:
-    - Display user-specific data such as account balances and recent transactions.
+1. **Create Transactions**:
+    - **Source Account Transaction**:
+        - `bank_account_id`: Source account
+        - `amount`: Negative amount deducted
+        - `currency_id`: Source account currency
+        - `user_base_amount`: Calculated using `exchange_rate_from`
+        - `transaction_type`: 'transfer'
+    - **Destination Account Transaction**:
+        - `bank_account_id`: Destination account
+        - `amount`: Positive amount credited
+        - `currency_id`: Destination account currency
+        - `user_base_amount`: Calculated using `exchange_rate_to`
+        - `transaction_type`: 'transfer'
 
-2. **Widgets and Reports**:
-    - Allow users to add widgets showing net worth or expense breakdowns.
+2. **Create Transfer Record**:
+    - Reference both transactions
+    - Record amounts and exchange rates
 
----
+#### **Recording an Income**
 
-## **6. Integration with External Services**
+1. **Create Transaction**:
+    - `bank_account_id`: Account receiving income
+    - `amount`: Positive income amount
+    - `currency_id`: Currency of the income
+    - `user_base_amount`: Calculated using exchange rate
+    - `transaction_type`: 'income'
 
-### **Usage Scenarios**
+2. **Create Income Record**:
+    - Link to transaction
+    - Record source, amount, exchange rate
 
-#### **Expense Receipt Scanning**
+#### **Recording an Expense**
 
-1. **OCR Technology**:
-    - Implement Optical Character Recognition to extract data from scanned receipts.
+1. **Create Transaction**:
+    - `bank_account_id`: Account used for expense
+    - `amount`: Negative expense amount
+    - `currency_id`: Currency of the expense
+    - `user_base_amount`: Calculated using exchange rate
+    - `transaction_type`: 'expense'
 
-2. **Auto-Populate Expenses**:
-    - Automatically fill in expense details and link to products using barcode and product data.
+2. **Create Expense Record**:
+    - Link to transaction
+    - Record shop, amount, exchange rate
 
-3. **Verification Workflow**:
-    - Allow users to review and confirm automatically extracted data for accuracy.
-    - 
----
+3. **Create Expense Items**:
+    - For each product purchased, create an `expense_items` record
+    - Link to `expenses` and `products`

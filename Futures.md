@@ -1,0 +1,30 @@
+### **Usage Scenarios**
+
+#### **Customized Dashboards**
+
+1. **Personalize Content**:
+    - Display user-specific data such as account balances and recent transactions.
+
+2. **Widgets and Reports**:
+    - Allow users to add widgets showing net worth or expense breakdowns.
+
+---
+
+#### **Expense Receipt Scanning**
+
+1. **OCR Technology**:
+    - Implement Optical Character Recognition to extract data from scanned receipts.
+
+2. **Auto-Populate Expenses**:
+    - Automatically fill in expense details and link to products using barcode and product data.
+
+3. **Verification Workflow**:
+    - Allow users to review and confirm automatically extracted data for accuracy.
+    -
+
+---
+
+#### **Price Comparison and Optimizations**
+
+1. **Compare Prices Across Shops**:
+    - Query `product_price_history` to compare prices of the same product at different shops.
