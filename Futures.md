@@ -32,3 +32,4 @@
 
 #### **Additional todos**
 - price / kg or l in `product_prices`
+- split payments (pay for an expense with 2 or more accounts), (probably expense-level splits would be considered)
