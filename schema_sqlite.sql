@@ -4,8 +4,24 @@
 -- Enabling Foreign Key Constraints in SQLite
 PRAGMA foreign_keys = ON;
 
+
 -- ==================================================
--- 1. Users Table
+-- 1. Currencies Table
+-- ==================================================
+
+CREATE TABLE currencies
+(
+    currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT    NOT NULL,
+    iso_code      TEXT    NOT NULL,
+    symbol        TEXT,
+    exchange_rate REAL    NOT NULL DEFAULT 1.0,
+    updated_at    DATETIME         DEFAULT CURRENT_TIMESTAMP,
+    display_order INTEGER
+);
+
+-- ==================================================
+-- 2. Users Table
 -- ==================================================
 
 CREATE TABLE users
@@ -19,21 +35,6 @@ CREATE TABLE users
     FOREIGN KEY (base_currency_id)
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
-);
-
--- ==================================================
--- 2. Currencies Table
--- ==================================================
-
-CREATE TABLE currencies
-(
-    currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    name          TEXT    NOT NULL,
-    iso_code      TEXT    NOT NULL,
-    symbol        TEXT,
-    exchange_rate REAL    NOT NULL DEFAULT 1.0,
-    updated_at    DATETIME         DEFAULT CURRENT_TIMESTAMP,
-    display_order INTEGER
 );
 
 -- ==================================================
@@ -143,9 +144,7 @@ CREATE TABLE transactions
     amount_transaction_currency          REAL                                                   NOT NULL,
     currency_transaction_id              INTEGER                                                NOT NULL,
     amount_account_currency              REAL                                                   NOT NULL,
-    currency_account_id                  INTEGER                                                NOT NULL,
     amount_base_currency                 REAL                                                   NOT NULL,
-    currency_base_id                     INTEGER                                                NOT NULL,
     exchange_rate_transaction_to_account REAL                                                   NOT NULL,
     exchange_rate_account_to_base        REAL                                                   NOT NULL,
     transaction_date                     DATETIME                                               NOT NULL,
@@ -163,12 +162,6 @@ CREATE TABLE transactions
         ON DELETE SET NULL,
     FOREIGN KEY (currency_transaction_id)
         REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT,
-    FOREIGN KEY (currency_account_id)
-        REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT,
-    FOREIGN KEY (currency_base_id)
-        REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
 );
 
@@ -182,11 +175,8 @@ CREATE TABLE transfers
     account_from_id         INTEGER  NOT NULL,
     account_to_id           INTEGER  NOT NULL,
     amount_from_original    REAL     NOT NULL,
-    currency_from_id        INTEGER  NOT NULL,
     amount_to_original      REAL     NOT NULL,
-    currency_to_id          INTEGER  NOT NULL,
     amount_base             REAL     NOT NULL,
-    currency_base_id        INTEGER  NOT NULL,
     exchange_rate_from_base REAL     NOT NULL,
     exchange_rate_to_base   REAL     NOT NULL,
     transfer_date           DATETIME NOT NULL,
@@ -197,16 +187,7 @@ CREATE TABLE transfers
         ON DELETE CASCADE,
     FOREIGN KEY (account_to_id)
         REFERENCES accounts (account_id)
-        ON DELETE CASCADE,
-    FOREIGN KEY (currency_from_id)
-        REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT,
-    FOREIGN KEY (currency_to_id)
-        REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT,
-    FOREIGN KEY (currency_base_id)
-        REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT
+        ON DELETE CASCADE
 );
 
 -- ==================================================
