@@ -77,13 +77,13 @@ Table bank_accounts {
 
 
 Table cards {
-  id              integer       [primary key, increment]
-  bank_account_id integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
-  name            varchar(255)  [not null, note: 'Card name']
-  card_number     varchar(50)   [not null, unique, note: 'Card number (Probably only last 4 digits will be stored)']
-  note            text          [note: 'Additional notes about the card']
-  created_at      timestamp     [not null, default: `now()`, note: 'Card issuance date']
-  closed_at       timestamp     [default: null, note: 'Card closure date']
+  id               integer       [primary key, increment]
+  bank_account_id  integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
+  name             varchar(255)  [not null, note: 'Card name']
+  last_four_digits varchar(4)   [not null, note: 'Last 4 digits of the card (masked in UI)']
+  note             text          [note: 'Additional notes about the card']
+  created_at       timestamp     [not null, default: `now()`, note: 'Card issuance date']
+  closed_at        timestamp     [default: null, note: 'Card closure date']
 }
 
 Table incomes {

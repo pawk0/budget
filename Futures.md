@@ -34,3 +34,6 @@
 #### **Additional todos**
 - price / kg or l in `product_prices` table (maybe a calculated field)
 - split payments (pay for an expense with 2 or more accounts), (probably expense-level splits would be considered)
+- indexes
+- triggers
+- soft-deleted records must be Filter out by checking WHERE deleted_at IS NULL.
