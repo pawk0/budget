@@ -17,6 +17,7 @@
 
 2. **Auto-Populate Expenses**:
     - Automatically fill in expense details and link to products using barcode and product data.
+    - If card number is on the receipt, fill card and linked bank account fields.
 
 3. **Verification Workflow**:
     - Allow users to review and confirm automatically extracted data for accuracy.
