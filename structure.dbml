@@ -6,8 +6,8 @@ Table products {
   name                varchar(255)  [not null, unique, note: 'Name of the product']
   barcode             varchar(50)   [not null, unique, note: 'Product barcode']
   product_category_id integer       [not null, ref: > product_categories.id, note: 'Reference to product category']
-  unit_quantity       decimal(10,3) [not null, note: 'Quantity in units (e.g., 1.5 for liters or kg)']
-  unit                varchar(10)   [not null, note: 'Unit of quantity (e.g., l, kg)']
+  package_size        decimal(10,3) [not null, note: 'Size of a single unit (e.g., 1.5 liters/kg per item)']
+  unit                varchar(10)   [not null, note: 'Unit of measurement (e.g., L, kg, pcs)']
 }
 
 
@@ -23,23 +23,21 @@ Table shops {
 }
 
 
-Table product_price_history {
+Table product_prices {
   id                     integer       [primary key, increment]
   product_id             integer       [not null, ref: > products.id, note: 'Reference to the product']
   shop_id                integer       [not null, ref: > shops.id, note: 'Reference to the shop']
   price                  decimal(10,2) [not null, note: 'Price of the product']
   price_currency         integer       [not null, ref: > currencies.id, note: 'Currency of the price']
-  price_in_base_currency decimal(10,2) [not null, note: 'Price of the productin User\'s base currency']
-  quantity               decimal(10,3) [not null, note: 'Quantity in units (e.g., 1.5 for kg or l)']
+  price_in_base_currency decimal(10,2) [not null, note: 'Price of the product in User\'s base currency']
   effective_date         timestamp     [not null, default: `now()`, note: 'Date when the price was effective']
 }
-
 
 Table currencies {
   id            integer       [primary key, increment]
   name          varchar(50)   [not null, unique, note: 'Currency name']
   iso_code      char(3)       [not null, unique, note: 'ISO currency code (e.g., USD, EUR)']
-  exchange_rate decimal(18,8) [not null, default: 1.0, note: 'Exchange rate to base currency']
+  exchange_rate decimal(18,8) [not null, default: 1.0, note: 'Latest exchange rate to base currency']
   updated_at    timestamp     [not null, default: `now()`, note: 'Exchange rate last updated at']
 }
 
@@ -78,7 +76,7 @@ Table cards {
   id              integer       [primary key, increment]
   bank_account_id integer       [not null, ref: > bank_accounts.id, note: 'Linked bank account']
   name            varchar(255)  [not null, note: 'Card name']
-  card_number     varchar(50)   [not null, unique, note: 'Card number']
+  card_number     varchar(50)   [not null, unique, note: 'Card number (Probably only last 4 digits will be stored)']
   note            text          [note: 'Additional notes about the card']
   created_at      timestamp     [not null, default: `now()`, note: 'Card issuance date']
   closed_at       timestamp     [default: null, note: 'Card closure date']
@@ -109,7 +107,7 @@ Table transfers {
 Table expenses {
   id                              integer       [primary key, increment]
   bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account debited for the expense']
-  shop_id                         integer       [ref: > shops.id, note: 'Shop where the expense occurred']
+  shop_id                         integer       [not null, ref: > shops.id, note: 'Shop where the expense occurred']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the expense']
   amount_in_transaction_currency  decimal(15,2) [not null, note: 'Amount in currency of the expense']
   amount_in_user_currency         decimal(15,2) [not null, note: 'Expense amount in user base currency']
@@ -128,6 +126,5 @@ Table expense_items {
   indexes {
     // Composite primary key: Ensures that each combination of expense_id and product_id is unique.
     (expense_id, product_id) [pk]
-
   }
 }

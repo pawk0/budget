@@ -20,11 +20,15 @@
 
 3. **Verification Workflow**:
     - Allow users to review and confirm automatically extracted data for accuracy.
-    -
 
 ---
 
 #### **Price Comparison and Optimizations**
 
 1. **Compare Prices Across Shops**:
-    - Query `product_price_history` to compare prices of the same product at different shops.
+    - Query `product_prices` to compare prices of the same product at different shops.
+
+---
+
+#### **Additional todos**
+- price / kg or l in `product_prices`
