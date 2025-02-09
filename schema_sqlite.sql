@@ -28,16 +28,12 @@ CREATE TABLE users
 CREATE TABLE currencies
 (
     currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER NOT NULL,
     name          TEXT    NOT NULL,
     iso_code      TEXT    NOT NULL,
     symbol        TEXT,
     exchange_rate REAL    NOT NULL DEFAULT 1.0,
     updated_at    DATETIME         DEFAULT CURRENT_TIMESTAMP,
-    display_order INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE
+    display_order INTEGER
 );
 
 -- ==================================================
@@ -47,13 +43,9 @@ CREATE TABLE currencies
 CREATE TABLE account_groups
 (
     account_group_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id          INTEGER NOT NULL,
     name             TEXT    NOT NULL,
     description      TEXT,
-    display_order    INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE
+    display_order    INTEGER
 );
 
 -- ==================================================
@@ -63,16 +55,12 @@ CREATE TABLE account_groups
 CREATE TABLE banks
 (
     bank_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER NOT NULL,
     name          TEXT    NOT NULL,
     description   TEXT,
     is_active     INTEGER  DEFAULT 1,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     closed_at     DATETIME,
-    display_order INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE
+    display_order INTEGER
 );
 
 -- ==================================================
@@ -82,7 +70,6 @@ CREATE TABLE banks
 CREATE TABLE accounts
 (
     account_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id          INTEGER NOT NULL,
     account_group_id INTEGER NOT NULL,
     bank_id          INTEGER,
     name             TEXT    NOT NULL,
@@ -95,9 +82,6 @@ CREATE TABLE accounts
     created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     closed_at        DATETIME,
     display_order    INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (account_group_id)
         REFERENCES account_groups (account_group_id)
         ON DELETE RESTRICT,
@@ -116,7 +100,6 @@ CREATE TABLE accounts
 CREATE TABLE cards
 (
     card_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER NOT NULL,
     name          TEXT    NOT NULL,
     card_number   TEXT,
     account_id    INTEGER NOT NULL,
@@ -125,9 +108,6 @@ CREATE TABLE cards
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     closed_at     DATETIME,
     display_order INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (account_id)
         REFERENCES accounts (account_id)
         ON DELETE CASCADE
@@ -140,14 +120,10 @@ CREATE TABLE cards
 CREATE TABLE categories
 (
     category_id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id            INTEGER                                             NOT NULL,
     name               TEXT                                                NOT NULL,
     description        TEXT,
     category_type      TEXT CHECK (category_type IN ('Income', 'Expense')) NOT NULL,
     parent_category_id INTEGER,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (parent_category_id)
         REFERENCES categories (category_id)
         ON DELETE SET NULL
@@ -160,7 +136,6 @@ CREATE TABLE categories
 CREATE TABLE transactions
 (
     transaction_id                       INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id                              INTEGER                                                NOT NULL,
     transaction_type                     TEXT CHECK (transaction_type IN ('Income', 'Expense')) NOT NULL,
     account_id                           INTEGER                                                NOT NULL,
     card_id                              INTEGER,
@@ -177,9 +152,6 @@ CREATE TABLE transactions
     note                                 TEXT,
     include_in_total                     INTEGER  DEFAULT 1                                     NOT NULL,
     created_at                           DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (account_id)
         REFERENCES accounts (account_id)
         ON DELETE CASCADE,
@@ -207,7 +179,6 @@ CREATE TABLE transactions
 CREATE TABLE transfers
 (
     transfer_id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id                 INTEGER  NOT NULL,
     account_from_id         INTEGER  NOT NULL,
     account_to_id           INTEGER  NOT NULL,
     amount_from_original    REAL     NOT NULL,
@@ -221,9 +192,6 @@ CREATE TABLE transfers
     transfer_date           DATETIME NOT NULL,
     note                    TEXT,
     created_at              DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (account_from_id)
         REFERENCES accounts (account_id)
         ON DELETE CASCADE,
@@ -248,12 +216,8 @@ CREATE TABLE transfers
 CREATE TABLE tags
 (
     tag_id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id     INTEGER NOT NULL,
     name        TEXT    NOT NULL,
-    description TEXT,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE
+    description TEXT
 );
 
 -- ==================================================
@@ -263,14 +227,10 @@ CREATE TABLE tags
 CREATE TABLE tag_assignments
 (
     tag_assignment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id           INTEGER                                                   NOT NULL,
     tag_id            INTEGER                                                   NOT NULL,
     record_type       TEXT CHECK (record_type IN ('Transactions', 'Transfers')) NOT NULL,
     record_id         INTEGER                                                   NOT NULL,
     assigned_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE,
     FOREIGN KEY (tag_id)
         REFERENCES tags (tag_id)
         ON DELETE CASCADE
@@ -284,33 +244,29 @@ CREATE TABLE tag_assignments
 CREATE TABLE attachments
 (
     attachment_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id       INTEGER                                                   NOT NULL,
     record_type   TEXT CHECK (record_type IN ('Transactions', 'Transfers')) NOT NULL,
     record_id     INTEGER                                                   NOT NULL,
     file_name     TEXT                                                      NOT NULL,
     file_type     TEXT                                                      NOT NULL,
     file_data     BLOB                                                      NOT NULL,
-    uploaded_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id)
-        REFERENCES users (user_id)
-        ON DELETE CASCADE
+    uploaded_at   DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 -- Note: As with tag_assignments, handle 'record_id' integrity in application logic.
 
 
 -- ==================================================
--- 15. Design Notes [IMPORTANT]
+-- 13. Design Notes [IMPORTANT]
 -- ==================================================
--- - Shared currencies are not a feature.
 -- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
--- - Storing files as BLOBs is OK. The application is not expected to be used by many users.
--- - Different currency transactions and transfers are rare. There is no need to store historical rates in another table.
--- - I want to keep amounts and exchange rates in transfer / transaction tables. Calculating amounts on the fly may lead to round off errors.
--- - App uses SQLite as database.
--- - It might be useful to let the user crate base currency during registration. It's exchange rate will be set to 1.
--- - During registration:
---   1. Create the user with base_currency_id = NULL.
---   2. Insert the user’s base currency (with user_id set).
---   3. Update the user’s base_currency_id to the new currency’s ID.
+-- - Storing files as BLOBs is OK, It is a single user app.
+-- - Different currency transactions and transfers are rare.
 -- - cards.card_number will be encrypted using application-level encryption before storage.
 -- - The user should be able to use the same tag in transactions and transfers.
+-- - This is a single user app.
+
+-- ==================================================
+-- 14. Stack [IMPORTANT]
+-- ==================================================
+-- - SQLite as database.
+-- - fastapi, sqlmodel and pydantic python libraries in backend
+-- - Frontend details are to be decided.
