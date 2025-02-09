@@ -61,7 +61,9 @@ CREATE TABLE banks
     is_active     INTEGER  DEFAULT 1,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     closed_at     DATETIME,
-    display_order INTEGER
+    display_order INTEGER,
+    CHECK (is_active IN (0, 1))
+
 );
 
 -- ==================================================
@@ -91,7 +93,11 @@ CREATE TABLE accounts
         ON DELETE SET NULL,
     FOREIGN KEY (currency_id)
         REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+    CHECK (include_in_total IN (0, 1)),
+    CHECK (is_active IN (0, 1)),
+    CHECK (is_visible IN (0, 1))
+
 );
 
 -- ==================================================
@@ -111,7 +117,8 @@ CREATE TABLE cards
     display_order INTEGER,
     FOREIGN KEY (account_id)
         REFERENCES accounts (account_id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CHECK (is_active IN (0, 1))
 );
 
 -- ==================================================
@@ -142,10 +149,10 @@ CREATE TABLE transactions
     account_id                           INTEGER                                                NOT NULL,
     card_id                              INTEGER,
     category_id                          INTEGER                                                NOT NULL,
-    amount_transaction_currency          REAL                                                   NOT NULL,
-    currency_transaction_id              INTEGER                                                NOT NULL,
-    amount_account_currency              REAL                                                   NOT NULL,
-    amount_base_currency                 REAL                                                   NOT NULL,
+    transaction_currency_id              INTEGER                                                NOT NULL,
+    amount_in_transaction_currency       REAL                                                   NOT NULL,
+    amount_in_account_currency           REAL                                                   NOT NULL,
+    amount_in_base_currency              REAL                                                   NOT NULL,
     exchange_rate_transaction_to_account REAL                                                   NOT NULL,
     exchange_rate_account_to_base        REAL                                                   NOT NULL,
     transaction_date                     DATETIME                                               NOT NULL,
@@ -161,9 +168,10 @@ CREATE TABLE transactions
     FOREIGN KEY (category_id)
         REFERENCES categories (category_id)
         ON DELETE RESTRICT,
-    FOREIGN KEY (currency_transaction_id)
+    FOREIGN KEY (transaction_currency_id)
         REFERENCES currencies (currency_id)
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+    CHECK (include_in_total IN (0, 1))
 );
 
 -- ==================================================
