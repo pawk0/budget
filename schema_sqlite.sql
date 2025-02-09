@@ -13,7 +13,7 @@ CREATE TABLE currencies
 (
     currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT NOT NULL,
-    iso_code      TEXT NOT NULL,
+    iso_code      TEXT UNIQUE NOT NULL,
     symbol        TEXT,
     exchange_rate REAL NOT NULL DEFAULT 1.0,
     updated_at    DATETIME      DEFAULT CURRENT_TIMESTAMP,
@@ -225,10 +225,10 @@ CREATE TABLE attachments
 -- ==================================================
 -- 12. Design Notes [IMPORTANT]
 -- ==================================================
--- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
+-- - User should not be able to change base currency id to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
 -- - Storing files as BLOBs is OK, It is a single user app.
 -- - Different currency transactions and transfers are rare.
--- - cards.card_number will be encrypted using application-level encryption before storage.
+-- - cards.card_number does not need to be encrypted. It will store only last 4 digits.
 -- - The user should be able to use the same tag in transactions and transfers.
 -- - This is a single user app.
 
