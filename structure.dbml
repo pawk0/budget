@@ -31,6 +31,10 @@ Table product_prices {
   price_currency         integer       [not null, ref: > currencies.id, note: 'Currency of the price']
   price_in_base_currency decimal(10,2) [not null, note: 'Price of the product in User\'s base currency']
   effective_date         timestamp     [not null, default: `now()`, note: 'Date when the price was effective']
+
+  indexes {
+    (product_id, shop_id) [unique]
+  }
 }
 
 Table currencies {
@@ -117,6 +121,7 @@ Table expenses {
 }
 
 Table expense_items {
+  id          integer       [primary key, increment]
   expense_id  integer       [not null, ref: > expenses.id, note: 'Associated expense']
   product_id  integer       [not null, ref: > products.id, note: 'Purchased product']
   quantity    decimal(10,3) [not null, note: 'Quantity of the product purchased']
@@ -124,7 +129,7 @@ Table expense_items {
   total_price decimal(15,2) [not null, note: 'Total price (quantity * unit_price)']
 
   indexes {
-    (expense_id, product_id) [pk, note: 'Composite primary key']
+    (expense_id, product_id) [unique]
   }
 }
 
@@ -135,31 +140,34 @@ Table tags {
 }
 
 Table income_tags {
+  id          integer       [primary key, increment]
   income_id   integer       [not null, ref: > incomes.id, note: 'Reference to the income transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the income']
 
   indexes {
-    (income_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
+    (income_id, tag_id) [unique]
   }
 }
 
 Table expense_tags {
+  id          integer       [primary key, increment]
   expense_id  integer       [not null, ref: > expenses.id, note: 'Reference to the expense transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the expense']
 
   indexes {
-    (expense_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
+    (expense_id, tag_id) [unique]
   }
 }
 
 Table transfer_tags {
+  id          integer       [primary key, increment]
   transfer_id integer       [not null, ref: > transfers.id, note: 'Reference to the transfer transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the transfer']
 
   indexes {
-    (transfer_id, tag_id) [pk, note: 'Composite primary key to ensure unique tag assignments']
+    (transfer_id, tag_id) [unique]
   }
 }
