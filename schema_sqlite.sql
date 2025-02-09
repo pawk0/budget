@@ -12,11 +12,11 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE currencies
 (
     currency_id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    name          TEXT    NOT NULL,
-    iso_code      TEXT    NOT NULL,
+    name          TEXT NOT NULL,
+    iso_code      TEXT NOT NULL,
     symbol        TEXT,
-    exchange_rate REAL    NOT NULL DEFAULT 1.0,
-    updated_at    DATETIME         DEFAULT CURRENT_TIMESTAMP,
+    exchange_rate REAL NOT NULL DEFAULT 1.0,
+    updated_at    DATETIME      DEFAULT CURRENT_TIMESTAMP,
     display_order INTEGER
 );
 
@@ -44,7 +44,7 @@ CREATE TABLE users
 CREATE TABLE account_groups
 (
     account_group_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name             TEXT    NOT NULL,
+    name             TEXT NOT NULL,
     description      TEXT,
     display_order    INTEGER
 );
@@ -56,7 +56,7 @@ CREATE TABLE account_groups
 CREATE TABLE banks
 (
     bank_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    name          TEXT    NOT NULL,
+    name          TEXT NOT NULL,
     description   TEXT,
     is_active     INTEGER  DEFAULT 1,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -127,7 +127,8 @@ CREATE TABLE categories
     parent_category_id INTEGER,
     FOREIGN KEY (parent_category_id)
         REFERENCES categories (category_id)
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+    CHECK (parent_category_id != category_id)
 );
 
 -- ==================================================
@@ -156,10 +157,10 @@ CREATE TABLE transactions
         ON DELETE CASCADE,
     FOREIGN KEY (card_id)
         REFERENCES cards (card_id)
-        ON DELETE SET NULL,
+        ON DELETE RESTRICT,
     FOREIGN KEY (category_id)
         REFERENCES categories (category_id)
-        ON DELETE SET NULL,
+        ON DELETE RESTRICT,
     FOREIGN KEY (currency_transaction_id)
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
@@ -187,7 +188,8 @@ CREATE TABLE transfers
         ON DELETE CASCADE,
     FOREIGN KEY (account_to_id)
         REFERENCES accounts (account_id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CHECK (account_from_id != account_to_id)
 );
 
 -- ==================================================
@@ -197,7 +199,7 @@ CREATE TABLE transfers
 CREATE TABLE tags
 (
     tag_id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    name        TEXT    NOT NULL,
+    name        TEXT NOT NULL,
     description TEXT
 );
 
@@ -246,7 +248,7 @@ CREATE TABLE attachments
 -- - This is a single user app.
 
 -- ==================================================
--- 14. Stack [IMPORTANT]
+-- 14. App Implementation Notes [IMPORTANT]
 -- ==================================================
 -- - SQLite as database.
 -- - fastapi, sqlmodel and pydantic python libraries in backend
