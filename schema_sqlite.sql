@@ -30,8 +30,6 @@ CREATE TABLE users
     email            TEXT UNIQUE NOT NULL,
     password_hash    TEXT        NOT NULL,
     base_currency_id INTEGER,
-    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (base_currency_id)
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT
@@ -50,31 +48,13 @@ CREATE TABLE account_groups
 );
 
 -- ==================================================
--- 4. Banks Table
--- ==================================================
-
-CREATE TABLE banks
-(
-    bank_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    name          TEXT NOT NULL,
-    description   TEXT,
-    is_active     INTEGER  DEFAULT 1,
-    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-    closed_at     DATETIME,
-    display_order INTEGER,
-    CHECK (is_active IN (0, 1))
-
-);
-
--- ==================================================
--- 5. Accounts Table
+-- 4. Accounts Table
 -- ==================================================
 
 CREATE TABLE accounts
 (
     account_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     account_group_id INTEGER NOT NULL,
-    bank_id          INTEGER,
     name             TEXT    NOT NULL,
     current_balance  REAL     DEFAULT 0.00,
     description      TEXT,
@@ -88,9 +68,6 @@ CREATE TABLE accounts
     FOREIGN KEY (account_group_id)
         REFERENCES account_groups (account_group_id)
         ON DELETE RESTRICT,
-    FOREIGN KEY (bank_id)
-        REFERENCES banks (bank_id)
-        ON DELETE SET NULL,
     FOREIGN KEY (currency_id)
         REFERENCES currencies (currency_id)
         ON DELETE RESTRICT,
@@ -101,7 +78,7 @@ CREATE TABLE accounts
 );
 
 -- ==================================================
--- 6. Cards Table
+-- 5. Cards Table
 -- ==================================================
 
 CREATE TABLE cards
@@ -122,7 +99,7 @@ CREATE TABLE cards
 );
 
 -- ==================================================
--- 7. Categories Table
+-- 6. Categories Table
 -- ==================================================
 
 CREATE TABLE categories
@@ -139,7 +116,7 @@ CREATE TABLE categories
 );
 
 -- ==================================================
--- 8. Transactions Table
+-- 7. Transactions Table
 -- ==================================================
 
 CREATE TABLE transactions
@@ -175,7 +152,7 @@ CREATE TABLE transactions
 );
 
 -- ==================================================
--- 9. Transfers Table
+-- 8. Transfers Table
 -- ==================================================
 
 CREATE TABLE transfers
@@ -201,7 +178,7 @@ CREATE TABLE transfers
 );
 
 -- ==================================================
--- 10. Tags Table
+-- 9. Tags Table
 -- ==================================================
 
 CREATE TABLE tags
@@ -212,7 +189,7 @@ CREATE TABLE tags
 );
 
 -- ==================================================
--- 11. Tag Assignments Table
+-- 10. Tag Assignments Table
 -- ==================================================
 
 CREATE TABLE tag_assignments
@@ -229,7 +206,7 @@ CREATE TABLE tag_assignments
 -- Note: Referential integrity on record_id cannot be enforced via foreign keys due to polymorphic associations. It has to be handled in application logic.
 
 -- ==================================================
--- 12. Attachments Table
+-- 11. Attachments Table
 -- ==================================================
 
 CREATE TABLE attachments
@@ -246,7 +223,7 @@ CREATE TABLE attachments
 
 
 -- ==================================================
--- 13. Design Notes [IMPORTANT]
+-- 12. Design Notes [IMPORTANT]
 -- ==================================================
 -- - User should not be able to change base currency to another when user has any transactions or transfers. It would require a lot of recalculation. The user should be able to edit name or symbol.
 -- - Storing files as BLOBs is OK, It is a single user app.
@@ -256,7 +233,7 @@ CREATE TABLE attachments
 -- - This is a single user app.
 
 -- ==================================================
--- 14. App Implementation Notes [IMPORTANT]
+-- 13. App Implementation Notes [IMPORTANT]
 -- ==================================================
 -- - SQLite as database.
 -- - fastapi, sqlmodel and pydantic python libraries in backend
