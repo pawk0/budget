@@ -161,15 +161,23 @@ Table transfers {
 Table expenses {
   id                              integer       [primary key, increment]
   user_id                         integer       [not null, ref: > users.id, note: 'Owner']
-  bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account debited for the expense']
   shop_id                         integer       [not null, ref: > shops.id, note: 'Shop where the expense occurred']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the expense']
-  amount_in_transaction_currency  decimal(15,2) [not null, note: 'Amount in currency of the expense']
-  amount_in_user_currency         decimal(15,2) [not null, note: 'Expense amount in user base currency']
-  amount_in_bank_account_currency decimal(15,2) [not null, note: 'Expense amount in bank account currency']
+  total_amount                    decimal(15,2) [not null, note: 'Total amount in transaction currency (e.g., USD)']
+  amount_in_user_currency         decimal(15,2) [not null, note: 'Total amount in user\'s base currency (e.g., EUR)']
   expense_date                    timestamp     [not null, default: `now()`, note: 'Date of the expense']
   note                            text          [note: 'Additional notes']
   deleted_at                      timestamp     [note: 'Timestamp when the expense was soft-deleted']
+}
+
+Table expense_payment_splits {
+  id                             integer       [primary key, increment]
+  expense_id                     integer       [not null, ref: > expenses.id]
+  bank_account_id                integer       [not null, ref: > bank_accounts.id]
+  amount_in_transaction_currency decimal(15,2) [not null, note: 'Split amount in transaction currency']
+  amount_in_account_currency     decimal(15,2) [not null, note: 'Split amount in bank account\'s currency']
+  amount_in_user_currency        decimal(15,2) [not null, note: 'Split amount in user\'s base currency']
+  deleted_at                     timestamp     [note: 'Timestamp when the split expense was soft-deleted']
 }
 
 Table expense_items {

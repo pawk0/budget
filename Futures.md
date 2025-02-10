@@ -23,7 +23,14 @@
     - User should not be able to change base currency to other with different `id`. If any transactions already exist.
     - User should not be able to change base currency's exchange rate field.
     - User should be able to change base currency's `name` or `iso_code` (remember about `unique` constraints)
+- **When Creating a Split expense payment**:
+    - Convert `amount_in_transaction_currency` to both:
+        - `amount_in_account_currency` (using the account’s exchange rate).
+        - `amount_in_user_currency` (using the user’s base currency rate).
+- **When Updating an Expense**:
+    - Recalculate all splits’ `amount_in_user_currency` if the user’s base currency changes.
 
+---
 ---
 
 ### **Usage Scenarios**
@@ -64,4 +71,5 @@
 ---
 
 #### Prompt examples
+
 - ensure app handles edge cases, maintains data integrity, and provides clear user feedback.
