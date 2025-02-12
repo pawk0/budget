@@ -68,6 +68,8 @@ class Currency(SQLModel, table=True):
     # Relationships:
     user: User = Relationship(back_populates="currencies")
     bank_accounts: list["BankAccount"] = Relationship(back_populates="currency")
+    incomes: list["Income"] = Relationship(back_populates="transaction_currency")
+    expenses: list["Expense"] = Relationship(back_populates="transaction_currency")
 
 
 # ---------------------------
@@ -255,9 +257,7 @@ class Income(SQLModel, table=True):
     user: User = Relationship(back_populates="incomes")
     bank_account: BankAccount = Relationship(back_populates="incomes")
     income_category: IncomeCategory = Relationship(back_populates="incomes")
-    transaction_currency: "Currency" = Relationship(  # Unidirectional relationship to Currency
-        sa_relationship_kwargs={"foreign_keys": "[Income.transaction_currency_id]"}
-    )
+    transaction_currency: "Currency" = Relationship(back_populates="incomes")
     income_tags: list["IncomeTag"] = Relationship(back_populates="income")
 
 
@@ -345,7 +345,7 @@ class Expense(SQLModel, table=True):
     # Relationships
     user: User = Relationship(back_populates="expenses")
     shop: Shop = Relationship(back_populates="expenses")
-    transaction_currency: Currency = Relationship()  # Unidirectional relationship to Currency
+    transaction_currency: "Currency" = Relationship(back_populates="expenses")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="expense")
     expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(back_populates="expense")
     expense_tags: list["ExpenseTag"] = Relationship(back_populates="expense")
