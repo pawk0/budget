@@ -6,6 +6,7 @@ from sqlalchemy import UniqueConstraint
 
 
 # todo triggers and indexes
+# todo cascades
 # todo Setting Optional[] to Relationships
 
 # ---------------------------
