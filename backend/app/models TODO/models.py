@@ -19,7 +19,6 @@ class User(SQLModel, table=True):
     base_currency_id: int = Field(foreign_key="currencies.id", nullable=False, description="User's base currency")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                  description="User account creation date")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the user was soft-deleted")
 
     # Relationships:
     base_currency: "Currency" = Relationship(  # only base currency
@@ -59,7 +58,6 @@ class Currency(SQLModel, table=True):
                                    description="Latest exchange rate to base currency")
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                  description="Exchange rate last updated at")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the currency was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "iso_code", name="uq_currency_user_iso_code"),
@@ -80,7 +78,6 @@ class ProductCategory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Category name")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the category was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_product_category_user_name"),
@@ -102,7 +99,6 @@ class Product(SQLModel, table=True):
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=6, nullable=False,
                                   description="Size of a single unit (e.g., 1.5 liters/kg per item)")
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the product was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_product_user_name"),
@@ -111,7 +107,7 @@ class Product(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="products")
-    product_category: ProductCategory = Relationship(back_populates="product")
+    product_category: ProductCategory = Relationship(back_populates="products")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product")
 
 
@@ -124,7 +120,6 @@ class Shop(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Shop name")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the shop was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_shop_user_name"),
@@ -145,8 +140,6 @@ class AccountGroup(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Account group name")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    deleted_at: Optional[datetime] = Field(default=None,
-                                           description="Timestamp when the account group was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),
@@ -161,6 +154,7 @@ class AccountGroup(SQLModel, table=True):
 # Bank Accounts & Cards
 # ---------------------------
 
+# By design, one Bank Account may have only one card.
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -176,7 +170,6 @@ class BankAccount(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                  description="Account creation date")
     closed_at: Optional[datetime] = Field(default=None, description="Account closure date")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the bank account was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_bank_account_user_name"),
@@ -186,13 +179,13 @@ class BankAccount(SQLModel, table=True):
     user: User = Relationship(back_populates="bank_accounts")
     account_group: AccountGroup = Relationship(back_populates="bank_accounts")
     currency: Currency = Relationship(back_populates="bank_accounts")
-    card: "Card" = Relationship(back_populates="bank_accounts")
-    incomes: "Income" = Relationship(back_populates="bank_accounts")
-    transfers_from: list['Transfer'] = Relationship(  # not sure
+    card: "Card" = Relationship(back_populates="bank_account")
+    incomes: list["Income"] = Relationship(back_populates="bank_account")
+    transfers_from: list['Transfer'] = Relationship(
         back_populates='from_account',
         sa_relationship_kwargs={'foreign_keys': '[Transfer.from_account_id]'}
     )
-    transfers_to: list['Transfer'] = Relationship(  # not sure
+    transfers_to: list['Transfer'] = Relationship(
         back_populates='to_account',
         sa_relationship_kwargs={'foreign_keys': '[Transfer.to_account_id]'}
     )
@@ -209,7 +202,6 @@ class Card(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
     closed_at: Optional[datetime] = Field(default=None, description="Card closure date")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the card was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "last_four_digits", name="uq_card_user_last_four_digits"),
@@ -229,7 +221,6 @@ class IncomeCategory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Category name (e.g., Salary, Gift)")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the category was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),
@@ -258,13 +249,14 @@ class Income(SQLModel, table=True):
     income_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                   description="Date the income was received")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the income was soft-deleted")
 
     # Relationships:
     user: User = Relationship(back_populates="incomes")
     bank_account: BankAccount = Relationship(back_populates="incomes")
     income_category: IncomeCategory = Relationship(back_populates="incomes")
-    transaction_currency: Currency = Relationship()  # Unidirectional relationship to Currency
+    transaction_currency: "Currency" = Relationship(  # Unidirectional relationship to Currency
+        sa_relationship_kwargs={"foreign_keys": "[Income.transaction_currency_id]"}
+    )
     income_tags: list["IncomeTag"] = Relationship(back_populates="income")
 
 
@@ -275,7 +267,6 @@ class IncomeTag(SQLModel, table=True):
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
     tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                 description="Timestamp when the tag was applied to the income")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the tag link was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),
@@ -305,18 +296,11 @@ class Transfer(SQLModel, table=True):
     transfer_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                     description="Transfer creation timestamp")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the transfer was soft-deleted")
 
     # Relationships:
     user: User = Relationship(back_populates="transfers")
-    from_account: 'BankAccount' = Relationship(  # not sure
-        back_populates='transfers_from',
-        sa_relationship_kwargs={'foreign_keys': '[Transfer.from_account_id]'}
-    )
-    to_account: 'BankAccount' = Relationship(  # not sure
-        back_populates='transfers_to',
-        sa_relationship_kwargs={'foreign_keys': '[Transfer.to_account_id]'}
-    )
+    from_account: 'BankAccount' = Relationship(back_populates="transfers_from")
+    to_account: 'BankAccount' = Relationship(back_populates="transfers_to")
     transfer_tags: list["TransferTag"] = Relationship(back_populates="transfer")
 
 
@@ -328,7 +312,6 @@ class TransferTag(SQLModel, table=True):
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
     tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                 description="Timestamp when the tag was applied to the transfer")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the tag link was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),
@@ -357,7 +340,6 @@ class Expense(SQLModel, table=True):
     expense_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                    description="Date of the expense")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the expense was soft-deleted")
 
     # Relationships
     user: User = Relationship(back_populates="expenses")
@@ -379,8 +361,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                                 description="Split amount in bank account's currency")
     amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                              description="Split amount in user's base currency")
-    deleted_at: Optional[datetime] = Field(default=None,
-                                           description="Timestamp when the split expense was soft-deleted")
+
     # Relationships
     expense: Expense = Relationship(back_populates="expense_payment_splits")
     bank_account: BankAccount = Relationship(back_populates="expense_payment_splits")
@@ -398,7 +379,6 @@ class ExpenseItem(SQLModel, table=True):
                                 description="Unit price of the product in expense currency")
     total_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                  description="Total price (quantity * unit_price)")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the item was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),
@@ -418,7 +398,6 @@ class ExpenseTag(SQLModel, table=True):
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
     tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                 description="Timestamp when the tag was applied to the expense")
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the tag link was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),
@@ -439,7 +418,6 @@ class Tag(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
-    deleted_at: Optional[datetime] = Field(default=None, description="Timestamp when the tag was soft-deleted")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_tag_user_name"),
