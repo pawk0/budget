@@ -7,7 +7,7 @@ Table products {
   name                varchar(255)  [not null, note: 'Product name']
   barcode             varchar(50)   [not null, note: 'Product barcode']
   product_category_id integer       [not null, ref: > product_categories.id, note: 'Reference to product category']
-  package_size        decimal(10,3) [not null, note: 'Size of a single unit (e.g., 1.5 liters/kg per item)']
+  package_size        decimal(10,6) [not null, note: 'Size of a single unit (e.g., 1.5 liters/kg per item)']
   unit                varchar(10)   [not null, note: 'Unit of measurement (e.g., L, kg, pcs)']
   deleted_at          timestamp     [note: 'Timestamp when the product was soft-deleted']
 
@@ -33,27 +33,11 @@ Table product_categories {
 Table shops {
   id         integer       [primary key, increment]
   user_id    integer       [not null, ref: > users.id, note: 'Owner']
-  name       varchar(255)  [not null, note: 'Shop name'] // Updated: Removed global unique
+  name       varchar(255)  [not null, note: 'Shop name']
   deleted_at timestamp     [note: 'Timestamp when the shop was soft-deleted']
 
   indexes {
     (user_id, name) [unique, note: 'Shop names are unique per user']
-  }
-}
-
-
-Table product_prices {
-  id                     integer       [primary key, increment]
-  user_id                integer       [not null, ref: > users.id, note: 'Owner']
-  product_id             integer       [not null, ref: > products.id, note: 'Reference to the product']
-  shop_id                integer       [not null, ref: > shops.id, note: 'Reference to the shop']
-  price                  decimal(10,2) [not null, note: 'Price of the product']
-  price_currency         integer       [not null, ref: > currencies.id, note: 'Currency of the price']
-  price_in_base_currency decimal(10,2) [not null, note: 'Price of the product in User\'s base currency']
-  effective_date         timestamp     [not null, default: `now()`, note: 'Date when the price was effective']
-
-  indexes {
-    (user_id, product_id, shop_id) [unique, note: 'Unique price per user, product, and shop']
   }
 }
 
@@ -135,7 +119,7 @@ Table incomes {
   id                              integer       [primary key, increment]
   user_id                         integer       [not null, ref: > users.id, note: 'Owner']
   bank_account_id                 integer       [not null, ref: > bank_accounts.id, note: 'Bank account credited for the income']
-  category_id                     integer       [not null, ref: > income_categories.id, note: 'Income category']
+  income_category_id              integer       [not null, ref: > income_categories.id, note: 'Income category']
   transaction_currency_id         integer       [not null, ref: > currencies.id, note: 'Currency of the income']
   amount_in_transaction_currency  decimal(15,2) [not null, note: 'Income amount in currency of the income']
   amount_in_user_currency         decimal(15,2) [not null, note: 'Income amount in user base currency']
@@ -185,7 +169,7 @@ Table expense_items {
   user_id     integer       [not null, ref: > users.id, note: 'Owner']
   expense_id  integer       [not null, ref: > expenses.id, note: 'Associated expense']
   product_id  integer       [not null, ref: > products.id, note: 'Purchased product']
-  quantity    decimal(10,3) [not null, note: 'Quantity of the product purchased']
+  quantity    decimal(10,6) [not null, note: 'Quantity of the product purchased']
   unit_price  decimal(15,2) [not null, note: 'Unit price of the product in expense currency']
   total_price decimal(15,2) [not null, note: 'Total price (quantity * unit_price)']
   deleted_at  timestamp     [note: 'Timestamp when the item was soft-deleted']
@@ -209,7 +193,6 @@ Table tags {
 
 Table income_tags {
   id          integer       [primary key, increment]
-  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   income_id   integer       [not null, ref: > incomes.id, note: 'Reference to the income transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the income']
@@ -222,7 +205,6 @@ Table income_tags {
 
 Table expense_tags {
   id          integer       [primary key, increment]
-  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   expense_id  integer       [not null, ref: > expenses.id, note: 'Reference to the expense transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the expense']
@@ -235,7 +217,6 @@ Table expense_tags {
 
 Table transfer_tags {
   id          integer       [primary key, increment]
-  user_id     integer       [not null, ref: > users.id, note: 'Owner']
   transfer_id integer       [not null, ref: > transfers.id, note: 'Reference to the transfer transaction']
   tag_id      integer       [not null, ref: > tags.id, note: 'Reference to the tag']
   tagged_at   timestamp     [not null, default: `now()`, note: 'Timestamp when the tag was applied to the transfer']
@@ -250,7 +231,6 @@ Table income_categories {
   id          integer       [primary key, increment]
   user_id     integer       [not null, ref: > users.id, note: 'Owner']
   name        varchar(255)  [not null, note: 'Category name (e.g., Salary, Gift)']
-  created_at  timestamp     [not null, default: `now()`]
   deleted_at  timestamp     [note: 'Timestamp when the category was soft-deleted']
 
   indexes {
