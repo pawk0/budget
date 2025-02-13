@@ -7,7 +7,6 @@ from sqlalchemy import UniqueConstraint
 
 # todo triggers and indexes
 # todo cascades
-# todo Setting Optional[] to Relationships
 
 # ---------------------------
 # Users & Related Entities
@@ -41,7 +40,6 @@ class User(SQLModel, table=True):
     transfers: list["Transfer"] = Relationship(back_populates="user")
     expenses: list["Expense"] = Relationship(back_populates="user")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="user")
-
     tags: list["Tag"] = Relationship(back_populates="user")
 
 
@@ -182,7 +180,7 @@ class BankAccount(SQLModel, table=True):
     user: User = Relationship(back_populates="bank_accounts")
     account_group: AccountGroup = Relationship(back_populates="bank_accounts")
     currency: Currency = Relationship(back_populates="bank_accounts")
-    card: "Card" = Relationship(back_populates="bank_account")
+    card: Optional["Card"] = Relationship(back_populates="bank_account")
     incomes: list["Income"] = Relationship(back_populates="bank_account")
     transfers_from: list['Transfer'] = Relationship(
         back_populates='from_account',
