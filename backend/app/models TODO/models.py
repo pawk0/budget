@@ -53,7 +53,7 @@ class Currency(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=50, nullable=False, description="Currency name")
     iso_code: str = Field(max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
-    exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=18, decimal_places=8, nullable=False,
+    exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
                                    description="Latest exchange rate to base currency")
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
                                  description="Exchange rate last updated at")
@@ -97,7 +97,7 @@ class Product(SQLModel, table=True):
     barcode: str = Field(max_length=50, nullable=False, description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False,
                                      description="Reference to product category")
-    package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=6, nullable=False,
+    package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
                                   description="Size of a single unit (e.g., 1.5 liters/kg per item)")
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
 
@@ -372,7 +372,7 @@ class ExpenseItem(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     expense_id: int = Field(foreign_key="expenses.id", nullable=False, description="Associated expense")
     product_id: int = Field(foreign_key="products.id", nullable=False, description="Purchased product")
-    quantity: Decimal = Field(max_digits=10, decimal_places=6, nullable=False,
+    quantity: Decimal = Field(max_digits=10, decimal_places=4, nullable=False,
                               description="Quantity of the product purchased")
     unit_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                 description="Unit price of the product in expense currency")
