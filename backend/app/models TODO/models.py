@@ -8,6 +8,9 @@ from sqlalchemy import UniqueConstraint
 # todo triggers and indexes
 # todo cascades
 
+def utcnow(): return datetime.now(timezone.utc)
+
+
 # ---------------------------
 # Users & Related Entities
 # ---------------------------
@@ -17,7 +20,7 @@ class User(SQLModel, table=True):
     login: str = Field(max_length=255, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
     base_currency_id: int = Field(foreign_key="currencies.id", nullable=False, description="User's base currency")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="User account creation date")
 
     # Relationships:
@@ -55,7 +58,7 @@ class Currency(SQLModel, table=True):
     iso_code: str = Field(max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
     exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
                                    description="Latest exchange rate to base currency")
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    updated_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Exchange rate last updated at")
 
     __table_args__ = (
@@ -168,7 +171,7 @@ class BankAccount(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
     include_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Account creation date")
     closed_at: Optional[datetime] = Field(default=None, description="Account closure date")
 
@@ -182,13 +185,13 @@ class BankAccount(SQLModel, table=True):
     currency: Currency = Relationship(back_populates="bank_accounts")
     card: Optional["Card"] = Relationship(back_populates="bank_account")
     incomes: list["Income"] = Relationship(back_populates="bank_account")
-    transfers_from: list['Transfer'] = Relationship(
-        back_populates='from_account',
-        sa_relationship_kwargs={'foreign_keys': '[Transfer.from_account_id]'}
+    transfers_from: list["Transfer"] = Relationship(
+        back_populates="from_account",
+        sa_relationship_kwargs={"foreign_keys": "[Transfer.from_account_id]"}
     )
-    transfers_to: list['Transfer'] = Relationship(
-        back_populates='to_account',
-        sa_relationship_kwargs={'foreign_keys': '[Transfer.to_account_id]'}
+    transfers_to: list["Transfer"] = Relationship(
+        back_populates="to_account",
+        sa_relationship_kwargs={"foreign_keys": "[Transfer.to_account_id]"}
     )
     expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(back_populates="bank_account")
 
@@ -201,7 +204,7 @@ class Card(SQLModel, table=True):
     name: str = Field(max_length=255, nullable=False, description="Card name")
     last_four_digits: str = Field(max_length=4, nullable=False, description="Last 4 digits of the card")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: datetime = Field(default_factory=utcnow, nullable=False)
     closed_at: Optional[datetime] = Field(default=None, description="Card closure date")
 
     __table_args__ = (
@@ -247,7 +250,7 @@ class Income(SQLModel, table=True):
                                              description="Income amount in user base currency")
     amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                      description="Income amount in bank account currency")
-    income_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    income_date: datetime = Field(default_factory=utcnow, nullable=False,
                                   description="Date the income was received")
     note: Optional[str] = Field(default=None, description="Additional notes")
 
@@ -264,7 +267,7 @@ class IncomeTag(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     income_id: int = Field(foreign_key="incomes.id", nullable=False, description="Reference to the income transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
                                 description="Timestamp when the tag was applied to the income")
 
     __table_args__ = (
@@ -292,14 +295,14 @@ class Transfer(SQLModel, table=True):
                                description="Amount credited to destination account (in destination account currency)")
     amount_user_base: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                       description="Amount in user's base currency")
-    transfer_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
                                     description="Transfer creation timestamp")
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships:
     user: User = Relationship(back_populates="transfers")
-    from_account: 'BankAccount' = Relationship(back_populates="transfers_from")
-    to_account: 'BankAccount' = Relationship(back_populates="transfers_to")
+    from_account: "BankAccount" = Relationship(back_populates="transfers_from")
+    to_account: "BankAccount" = Relationship(back_populates="transfers_to")
     transfer_tags: list["TransferTag"] = Relationship(back_populates="transfer")
 
 
@@ -309,7 +312,7 @@ class TransferTag(SQLModel, table=True):
     transfer_id: int = Field(foreign_key="transfers.id", nullable=False,
                              description="Reference to the transfer transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
                                 description="Timestamp when the tag was applied to the transfer")
 
     __table_args__ = (
@@ -336,7 +339,7 @@ class Expense(SQLModel, table=True):
                                   description="Total amount in transaction currency (e.g., USD)")
     amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                              description="Total amount in user's base currency (e.g., EUR)")
-    expense_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    expense_date: datetime = Field(default_factory=utcnow, nullable=False,
                                    description="Date of the expense")
     note: Optional[str] = Field(default=None, description="Additional notes")
 
@@ -395,7 +398,7 @@ class ExpenseTag(SQLModel, table=True):
     expense_id: int = Field(foreign_key="expenses.id", nullable=False,
                             description="Reference to the expense transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False,
+    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
                                 description="Timestamp when the tag was applied to the expense")
 
     __table_args__ = (
@@ -416,7 +419,7 @@ class Tag(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     name: str = Field(max_length=255, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: datetime = Field(default_factory=utcnow, nullable=False)
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_tag_user_name"),
