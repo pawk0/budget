@@ -5,7 +5,8 @@ from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
 
 
-# todo triggers and indexes
+# TODO: indexes
+# TODO: triggers / checks (not sure where put it: models / schemas / crud)
 
 def utcnow(): return datetime.now(timezone.utc)
 
