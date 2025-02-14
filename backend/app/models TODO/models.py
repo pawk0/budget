@@ -6,7 +6,6 @@ from sqlalchemy import UniqueConstraint
 
 
 # todo triggers and indexes
-# todo cascades
 
 def utcnow(): return datetime.now(timezone.utc)
 
@@ -31,19 +30,58 @@ class User(SQLModel, table=True):
             "uselist": False
         }
     )
-    currencies: list["Currency"] = Relationship(back_populates="user")  # list of all User's currencies
-    product_categories: list["ProductCategory"] = Relationship(back_populates="user")
-    products: list["Product"] = Relationship(back_populates="user")
-    shops: list["Shop"] = Relationship(back_populates="user")
-    account_groups: list["AccountGroup"] = Relationship(back_populates="user")
-    bank_accounts: list["BankAccount"] = Relationship(back_populates="user")
-    cards: list["Card"] = Relationship(back_populates="user")
-    income_categories: list["IncomeCategory"] = Relationship(back_populates="user")
-    incomes: list["Income"] = Relationship(back_populates="user")
-    transfers: list["Transfer"] = Relationship(back_populates="user")
-    expenses: list["Expense"] = Relationship(back_populates="user")
-    expense_items: list["ExpenseItem"] = Relationship(back_populates="user")
-    tags: list["Tag"] = Relationship(back_populates="user")
+    currencies: list["Currency"] = Relationship(
+        back_populates="user",  # list of all User's currencies
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete currencies when user is deleted
+    )
+    product_categories: list["ProductCategory"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete categories when user is deleted
+    )
+    products: list["Product"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete products when user is deleted
+    )
+    shops: list["Shop"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete shops when user is deleted
+    )
+    account_groups: list["AccountGroup"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete groups when user is deleted
+    )
+    bank_accounts: list["BankAccount"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete accounts when user is deleted
+    )
+    cards: list["Card"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete cards when user is deleted
+    )
+    income_categories: list["IncomeCategory"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete income categories when user is deleted
+    )
+    incomes: list["Income"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete incomes when user is deleted
+    )
+    transfers: list["Transfer"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete transfers when user is deleted
+    )
+    expenses: list["Expense"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete expenses when user is deleted
+    )
+    expense_items: list["ExpenseItem"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete expense items when user is deleted
+    )
+    tags: list["Tag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when user is deleted
+    )
 
 
 # ---------------------------
@@ -68,9 +106,18 @@ class Currency(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="currencies")
-    bank_accounts: list["BankAccount"] = Relationship(back_populates="currency")
-    incomes: list["Income"] = Relationship(back_populates="transaction_currency")
-    expenses: list["Expense"] = Relationship(back_populates="transaction_currency")
+    bank_accounts: list["BankAccount"] = Relationship(  # Delete Account user associated currency is deleted
+        back_populates="currency",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    incomes: list["Income"] = Relationship(  # Delete Income user associated currency is deleted
+        back_populates="transaction_currency",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    expenses: list["Expense"] = Relationship(  # Delete Expense when associated currency is deleted
+        back_populates="transaction_currency",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 # ---------------------------
@@ -89,7 +136,10 @@ class ProductCategory(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="product_categories")
-    products: list["Product"] = Relationship(back_populates="product_category")
+    products: list["Product"] = Relationship(
+        back_populates="product_category",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete products when category is deleted
+    )
 
 
 class Product(SQLModel, table=True):
@@ -131,7 +181,10 @@ class Shop(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="shops")
-    expenses: list["Expense"] = Relationship(back_populates="shop")
+    expenses: list["Expense"] = Relationship(
+        back_populates="shop",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete expenses when shop is deleted
+    )
 
 
 # ---------------------------
@@ -151,7 +204,10 @@ class AccountGroup(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="account_groups")
-    bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group")
+    bank_accounts: list["BankAccount"] = Relationship(
+        back_populates="account_group",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete accounts when group is deleted
+    )
 
 
 # ---------------------------
@@ -183,17 +239,32 @@ class BankAccount(SQLModel, table=True):
     user: User = Relationship(back_populates="bank_accounts")
     account_group: AccountGroup = Relationship(back_populates="bank_accounts")
     currency: Currency = Relationship(back_populates="bank_accounts")
-    card: Optional["Card"] = Relationship(back_populates="bank_account")
-    incomes: list["Income"] = Relationship(back_populates="bank_account")
-    transfers_from: list["Transfer"] = Relationship(
-        back_populates="from_account",
-        sa_relationship_kwargs={"foreign_keys": "[Transfer.from_account_id]"}
+    card: Optional["Card"] = Relationship(
+        back_populates="bank_account",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete card when account is deleted
     )
-    transfers_to: list["Transfer"] = Relationship(
-        back_populates="to_account",
-        sa_relationship_kwargs={"foreign_keys": "[Transfer.to_account_id]"}
+    incomes: list["Income"] = Relationship(
+        back_populates="bank_account",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete incomes when account is deleted
     )
-    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(back_populates="bank_account")
+    transfers_from: list['Transfer'] = Relationship(
+        back_populates='from_account',
+        sa_relationship_kwargs={
+            "foreign_keys": '[Transfer.from_account_id]',
+            "cascade": "all, delete-orphan"  # Delete outgoing transfers when account is deleted
+        }
+    )
+    transfers_to: list['Transfer'] = Relationship(
+        back_populates='to_account',
+        sa_relationship_kwargs={
+            "foreign_keys": '[Transfer.to_account_id]',
+            "cascade": "all, delete-orphan"  # Delete incoming transfers when account is deleted
+        }
+    )
+    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
+        back_populates="bank_account",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete splits when account is deleted
+    )
 
 
 class Card(SQLModel, table=True):
@@ -232,7 +303,10 @@ class IncomeCategory(SQLModel, table=True):
 
     # Relationships:
     user: User = Relationship(back_populates="income_categories")
-    incomes: list["Income"] = Relationship(back_populates="income_category")
+    incomes: list["Income"] = Relationship(
+        back_populates="income_category",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete incomes when category is deleted
+    )
 
 
 class Income(SQLModel, table=True):
@@ -259,7 +333,10 @@ class Income(SQLModel, table=True):
     bank_account: BankAccount = Relationship(back_populates="incomes")
     income_category: IncomeCategory = Relationship(back_populates="incomes")
     transaction_currency: "Currency" = Relationship(back_populates="incomes")
-    income_tags: list["IncomeTag"] = Relationship(back_populates="income")
+    income_tags: list["IncomeTag"] = Relationship(
+        back_populates="income",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when income is deleted
+    )
 
 
 class IncomeTag(SQLModel, table=True):
@@ -303,7 +380,10 @@ class Transfer(SQLModel, table=True):
     user: User = Relationship(back_populates="transfers")
     from_account: "BankAccount" = Relationship(back_populates="transfers_from")
     to_account: "BankAccount" = Relationship(back_populates="transfers_to")
-    transfer_tags: list["TransferTag"] = Relationship(back_populates="transfer")
+    transfer_tags: list["TransferTag"] = Relationship(
+        back_populates="transfer",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when transfer is deleted
+    )
 
 
 class TransferTag(SQLModel, table=True):
@@ -347,9 +427,18 @@ class Expense(SQLModel, table=True):
     user: User = Relationship(back_populates="expenses")
     shop: Shop = Relationship(back_populates="expenses")
     transaction_currency: "Currency" = Relationship(back_populates="expenses")
-    expense_items: list["ExpenseItem"] = Relationship(back_populates="expense")
-    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(back_populates="expense")
-    expense_tags: list["ExpenseTag"] = Relationship(back_populates="expense")
+    expense_items: list["ExpenseItem"] = Relationship(
+        back_populates="expense",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete items when expense is deleted
+    )
+    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
+        back_populates="expense",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete splits when expense is deleted
+    )
+    expense_tags: list["ExpenseTag"] = Relationship(
+        back_populates="expense",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when expense is deleted
+    )
 
 
 class ExpensePaymentSplit(SQLModel, table=True):
@@ -427,9 +516,18 @@ class Tag(SQLModel, table=True):
 
     # Relationships
     user: User = Relationship(back_populates="tags")
-    income_tags: list[IncomeTag] = Relationship(back_populates="tag")
-    transfer_tags: list[TransferTag] = Relationship(back_populates="tag")
-    expense_tags: list[ExpenseTag] = Relationship(back_populates="tag")
+    income_tags: list[IncomeTag] = Relationship(
+        back_populates="tag",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete associations when tag is deleted
+    )
+    transfer_tags: list[TransferTag] = Relationship(
+        back_populates="tag",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete associations when tag is deleted
+    )
+    expense_tags: list[ExpenseTag] = Relationship(
+        back_populates="tag",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete associations when tag is deleted
+    )
 
 # ---------------------------
 # End of Models
