@@ -32,7 +32,11 @@ class User(SQLModel, table=True):
     )
     currencies: list["Currency"] = Relationship(
         back_populates="user",  # list of all User's currencies
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete currencies when user is deleted
+        sa_relationship_kwargs={
+            "foreign_keys": "[Currency.user_id]",  # Specify that this relationship uses Currency.user_id
+            "primaryjoin": "User.id == Currency.user_id",
+            "cascade": "all, delete-orphan"  # Delete currencies when user is deleted
+        }
     )
     product_categories: list["ProductCategory"] = Relationship(
         back_populates="user",
@@ -121,7 +125,13 @@ class Currency(SQLModel, table=True):
     )
 
     # Relationships:
-    user: "User" = Relationship(back_populates="currencies")
+    user: "User" = Relationship(
+        back_populates="currencies",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Currency.user_id]",
+            "primaryjoin": "User.id == Currency.user_id"
+        }
+    )
     bank_accounts: list["BankAccount"] = Relationship(  # Delete Account user associated currency is deleted
         back_populates="currency",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
@@ -267,6 +277,7 @@ class BankAccount(SQLModel, table=True):
         back_populates='from_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.from_account_id]',
+            "primaryjoin": "BankAccount.id == Transfer.from_account_id",
             "cascade": "all, delete-orphan"  # Delete outgoing transfers when account is deleted
         }
     )
@@ -274,6 +285,7 @@ class BankAccount(SQLModel, table=True):
         back_populates='to_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.to_account_id]',
+            "primaryjoin": "BankAccount.id == Transfer.to_account_id",
             "cascade": "all, delete-orphan"  # Delete incoming transfers when account is deleted
         }
     )
@@ -396,8 +408,20 @@ class Transfer(SQLModel, table=True):
 
     # Relationships:
     user: "User" = Relationship(back_populates="transfers")
-    from_account: "BankAccount" = Relationship(back_populates="transfers_from")
-    to_account: "BankAccount" = Relationship(back_populates="transfers_to")
+    from_account: "BankAccount" = Relationship(
+        back_populates="transfers_from",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Transfer.from_account_id]",
+            "primaryjoin": "Transfer.from_account_id == BankAccount.id"
+        }
+    )
+    to_account: "BankAccount" = Relationship(
+        back_populates="transfers_to",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Transfer.to_account_id]",
+            "primaryjoin": "Transfer.to_account_id == BankAccount.id"
+        }
+    )
     transfer_tags: list["TransferTag"] = Relationship(
         back_populates="transfer",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when transfer is deleted
