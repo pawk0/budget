@@ -1,7 +1,12 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List
+from typing import Optional, Annotated
 from pydantic import BaseModel, Field, ConfigDict
+
+# TODO: triggers / checks (not sure where put it: models / schemas / crud)
+
+MONETARY_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=2)]
+OPTIONAL_MONETARY_FIELD = Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=2)]
 
 
 # ---------------------------
@@ -17,12 +22,12 @@ class BaseSchema(BaseModel):
 # ---------------------------
 
 class UserBase(BaseSchema):
-    login: str
+    login: Annotated[str, Field(min_length=3, max_length=20)]
     base_currency_id: int
 
 
 class UserCreate(UserBase):
-    password: str
+    password: Annotated[str, Field(min_length=5, max_length=255)]
 
 
 class UserResponse(UserBase):
@@ -31,9 +36,9 @@ class UserResponse(UserBase):
 
 
 class UserUpdate(BaseSchema):
-    login: Optional[str] = None
+    login: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
     base_currency_id: Optional[int] = None
-    password: Optional[str] = None
+    password: Annotated[Optional[str], Field(min_length=5, max_length=255)] = None
 
 
 # ---------------------------
@@ -41,10 +46,9 @@ class UserUpdate(BaseSchema):
 # ---------------------------
 
 class CurrencyBase(BaseSchema):
-    name: str
-    iso_code: str
-    exchange_rate: Decimal
-    updated_at: datetime
+    name: Annotated[str, Field(min_length=3, max_length=20)]
+    iso_code: Annotated[str, Field(min_length=3, max_length=3)]
+    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8)] = Decimal("1.0")  # not sure
 
 
 class CurrencyCreate(CurrencyBase):
@@ -54,12 +58,13 @@ class CurrencyCreate(CurrencyBase):
 class CurrencyResponse(CurrencyBase):
     id: int
     user_id: int
+    updated_at: datetime
 
 
 class CurrencyUpdate(BaseSchema):
-    name: Optional[str] = None
-    iso_code: Optional[str] = None
-    exchange_rate: Optional[Decimal] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
+    iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3)] = None
+    exchange_rate: Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=8)] = None
 
 
 # ---------------------------
@@ -67,7 +72,7 @@ class CurrencyUpdate(BaseSchema):
 # ---------------------------
 
 class ProductCategoryBase(BaseSchema):
-    name: str
+    name: Annotated[str, Field(min_length=3, max_length=30)]
 
 
 class ProductCategoryCreate(ProductCategoryBase):
@@ -80,7 +85,7 @@ class ProductCategoryResponse(ProductCategoryBase):
 
 
 class ProductCategoryUpdate(BaseSchema):
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
 
 # ---------------------------
@@ -88,11 +93,11 @@ class ProductCategoryUpdate(BaseSchema):
 # ---------------------------
 
 class ProductBase(BaseSchema):
-    name: str
-    barcode: str
+    name: Annotated[str, Field(min_length=3, max_length=50)]
+    barcode: Annotated[str, Field(min_length=3, max_length=50)]
     product_category_id: int
-    package_size: Decimal = Field(default=Decimal("1.0"))
-    unit: str
+    package_size: Annotated[Decimal, Field(max_digits=10, decimal_places=4)] = Decimal("1.0")  # not sure
+    unit: Annotated[str, Field(max_length=10)]
 
 
 class ProductCreate(ProductBase):
@@ -105,11 +110,11 @@ class ProductResponse(ProductBase):
 
 
 class ProductUpdate(BaseSchema):
-    name: Optional[str] = None
-    barcode: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
+    barcode: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     product_category_id: Optional[int] = None
-    package_size: Optional[Decimal] = None
-    unit: Optional[str] = None
+    package_size: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4)] = None
+    unit: Annotated[Optional[str], Field(max_length=10)] = None
 
 
 # ---------------------------
@@ -117,7 +122,7 @@ class ProductUpdate(BaseSchema):
 # ---------------------------
 
 class ShopBase(BaseSchema):
-    name: str
+    name: Annotated[str, Field(min_length=3, max_length=30)]
 
 
 class ShopCreate(ShopBase):
@@ -130,7 +135,7 @@ class ShopResponse(ShopBase):
 
 
 class ShopUpdate(BaseSchema):
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
 
 # ---------------------------
@@ -138,7 +143,7 @@ class ShopUpdate(BaseSchema):
 # ---------------------------
 
 class AccountGroupBase(BaseSchema):
-    name: str
+    name: Annotated[str, Field(min_length=3, max_length=30)]
     note: Optional[str] = None
 
 
@@ -152,7 +157,7 @@ class AccountGroupResponse(AccountGroupBase):
 
 
 class AccountGroupUpdate(BaseSchema):
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
     note: Optional[str] = None
 
 
@@ -163,7 +168,7 @@ class AccountGroupUpdate(BaseSchema):
 class BankAccountBase(BaseSchema):
     account_group_id: int
     currency_id: int
-    name: str
+    name: Annotated[str, Field(min_length=3, max_length=50)]
     note: Optional[str] = None
     include_in_total: bool = True
     is_visible: bool = True
@@ -183,7 +188,7 @@ class BankAccountResponse(BankAccountBase):
 class BankAccountUpdate(BaseSchema):
     account_group_id: Optional[int] = None
     currency_id: Optional[int] = None
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     note: Optional[str] = None
     include_in_total: Optional[bool] = None
     is_visible: Optional[bool] = None
@@ -196,8 +201,8 @@ class BankAccountUpdate(BaseSchema):
 
 class CardBase(BaseSchema):
     bank_account_id: int
-    name: str
-    last_four_digits: str
+    name: Annotated[str, Field(min_length=3, max_length=30)]
+    last_four_digits: Annotated[str, Field(min_length=4, max_length=4)]
     note: Optional[str] = None
 
 
@@ -214,8 +219,8 @@ class CardResponse(CardBase):
 
 class CardUpdate(BaseSchema):
     bank_account_id: Optional[int] = None
-    name: Optional[str] = None
-    last_four_digits: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
+    last_four_digits: Annotated[Optional[str], Field(min_length=4, max_length=4)] = None
     note: Optional[str] = None
     closed_at: Optional[datetime] = None
 
@@ -225,7 +230,7 @@ class CardUpdate(BaseSchema):
 # ---------------------------
 
 class IncomeCategoryBase(BaseSchema):
-    name: str
+    name: Annotated[str, Field(min_length=3, max_length=30)]
 
 
 class IncomeCategoryCreate(IncomeCategoryBase):
@@ -238,7 +243,7 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 
 
 class IncomeCategoryUpdate(BaseSchema):
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
 
 # ---------------------------
@@ -249,9 +254,9 @@ class IncomeBase(BaseSchema):
     bank_account_id: int
     income_category_id: int
     transaction_currency_id: int
-    amount_in_transaction_currency: Decimal
-    amount_in_user_currency: Decimal
-    amount_in_bank_account_currency: Decimal
+    amount_in_transaction_currency: MONETARY_FIELD
+    amount_in_user_currency: MONETARY_FIELD
+    amount_in_bank_account_currency: MONETARY_FIELD
     income_date: datetime
     note: Optional[str] = None
 
@@ -269,9 +274,9 @@ class IncomeUpdate(BaseSchema):
     bank_account_id: Optional[int] = None
     income_category_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
-    amount_in_transaction_currency: Optional[Decimal] = None
-    amount_in_user_currency: Optional[Decimal] = None
-    amount_in_bank_account_currency: Optional[Decimal] = None
+    amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
+    amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
+    amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
     income_date: Optional[datetime] = None
     note: Optional[str] = None
 
@@ -283,9 +288,9 @@ class IncomeUpdate(BaseSchema):
 class TransferBase(BaseSchema):
     from_account_id: int
     to_account_id: int
-    amount_from: Decimal
-    amount_to: Decimal
-    amount_user_base: Decimal
+    amount_from: MONETARY_FIELD
+    amount_to: MONETARY_FIELD
+    amount_user_base: MONETARY_FIELD
     transfer_date: datetime
     note: Optional[str] = None
 
@@ -302,9 +307,9 @@ class TransferResponse(TransferBase):
 class TransferUpdate(BaseSchema):
     from_account_id: Optional[int] = None
     to_account_id: Optional[int] = None
-    amount_from: Optional[Decimal] = None
-    amount_to: Optional[Decimal] = None
-    amount_user_base: Optional[Decimal] = None
+    amount_from: OPTIONAL_MONETARY_FIELD = None
+    amount_to: OPTIONAL_MONETARY_FIELD = None
+    amount_user_base: OPTIONAL_MONETARY_FIELD = None
     transfer_date: Optional[datetime] = None
     note: Optional[str] = None
 
@@ -316,8 +321,8 @@ class TransferUpdate(BaseSchema):
 class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
-    total_amount: Decimal
-    amount_in_user_currency: Decimal
+    total_amount: MONETARY_FIELD
+    amount_in_user_currency: MONETARY_FIELD
     expense_date: datetime
     note: Optional[str] = None
 
@@ -334,8 +339,8 @@ class ExpenseResponse(ExpenseBase):
 class ExpenseUpdate(BaseSchema):
     shop_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
-    total_amount: Optional[Decimal] = None
-    amount_in_user_currency: Optional[Decimal] = None
+    total_amount: OPTIONAL_MONETARY_FIELD = None
+    amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
     expense_date: Optional[datetime] = None
     note: Optional[str] = None
 
@@ -347,9 +352,9 @@ class ExpenseUpdate(BaseSchema):
 class ExpensePaymentSplitBase(BaseSchema):
     expense_id: int
     bank_account_id: int
-    amount_in_transaction_currency: Decimal
-    amount_in_account_currency: Decimal
-    amount_in_user_currency: Decimal
+    amount_in_transaction_currency: MONETARY_FIELD
+    amount_in_account_currency: MONETARY_FIELD
+    amount_in_user_currency: MONETARY_FIELD
 
 
 class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
@@ -361,9 +366,9 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
 
 
 class ExpensePaymentSplitUpdate(BaseSchema):
-    amount_in_transaction_currency: Optional[Decimal] = None
-    amount_in_account_currency: Optional[Decimal] = None
-    amount_in_user_currency: Optional[Decimal] = None
+    amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
+    amount_in_account_currency: OPTIONAL_MONETARY_FIELD = None
+    amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
 
 
 # ---------------------------
@@ -373,9 +378,9 @@ class ExpensePaymentSplitUpdate(BaseSchema):
 class ExpenseItemBase(BaseSchema):
     expense_id: int
     product_id: int
-    quantity: Decimal
-    unit_price: Decimal
-    total_price: Decimal
+    quantity: Annotated[Decimal, Field(max_digits=10, decimal_places=4)]
+    unit_price: MONETARY_FIELD
+    total_price: MONETARY_FIELD
 
 
 class ExpenseItemCreate(ExpenseItemBase):
@@ -389,9 +394,9 @@ class ExpenseItemResponse(ExpenseItemBase):
 
 class ExpenseItemUpdate(BaseSchema):
     product_id: Optional[int] = None
-    quantity: Optional[Decimal] = None
-    unit_price: Optional[Decimal] = None
-    total_price: Optional[Decimal] = None
+    quantity: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4)] = None
+    unit_price: OPTIONAL_MONETARY_FIELD = None
+    total_price: OPTIONAL_MONETARY_FIELD = None
 
 
 # ---------------------------
@@ -399,7 +404,7 @@ class ExpenseItemUpdate(BaseSchema):
 # ---------------------------
 
 class TagBase(BaseSchema):
-    name: str
+    name: Annotated[str, Field(min_length=1, max_length=30)]
 
 
 class TagCreate(TagBase):
@@ -413,7 +418,7 @@ class TagResponse(TagBase):
 
 
 class TagUpdate(BaseSchema):
-    name: Optional[str] = None
+    name: Annotated[Optional[str], Field(min_length=1, max_length=30)] = None
 
 
 # ---------------------------

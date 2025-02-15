@@ -17,7 +17,7 @@ def utcnow(): return datetime.now(timezone.utc)
 class User(SQLModel, table=True):
     __tablename__ = "users"
     id: Optional[int] = Field(default=None, primary_key=True)
-    login: str = Field(max_length=255, unique=True, nullable=False, description="User login")
+    login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
     base_currency_id: int = Field(foreign_key="currencies.id", nullable=False, description="User's base currency")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -93,8 +93,8 @@ class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=50, nullable=False, description="Currency name")
-    iso_code: str = Field(max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
+    name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
+    iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
     exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
                                    description="Latest exchange rate to base currency")
     updated_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -129,7 +129,7 @@ class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Category name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_product_category_user_name"),
@@ -147,8 +147,8 @@ class Product(SQLModel, table=True):
     __tablename__ = "products"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Product name")
-    barcode: str = Field(max_length=50, nullable=False, description="Product barcode")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Product name")
+    barcode: str = Field(min_length=3, max_length=50, nullable=False, description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False,
                                      description="Reference to product category")
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
@@ -174,7 +174,7 @@ class Shop(SQLModel, table=True):
     __tablename__ = "shops"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Shop name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Shop name")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_shop_user_name"),
@@ -196,7 +196,7 @@ class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Account group name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     __table_args__ = (
@@ -224,7 +224,7 @@ class BankAccount(SQLModel, table=True):
                                   description="Associated account group")
     currency_id: int = Field(foreign_key="currencies.id", nullable=False,
                              description="Currency of the bank account")
-    name: str = Field(max_length=255, nullable=False, description="Bank account name")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
     note: Optional[str] = Field(default=None, description="Additional notes")
     include_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
@@ -273,8 +273,8 @@ class Card(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, description="Linked bank account")
-    name: str = Field(max_length=255, nullable=False, description="Card name")
-    last_four_digits: str = Field(max_length=4, nullable=False, description="Last 4 digits of the card")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Card name")
+    last_four_digits: str = Field(min_length=4, max_length=4, nullable=False, description="Last 4 digits of the card")
     note: Optional[str] = Field(default=None, description="Additional notes")
     created_at: datetime = Field(default_factory=utcnow, nullable=False)
     closed_at: Optional[datetime] = Field(default=None, description="Card closure date")
@@ -296,7 +296,7 @@ class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Category name (e.g., Salary, Gift)")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),
@@ -508,7 +508,7 @@ class Tag(SQLModel, table=True):
     __tablename__ = "tags"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
+    name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
     created_at: datetime = Field(default_factory=utcnow, nullable=False)
 
     __table_args__ = (
