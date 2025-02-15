@@ -3,8 +3,6 @@ from decimal import Decimal
 from typing import Optional, Annotated
 from pydantic import BaseModel, Field, ConfigDict
 
-# TODO: triggers / checks (not sure where put it: models / schemas / crud)
-
 MONETARY_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=2)]
 OPTIONAL_MONETARY_FIELD = Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=2)]
 
@@ -47,8 +45,8 @@ class UserUpdate(BaseSchema):
 
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=20)]
-    iso_code: Annotated[str, Field(min_length=3, max_length=3)]
-    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8)] = Decimal("1.0")  # not sure
+    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
+    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
 
 
 class CurrencyCreate(CurrencyBase):
@@ -63,8 +61,8 @@ class CurrencyResponse(CurrencyBase):
 
 class CurrencyUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
-    iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3)] = None
-    exchange_rate: Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=8)] = None
+    iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] = None
+    exchange_rate: Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=8, gt=0)] = None
 
 
 # ---------------------------
@@ -96,7 +94,7 @@ class ProductBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=50)]
     barcode: Annotated[str, Field(min_length=3, max_length=50)]
     product_category_id: int
-    package_size: Annotated[Decimal, Field(max_digits=10, decimal_places=4)] = Decimal("1.0")  # not sure
+    package_size: Annotated[Decimal, Field(max_digits=10, decimal_places=4, gt=0)] = Decimal("1.0")
     unit: Annotated[str, Field(max_length=10)]
 
 
@@ -113,7 +111,7 @@ class ProductUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     barcode: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     product_category_id: Optional[int] = None
-    package_size: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4)] = None
+    package_size: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4, gt=0)] = None
     unit: Annotated[Optional[str], Field(max_length=10)] = None
 
 

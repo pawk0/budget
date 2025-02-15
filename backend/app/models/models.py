@@ -6,7 +6,6 @@ from sqlalchemy import UniqueConstraint
 
 
 # TODO: indexes
-# TODO: triggers / checks (not sure where put it: models / schemas / crud)
 
 def utcnow(): return datetime.now(timezone.utc)
 
