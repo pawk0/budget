@@ -516,7 +516,7 @@ class Tag(SQLModel, table=True):
     )
 
     # Relationships
-    user: User = Relationship(back_populates="tags")
+    user: "User" = Relationship(back_populates="tags")
     income_tags: list[IncomeTag] = Relationship(
         back_populates="tag",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete associations when tag is deleted
