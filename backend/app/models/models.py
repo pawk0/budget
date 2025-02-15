@@ -83,6 +83,22 @@ class User(SQLModel, table=True):
         back_populates="user",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when user is deleted
     )
+    income_tags: list["IncomeTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    transfer_tags: list["TransferTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    expense_tags: list["ExpenseTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 # ---------------------------
@@ -343,6 +359,7 @@ class Income(SQLModel, table=True):
 class IncomeTag(SQLModel, table=True):
     __tablename__ = "income_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     income_id: int = Field(foreign_key="incomes.id", nullable=False, description="Reference to the income transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
     tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -353,6 +370,7 @@ class IncomeTag(SQLModel, table=True):
     )
 
     # Relationships:
+    user: "User" = Relationship(back_populates="income_tags")
     income: "Income" = Relationship(back_populates="income_tags")
     tag: "Tag" = Relationship(back_populates="income_tags")
 
@@ -390,6 +408,7 @@ class Transfer(SQLModel, table=True):
 class TransferTag(SQLModel, table=True):
     __tablename__ = "transfer_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     transfer_id: int = Field(foreign_key="transfers.id", nullable=False,
                              description="Reference to the transfer transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
@@ -401,6 +420,7 @@ class TransferTag(SQLModel, table=True):
     )
 
     # Relationships:
+    user: "User" = Relationship(back_populates="transfer_tags")
     transfer: "Transfer" = Relationship(back_populates="transfer_tags")
     tag: "Tag" = Relationship(back_populates="transfer_tags")
 
@@ -445,6 +465,7 @@ class Expense(SQLModel, table=True):
 class ExpensePaymentSplit(SQLModel, table=True):
     __tablename__ = "expense_payment_splits"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     expense_id: int = Field(foreign_key="expenses.id", nullable=False)
     bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False)
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
@@ -455,6 +476,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                              description="Split amount in user's base currency")
 
     # Relationships
+    user: "User" = Relationship(back_populates="expense_payment_splits")
     expense: "Expense" = Relationship(back_populates="expense_payment_splits")
     bank_account: "BankAccount" = Relationship(back_populates="expense_payment_splits")
 
@@ -485,6 +507,7 @@ class ExpenseItem(SQLModel, table=True):
 class ExpenseTag(SQLModel, table=True):
     __tablename__ = "expense_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     expense_id: int = Field(foreign_key="expenses.id", nullable=False,
                             description="Reference to the expense transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
@@ -496,6 +519,7 @@ class ExpenseTag(SQLModel, table=True):
     )
 
     # Relationships:
+    user: "User" = Relationship(back_populates="expense_tags")
     expense: "Expense" = Relationship(back_populates="expense_tags")
     tag: "Tag" = Relationship(back_populates="expense_tags")
 

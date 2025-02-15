@@ -363,6 +363,7 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
 
 class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
     id: int
+    user_id: int
 
 
 class ExpensePaymentSplitUpdate(BaseSchema):
@@ -427,7 +428,6 @@ class TagUpdate(BaseSchema):
 
 class TagAssociationBase(BaseSchema):
     tag_id: int
-    tagged_at: datetime
 
 
 class IncomeTagCreate(TagAssociationBase):
@@ -444,11 +444,20 @@ class ExpenseTagCreate(TagAssociationBase):
 
 class IncomeTagResponse(IncomeTagCreate):
     id: int
+    income_id: int
+    user_id: int
+    tagged_at: datetime
 
 
 class TransferTagResponse(TransferTagCreate):
     id: int
+    transfer_id: int
+    user_id: int
+    tagged_at: datetime
 
 
 class ExpenseTagResponse(ExpenseTagCreate):
     id: int
+    expense_id: int
+    user_id: int
+    tagged_at: datetime
