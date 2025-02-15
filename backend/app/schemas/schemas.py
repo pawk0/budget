@@ -459,3 +459,12 @@ class ExpenseTagResponse(ExpenseTagCreate):
     expense_id: int
     user_id: int
     tagged_at: datetime
+
+
+# ---------------------------
+# Authentication Schemas
+# ---------------------------
+
+class Token(BaseSchema):
+    access_token: str
+    token_type: str
