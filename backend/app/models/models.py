@@ -106,7 +106,7 @@ class Currency(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="currencies")
+    user: "User" = Relationship(back_populates="currencies")
     bank_accounts: list["BankAccount"] = Relationship(  # Delete Account user associated currency is deleted
         back_populates="currency",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
@@ -136,7 +136,7 @@ class ProductCategory(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="product_categories")
+    user: "User" = Relationship(back_populates="product_categories")
     products: list["Product"] = Relationship(
         back_populates="product_category",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete products when category is deleted
@@ -161,8 +161,8 @@ class Product(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="products")
-    product_category: ProductCategory = Relationship(back_populates="products")
+    user: "User" = Relationship(back_populates="products")
+    product_category: "ProductCategory" = Relationship(back_populates="products")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product")
 
 
@@ -181,7 +181,7 @@ class Shop(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="shops")
+    user: "User" = Relationship(back_populates="shops")
     expenses: list["Expense"] = Relationship(
         back_populates="shop",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete expenses when shop is deleted
@@ -204,7 +204,7 @@ class AccountGroup(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="account_groups")
+    user: "User" = Relationship(back_populates="account_groups")
     bank_accounts: list["BankAccount"] = Relationship(
         back_populates="account_group",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete accounts when group is deleted
@@ -237,9 +237,9 @@ class BankAccount(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="bank_accounts")
-    account_group: AccountGroup = Relationship(back_populates="bank_accounts")
-    currency: Currency = Relationship(back_populates="bank_accounts")
+    user: "User" = Relationship(back_populates="bank_accounts")
+    account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
+    currency: "Currency" = Relationship(back_populates="bank_accounts")
     card: Optional["Card"] = Relationship(
         back_populates="bank_account",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete card when account is deleted
@@ -284,8 +284,8 @@ class Card(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="cards")
-    bank_account: BankAccount = Relationship(back_populates="card")
+    user: "User" = Relationship(back_populates="cards")
+    bank_account: "BankAccount" = Relationship(back_populates="card")
 
 
 # ---------------------------
@@ -330,9 +330,9 @@ class Income(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships:
-    user: User = Relationship(back_populates="incomes")
-    bank_account: BankAccount = Relationship(back_populates="incomes")
-    income_category: IncomeCategory = Relationship(back_populates="incomes")
+    user: "User" = Relationship(back_populates="incomes")
+    bank_account: "BankAccount" = Relationship(back_populates="incomes")
+    income_category: "IncomeCategory" = Relationship(back_populates="incomes")
     transaction_currency: "Currency" = Relationship(back_populates="incomes")
     income_tags: list["IncomeTag"] = Relationship(
         back_populates="income",
@@ -353,7 +353,7 @@ class IncomeTag(SQLModel, table=True):
     )
 
     # Relationships:
-    income: Income = Relationship(back_populates="income_tags")
+    income: "Income" = Relationship(back_populates="income_tags")
     tag: "Tag" = Relationship(back_populates="income_tags")
 
 
@@ -378,7 +378,7 @@ class Transfer(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships:
-    user: User = Relationship(back_populates="transfers")
+    user: "User" = Relationship(back_populates="transfers")
     from_account: "BankAccount" = Relationship(back_populates="transfers_from")
     to_account: "BankAccount" = Relationship(back_populates="transfers_to")
     transfer_tags: list["TransferTag"] = Relationship(
@@ -401,7 +401,7 @@ class TransferTag(SQLModel, table=True):
     )
 
     # Relationships:
-    transfer: Transfer = Relationship(back_populates="transfer_tags")
+    transfer: "Transfer" = Relationship(back_populates="transfer_tags")
     tag: "Tag" = Relationship(back_populates="transfer_tags")
 
 
@@ -425,8 +425,8 @@ class Expense(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships
-    user: User = Relationship(back_populates="expenses")
-    shop: Shop = Relationship(back_populates="expenses")
+    user: "User" = Relationship(back_populates="expenses")
+    shop: "Shop" = Relationship(back_populates="expenses")
     transaction_currency: "Currency" = Relationship(back_populates="expenses")
     expense_items: list["ExpenseItem"] = Relationship(
         back_populates="expense",
@@ -455,8 +455,8 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                              description="Split amount in user's base currency")
 
     # Relationships
-    expense: Expense = Relationship(back_populates="expense_payment_splits")
-    bank_account: BankAccount = Relationship(back_populates="expense_payment_splits")
+    expense: "Expense" = Relationship(back_populates="expense_payment_splits")
+    bank_account: "BankAccount" = Relationship(back_populates="expense_payment_splits")
 
 
 class ExpenseItem(SQLModel, table=True):
@@ -477,9 +477,9 @@ class ExpenseItem(SQLModel, table=True):
     )
 
     # Relationships
-    user: User = Relationship(back_populates="expense_items")
-    expense: Expense = Relationship(back_populates="expense_items")
-    product: Product = Relationship(back_populates="expense_items")
+    user: "User" = Relationship(back_populates="expense_items")
+    expense: "Expense" = Relationship(back_populates="expense_items")
+    product: "Product" = Relationship(back_populates="expense_items")
 
 
 class ExpenseTag(SQLModel, table=True):
@@ -496,7 +496,7 @@ class ExpenseTag(SQLModel, table=True):
     )
 
     # Relationships:
-    expense: Expense = Relationship(back_populates="expense_tags")
+    expense: "Expense" = Relationship(back_populates="expense_tags")
     tag: "Tag" = Relationship(back_populates="expense_tags")
 
 
