@@ -21,7 +21,6 @@ class BaseSchema(BaseModel):
 
 class UserBase(BaseSchema):
     login: Annotated[str, Field(min_length=3, max_length=20)]
-    base_currency_id: int
 
 
 class UserCreate(UserBase):
@@ -30,12 +29,12 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     id: int
+    base_currency_id: int
     created_at: datetime
 
 
 class UserUpdate(BaseSchema):
     login: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
-    base_currency_id: Optional[int] = None
     password: Annotated[Optional[str], Field(min_length=5, max_length=255)] = None
 
 
@@ -459,3 +458,12 @@ class ExpenseTagResponse(ExpenseTagCreate):
     expense_id: int
     user_id: int
     tagged_at: datetime
+
+
+# ---------------------------
+# Authentication Schemas
+# ---------------------------
+
+class Token(BaseSchema):
+    access_token: str
+    token_type: str

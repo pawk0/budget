@@ -1,0 +1,29 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .database import create_db_and_tables
+from .api import auth, users, currencies
+
+app = FastAPI(
+    title="Budget API",
+    description="API for personal budget management",
+    version="1.0.0",
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # TODO: Configure for production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Create database tables on startup
+@app.on_event("startup")
+def on_startup():
+    create_db_and_tables()
+
+# Include routers
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(currencies.router)
