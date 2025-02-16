@@ -181,8 +181,10 @@ class Product(SQLModel, table=True):
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_product_user_name"),
-        UniqueConstraint("user_id", "barcode", name="uq_product_user_barcode"),
+        # A product is unique per user if it has the same name, package size and unit
+        UniqueConstraint("user_id", "name", "package_size", "unit", name="uq_product_user_name_size_unit"),
+        # A product is unique per user if it has the same barcode, package size and unit
+        UniqueConstraint("user_id", "barcode", "package_size", "unit", name="uq_product_user_barcode_size_unit"),
     )
 
     # Relationships:
