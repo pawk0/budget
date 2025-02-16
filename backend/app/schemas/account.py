@@ -74,7 +74,6 @@ class BankAccountResponse(BankAccountBase):
     id: int
     user_id: int
     created_at: datetime
-    closed_at: Optional[datetime] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -88,7 +87,6 @@ class BankAccountResponse(BankAccountBase):
                 "include_in_total": True,
                 "is_visible": True,
                 "created_at": "2024-02-16T10:00:00Z",
-                "closed_at": None
             }
         }
     )
@@ -100,7 +98,6 @@ class BankAccountUpdate(BaseSchema):
     note: Optional[str] = None
     include_in_total: Optional[bool] = None
     is_visible: Optional[bool] = None
-    closed_at: Optional[datetime] = None
 
     model_config = ConfigDict(
         json_schema_extra={

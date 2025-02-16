@@ -253,7 +253,6 @@ class BankAccount(SQLModel, table=True):
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Account creation date")
-    closed_at: Optional[datetime] = Field(default=None, description="Account closure date")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_bank_account_user_name"),
