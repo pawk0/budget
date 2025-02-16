@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Optional
 import bcrypt
 import logging
@@ -8,7 +8,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
 from .database import get_session
 from .models.models import User
-from ..utils import utcnow
+from backend.app.utils import utcnow
 
 # Security configuration
 SECRET_KEY = "your-secret-key-here"  # TODO: Move to environment variables
