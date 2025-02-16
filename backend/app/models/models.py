@@ -1,14 +1,13 @@
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
 
+from backend.app.utils import utcnow
+
 
 # TODO: indexes
-# TODO: triggers / checks (not sure where put it: models / schemas / crud)
-
-def utcnow(): return datetime.now(timezone.utc)
 
 
 # ---------------------------
@@ -17,14 +16,15 @@ def utcnow(): return datetime.now(timezone.utc)
 class User(SQLModel, table=True):
     __tablename__ = "users"
     id: Optional[int] = Field(default=None, primary_key=True)
-    login: str = Field(max_length=255, unique=True, nullable=False, description="User login")
+    login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    base_currency_id: int = Field(foreign_key="currencies.id", nullable=False, description="User's base currency")
+    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
+                                            description="User's base currency")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="User account creation date")
 
     # Relationships:
-    base_currency: "Currency" = Relationship(  # only base currency
+    base_currency: Optional["Currency"] = Relationship(  # only base currency
         sa_relationship_kwargs={
             "foreign_keys": "[User.base_currency_id]",
             "primaryjoin": "User.base_currency_id == Currency.id",
@@ -33,7 +33,11 @@ class User(SQLModel, table=True):
     )
     currencies: list["Currency"] = Relationship(
         back_populates="user",  # list of all User's currencies
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete currencies when user is deleted
+        sa_relationship_kwargs={
+            "foreign_keys": "[Currency.user_id]",  # Specify that this relationship uses Currency.user_id
+            "primaryjoin": "User.id == Currency.user_id",
+            "cascade": "all, delete-orphan"  # Delete currencies when user is deleted
+        }
     )
     product_categories: list["ProductCategory"] = Relationship(
         back_populates="user",
@@ -83,6 +87,22 @@ class User(SQLModel, table=True):
         back_populates="user",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when user is deleted
     )
+    income_tags: list["IncomeTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    transfer_tags: list["TransferTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    expense_tags: list["ExpenseTag"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 # ---------------------------
@@ -93,8 +113,8 @@ class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=50, nullable=False, description="Currency name")
-    iso_code: str = Field(max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
+    name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
+    iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
     exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
                                    description="Latest exchange rate to base currency")
     updated_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -106,7 +126,13 @@ class Currency(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="currencies")
+    user: "User" = Relationship(
+        back_populates="currencies",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Currency.user_id]",
+            "primaryjoin": "User.id == Currency.user_id"
+        }
+    )
     bank_accounts: list["BankAccount"] = Relationship(  # Delete Account user associated currency is deleted
         back_populates="currency",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
@@ -129,14 +155,14 @@ class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Category name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_product_category_user_name"),
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="product_categories")
+    user: "User" = Relationship(back_populates="product_categories")
     products: list["Product"] = Relationship(
         back_populates="product_category",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete products when category is deleted
@@ -147,8 +173,8 @@ class Product(SQLModel, table=True):
     __tablename__ = "products"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Product name")
-    barcode: str = Field(max_length=50, nullable=False, description="Product barcode")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Product name")
+    barcode: str = Field(min_length=3, max_length=50, nullable=False, description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False,
                                      description="Reference to product category")
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
@@ -156,13 +182,15 @@ class Product(SQLModel, table=True):
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_product_user_name"),
-        UniqueConstraint("user_id", "barcode", name="uq_product_user_barcode"),
+        # A product is unique per user if it has the same name, package size and unit
+        UniqueConstraint("user_id", "name", "package_size", "unit", name="uq_product_user_name_size_unit"),
+        # A product is unique per user if it has the same barcode, package size and unit
+        UniqueConstraint("user_id", "barcode", "package_size", "unit", name="uq_product_user_barcode_size_unit"),
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="products")
-    product_category: ProductCategory = Relationship(back_populates="products")
+    user: "User" = Relationship(back_populates="products")
+    product_category: "ProductCategory" = Relationship(back_populates="products")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product")
 
 
@@ -174,14 +202,14 @@ class Shop(SQLModel, table=True):
     __tablename__ = "shops"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Shop name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Shop name")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_shop_user_name"),
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="shops")
+    user: "User" = Relationship(back_populates="shops")
     expenses: list["Expense"] = Relationship(
         back_populates="shop",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete expenses when shop is deleted
@@ -196,7 +224,7 @@ class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Account group name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     __table_args__ = (
@@ -204,7 +232,7 @@ class AccountGroup(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="account_groups")
+    user: "User" = Relationship(back_populates="account_groups")
     bank_accounts: list["BankAccount"] = Relationship(
         back_populates="account_group",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete accounts when group is deleted
@@ -224,7 +252,7 @@ class BankAccount(SQLModel, table=True):
                                   description="Associated account group")
     currency_id: int = Field(foreign_key="currencies.id", nullable=False,
                              description="Currency of the bank account")
-    name: str = Field(max_length=255, nullable=False, description="Bank account name")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
     note: Optional[str] = Field(default=None, description="Additional notes")
     include_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
@@ -237,9 +265,9 @@ class BankAccount(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="bank_accounts")
-    account_group: AccountGroup = Relationship(back_populates="bank_accounts")
-    currency: Currency = Relationship(back_populates="bank_accounts")
+    user: "User" = Relationship(back_populates="bank_accounts")
+    account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
+    currency: "Currency" = Relationship(back_populates="bank_accounts")
     card: Optional["Card"] = Relationship(
         back_populates="bank_account",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete card when account is deleted
@@ -252,6 +280,7 @@ class BankAccount(SQLModel, table=True):
         back_populates='from_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.from_account_id]',
+            "primaryjoin": "BankAccount.id == Transfer.from_account_id",
             "cascade": "all, delete-orphan"  # Delete outgoing transfers when account is deleted
         }
     )
@@ -259,6 +288,7 @@ class BankAccount(SQLModel, table=True):
         back_populates='to_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.to_account_id]',
+            "primaryjoin": "BankAccount.id == Transfer.to_account_id",
             "cascade": "all, delete-orphan"  # Delete incoming transfers when account is deleted
         }
     )
@@ -273,8 +303,8 @@ class Card(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
     bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, description="Linked bank account")
-    name: str = Field(max_length=255, nullable=False, description="Card name")
-    last_four_digits: str = Field(max_length=4, nullable=False, description="Last 4 digits of the card")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Card name")
+    last_four_digits: str = Field(min_length=4, max_length=4, nullable=False, description="Last 4 digits of the card")
     note: Optional[str] = Field(default=None, description="Additional notes")
     created_at: datetime = Field(default_factory=utcnow, nullable=False)
     closed_at: Optional[datetime] = Field(default=None, description="Card closure date")
@@ -284,8 +314,8 @@ class Card(SQLModel, table=True):
     )
 
     # Relationships:
-    user: User = Relationship(back_populates="cards")
-    bank_account: BankAccount = Relationship(back_populates="card")
+    user: "User" = Relationship(back_populates="cards")
+    bank_account: "BankAccount" = Relationship(back_populates="card")
 
 
 # ---------------------------
@@ -296,7 +326,7 @@ class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Category name (e.g., Salary, Gift)")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),
@@ -330,9 +360,9 @@ class Income(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships:
-    user: User = Relationship(back_populates="incomes")
-    bank_account: BankAccount = Relationship(back_populates="incomes")
-    income_category: IncomeCategory = Relationship(back_populates="incomes")
+    user: "User" = Relationship(back_populates="incomes")
+    bank_account: "BankAccount" = Relationship(back_populates="incomes")
+    income_category: "IncomeCategory" = Relationship(back_populates="incomes")
     transaction_currency: "Currency" = Relationship(back_populates="incomes")
     income_tags: list["IncomeTag"] = Relationship(
         back_populates="income",
@@ -343,6 +373,7 @@ class Income(SQLModel, table=True):
 class IncomeTag(SQLModel, table=True):
     __tablename__ = "income_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     income_id: int = Field(foreign_key="incomes.id", nullable=False, description="Reference to the income transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
     tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -353,7 +384,8 @@ class IncomeTag(SQLModel, table=True):
     )
 
     # Relationships:
-    income: Income = Relationship(back_populates="income_tags")
+    user: "User" = Relationship(back_populates="income_tags")
+    income: "Income" = Relationship(back_populates="income_tags")
     tag: "Tag" = Relationship(back_populates="income_tags")
 
 
@@ -378,9 +410,21 @@ class Transfer(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships:
-    user: User = Relationship(back_populates="transfers")
-    from_account: "BankAccount" = Relationship(back_populates="transfers_from")
-    to_account: "BankAccount" = Relationship(back_populates="transfers_to")
+    user: "User" = Relationship(back_populates="transfers")
+    from_account: "BankAccount" = Relationship(
+        back_populates="transfers_from",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Transfer.from_account_id]",
+            "primaryjoin": "Transfer.from_account_id == BankAccount.id"
+        }
+    )
+    to_account: "BankAccount" = Relationship(
+        back_populates="transfers_to",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Transfer.to_account_id]",
+            "primaryjoin": "Transfer.to_account_id == BankAccount.id"
+        }
+    )
     transfer_tags: list["TransferTag"] = Relationship(
         back_populates="transfer",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete tags when transfer is deleted
@@ -390,6 +434,7 @@ class Transfer(SQLModel, table=True):
 class TransferTag(SQLModel, table=True):
     __tablename__ = "transfer_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     transfer_id: int = Field(foreign_key="transfers.id", nullable=False,
                              description="Reference to the transfer transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
@@ -401,7 +446,8 @@ class TransferTag(SQLModel, table=True):
     )
 
     # Relationships:
-    transfer: Transfer = Relationship(back_populates="transfer_tags")
+    user: "User" = Relationship(back_populates="transfer_tags")
+    transfer: "Transfer" = Relationship(back_populates="transfer_tags")
     tag: "Tag" = Relationship(back_populates="transfer_tags")
 
 
@@ -425,8 +471,8 @@ class Expense(SQLModel, table=True):
     note: Optional[str] = Field(default=None, description="Additional notes")
 
     # Relationships
-    user: User = Relationship(back_populates="expenses")
-    shop: Shop = Relationship(back_populates="expenses")
+    user: "User" = Relationship(back_populates="expenses")
+    shop: "Shop" = Relationship(back_populates="expenses")
     transaction_currency: "Currency" = Relationship(back_populates="expenses")
     expense_items: list["ExpenseItem"] = Relationship(
         back_populates="expense",
@@ -445,6 +491,7 @@ class Expense(SQLModel, table=True):
 class ExpensePaymentSplit(SQLModel, table=True):
     __tablename__ = "expense_payment_splits"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     expense_id: int = Field(foreign_key="expenses.id", nullable=False)
     bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False)
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
@@ -455,8 +502,9 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                              description="Split amount in user's base currency")
 
     # Relationships
-    expense: Expense = Relationship(back_populates="expense_payment_splits")
-    bank_account: BankAccount = Relationship(back_populates="expense_payment_splits")
+    user: "User" = Relationship(back_populates="expense_payment_splits")
+    expense: "Expense" = Relationship(back_populates="expense_payment_splits")
+    bank_account: "BankAccount" = Relationship(back_populates="expense_payment_splits")
 
 
 class ExpenseItem(SQLModel, table=True):
@@ -477,14 +525,15 @@ class ExpenseItem(SQLModel, table=True):
     )
 
     # Relationships
-    user: User = Relationship(back_populates="expense_items")
-    expense: Expense = Relationship(back_populates="expense_items")
-    product: Product = Relationship(back_populates="expense_items")
+    user: "User" = Relationship(back_populates="expense_items")
+    expense: "Expense" = Relationship(back_populates="expense_items")
+    product: "Product" = Relationship(back_populates="expense_items")
 
 
 class ExpenseTag(SQLModel, table=True):
     __tablename__ = "expense_tags"
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", nullable=False)
     expense_id: int = Field(foreign_key="expenses.id", nullable=False,
                             description="Reference to the expense transaction")
     tag_id: int = Field(foreign_key="tags.id", nullable=False, description="Reference to the tag")
@@ -496,7 +545,8 @@ class ExpenseTag(SQLModel, table=True):
     )
 
     # Relationships:
-    expense: Expense = Relationship(back_populates="expense_tags")
+    user: "User" = Relationship(back_populates="expense_tags")
+    expense: "Expense" = Relationship(back_populates="expense_tags")
     tag: "Tag" = Relationship(back_populates="expense_tags")
 
 
@@ -508,7 +558,7 @@ class Tag(SQLModel, table=True):
     __tablename__ = "tags"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    name: str = Field(max_length=255, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
+    name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
     created_at: datetime = Field(default_factory=utcnow, nullable=False)
 
     __table_args__ = (
@@ -516,7 +566,7 @@ class Tag(SQLModel, table=True):
     )
 
     # Relationships
-    user: User = Relationship(back_populates="tags")
+    user: "User" = Relationship(back_populates="tags")
     income_tags: list[IncomeTag] = Relationship(
         back_populates="tag",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete associations when tag is deleted
