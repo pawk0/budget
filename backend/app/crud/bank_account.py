@@ -140,11 +140,22 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
     db_account = get_bank_account(session, user_id, account_id)
     
     # Check if account has any transactions
-    if (db_account.incomes or db_account.transfers_from or 
-        db_account.transfers_to or db_account.expense_payment_splits):
+    if db_account.incomes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete bank account that has transactions"
+            detail="Cannot delete bank account that has income transactions"
+        )
+    
+    if db_account.transfers_from or db_account.transfers_to:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete bank account that has transfer transactions"
+        )
+    
+    if db_account.expense_payment_splits:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete bank account that has expense transactions"
         )
     
     session.delete(db_account)

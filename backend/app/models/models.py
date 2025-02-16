@@ -262,30 +262,22 @@ class BankAccount(SQLModel, table=True):
     user: "User" = Relationship(back_populates="bank_accounts")
     account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
     currency: "Currency" = Relationship(back_populates="bank_accounts")
-    incomes: list["Income"] = Relationship(
-        back_populates="bank_account",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete incomes when account is deleted
-    )
+    incomes: list["Income"] = Relationship(back_populates="bank_account")
     transfers_from: list['Transfer'] = Relationship(
         back_populates='from_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.from_account_id]',
-            "primaryjoin": "BankAccount.id == Transfer.from_account_id",
-            "cascade": "all, delete-orphan"  # Delete outgoing transfers when account is deleted
+            "primaryjoin": "BankAccount.id == Transfer.from_account_id"
         }
     )
     transfers_to: list['Transfer'] = Relationship(
         back_populates='to_account',
         sa_relationship_kwargs={
             "foreign_keys": '[Transfer.to_account_id]',
-            "primaryjoin": "BankAccount.id == Transfer.to_account_id",
-            "cascade": "all, delete-orphan"  # Delete incoming transfers when account is deleted
+            "primaryjoin": "BankAccount.id == Transfer.to_account_id"
         }
     )
-    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
-        back_populates="bank_account",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete splits when account is deleted
-    )
+    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(back_populates="bank_account")
 
 
 # ---------------------------
