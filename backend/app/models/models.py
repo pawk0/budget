@@ -1,13 +1,13 @@
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
 
+from backend.utils import utcnow
+
 
 # TODO: indexes
-
-def utcnow(): return datetime.now(timezone.utc)
 
 
 # ---------------------------
@@ -18,7 +18,8 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True, description="User's base currency")
+    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
+                                            description="User's base currency")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="User account creation date")
 
