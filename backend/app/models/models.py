@@ -34,9 +34,9 @@ class User(SQLModel, table=True):
     currencies: list["Currency"] = Relationship(
         back_populates="user",  # list of all User's currencies
         sa_relationship_kwargs={
-            "foreign_keys": "[Currency.user_id]",  # Specify that this relationship uses Currency.user_id
+            "foreign_keys": "[Currency.user_id]",
             "primaryjoin": "User.id == Currency.user_id",
-            "cascade": "all, delete-orphan"  # Delete currencies when user is deleted
+            "cascade": "all, delete-orphan"
         }
     )
     product_categories: list["ProductCategory"] = Relationship(
@@ -262,6 +262,7 @@ class BankAccount(SQLModel, table=True):
     user: "User" = Relationship(back_populates="bank_accounts")
     account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
     currency: "Currency" = Relationship(back_populates="bank_accounts")
+
     incomes: list["Income"] = Relationship(back_populates="bank_account")
     transfers_from: list['Transfer'] = Relationship(
         back_populates='from_account',
@@ -306,7 +307,7 @@ class Income(SQLModel, table=True):
     __tablename__ = "incomes"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False,
+    bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT",
                                  description="Bank account credited for the income")
     income_category_id: int = Field(foreign_key="income_categories.id", nullable=False, description="Income category")
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False,
@@ -359,8 +360,10 @@ class Transfer(SQLModel, table=True):
     __tablename__ = "transfers"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    from_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, description="Source bank account")
-    to_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, description="Destination bank account")
+    from_account_id: int = Field(
+        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Source bank account")
+    to_account_id: int = Field(
+        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Destination bank account")
     amount_from: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                  description="Amount deducted from source account (in source account currency)")
     amount_to: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
@@ -455,7 +458,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False)
     expense_id: int = Field(foreign_key="expenses.id", nullable=False)
-    bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False)
+    bank_account_id: int = Field(foreign_key="bank_accounts.id", ondelete="RESTRICT", nullable=False)
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Split amount in transaction currency")
     amount_in_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,

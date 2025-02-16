@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Session, create_engine
+from sqlmodel import SQLModel, Session, create_engine, text
 from typing import Generator
 
 SQLITE_DATABASE_URL = "sqlite:///./budget.db"
@@ -13,6 +13,8 @@ engine = create_engine(
 def create_db_and_tables() -> None:
     """Create database and tables."""
     SQLModel.metadata.create_all(engine)
+    with engine.connect() as connection:
+        connection.execute(text("PRAGMA foreign_keys=ON"))  # for SQLite only
 
 def get_session() -> Generator[Session, None, None]:
     """Dependency for database sessions."""
