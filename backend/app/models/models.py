@@ -59,10 +59,6 @@ class User(SQLModel, table=True):
         back_populates="user",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete accounts when user is deleted
     )
-    cards: list["Card"] = Relationship(
-        back_populates="user",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete cards when user is deleted
-    )
     income_categories: list["IncomeCategory"] = Relationship(
         back_populates="user",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete income categories when user is deleted
@@ -240,10 +236,9 @@ class AccountGroup(SQLModel, table=True):
 
 
 # ---------------------------
-# Bank Accounts & Cards
+# Bank Accounts
 # ---------------------------
 
-# By design, one Bank Account may have only one card.
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -268,10 +263,6 @@ class BankAccount(SQLModel, table=True):
     user: "User" = Relationship(back_populates="bank_accounts")
     account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
     currency: "Currency" = Relationship(back_populates="bank_accounts")
-    card: Optional["Card"] = Relationship(
-        back_populates="bank_account",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete card when account is deleted
-    )
     incomes: list["Income"] = Relationship(
         back_populates="bank_account",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete incomes when account is deleted
@@ -296,26 +287,6 @@ class BankAccount(SQLModel, table=True):
         back_populates="bank_account",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}  # Delete splits when account is deleted
     )
-
-
-class Card(SQLModel, table=True):
-    __tablename__ = "cards"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, description="Owner")
-    bank_account_id: int = Field(foreign_key="bank_accounts.id", nullable=False, description="Linked bank account")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Card name")
-    last_four_digits: str = Field(min_length=4, max_length=4, nullable=False, description="Last 4 digits of the card")
-    note: Optional[str] = Field(default=None, description="Additional notes")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False)
-    closed_at: Optional[datetime] = Field(default=None, description="Card closure date")
-
-    __table_args__ = (
-        UniqueConstraint("user_id", "last_four_digits", name="uq_card_user_last_four_digits"),
-    )
-
-    # Relationships:
-    user: "User" = Relationship(back_populates="cards")
-    bank_account: "BankAccount" = Relationship(back_populates="card")
 
 
 # ---------------------------

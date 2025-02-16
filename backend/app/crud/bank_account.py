@@ -139,13 +139,6 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
     """Delete a bank account."""
     db_account = get_bank_account(session, user_id, account_id)
     
-    # Check if account has any cards
-    if db_account.card:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete bank account that has a card"
-        )
-    
     # Check if account has any transactions
     if (db_account.incomes or db_account.transfers_from or 
         db_account.transfers_to or db_account.expense_payment_splits):
