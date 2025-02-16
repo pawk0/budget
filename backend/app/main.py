@@ -4,7 +4,7 @@ from .database import create_db_and_tables
 from .api import (
     auth, users, currencies, account_groups,
     bank_accounts, cards, product_categories, products, shops,
-    income_categories, incomes, transfers, expenses
+    income_categories, incomes, transfers, expenses, tags
 )
 
 app = FastAPI(
@@ -41,3 +41,4 @@ app.include_router(income_categories.router)
 app.include_router(incomes.router)
 app.include_router(transfers.router)
 app.include_router(expenses.router)
+app.include_router(tags.router)
