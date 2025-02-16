@@ -5,10 +5,12 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
 
+
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=20)]
     iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
     exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
+
 
 class CurrencyCreate(CurrencyBase):
     model_config = ConfigDict(
@@ -20,6 +22,7 @@ class CurrencyCreate(CurrencyBase):
             }
         }
     )
+
 
 class CurrencyResponse(CurrencyBase):
     id: int
@@ -39,6 +42,7 @@ class CurrencyResponse(CurrencyBase):
         }
     )
 
+
 class CurrencyUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
     iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] = None
@@ -48,19 +52,18 @@ class CurrencyUpdate(BaseSchema):
         json_schema_extra={
             "examples": [
                 {
-                    "exchange_rate": "4.3825",  # Only updating exchange rate
-                    "description": "Update just the exchange rate (most common)"
+                    "name": "British Pound Sterling",
+                    "iso_code": "GBP",
+                    "exchange_rate": "4.3825",
                 },
                 {
                     "name": "British Pound Sterling",
-                    "iso_code": "GBP",  # Updating name and ISO code together
-                    "description": "Update currency name and ISO code"
+                    "iso_code": "GBP",  # Update currency name and ISO code
                 },
                 {
                     "name": "Euro",
-                    "exchange_rate": "4.4721",  # Updating name and rate together
-                    "description": "Update currency name and exchange rate"
+                    "exchange_rate": "4.4721",  # Update currency name and exchange rate
                 }
             ]
         }
-    ) 
+    )
