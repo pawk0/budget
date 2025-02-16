@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import create_db_and_tables
-from .api import auth, users, currencies
+from .api import auth, users, currencies, account_groups, bank_accounts, cards
 
 app = FastAPI(
     title="Budget API",
@@ -27,3 +27,6 @@ def on_startup():
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(currencies.router)
+app.include_router(account_groups.router)
+app.include_router(bank_accounts.router)
+app.include_router(cards.router)
