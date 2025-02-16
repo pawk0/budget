@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from decimal import Decimal
 from ..models.models import User, Currency
-from ..schemas.schemas import UserCreate
+from ..schemas import UserCreate
 from ..security import get_password_hash
 
 def get_user_by_login(session: Session, login: str) -> Optional[User]:

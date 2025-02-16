@@ -1,13 +1,13 @@
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
 
+from backend.app.utils import utcnow
+
 
 # TODO: indexes
-
-def utcnow(): return datetime.now(timezone.utc)
 
 
 # ---------------------------
@@ -18,7 +18,8 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True, description="User's base currency")
+    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
+                                            description="User's base currency")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="User account creation date")
 
@@ -181,8 +182,10 @@ class Product(SQLModel, table=True):
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_product_user_name"),
-        UniqueConstraint("user_id", "barcode", name="uq_product_user_barcode"),
+        # A product is unique per user if it has the same name, package size and unit
+        UniqueConstraint("user_id", "name", "package_size", "unit", name="uq_product_user_name_size_unit"),
+        # A product is unique per user if it has the same barcode, package size and unit
+        UniqueConstraint("user_id", "barcode", "package_size", "unit", name="uq_product_user_barcode_size_unit"),
     )
 
     # Relationships:

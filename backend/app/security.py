@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Optional
 import bcrypt
 import logging
@@ -8,6 +8,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
 from .database import get_session
 from .models.models import User
+from backend.app.utils import utcnow
 
 # Security configuration
 SECRET_KEY = "your-secret-key-here"  # TODO: Move to environment variables
@@ -27,7 +28,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     except (ValueError, TypeError) as exc:
         logging.warning(f"Password verification error: {exc}")
         return False
-    except (Exception) as exc:
+    except Exception as exc:
         logging.warning(f"Password verification error: {exc}")
         return False
 
@@ -41,9 +42,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     """Create JWT access token."""
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = utcnow() + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=15)
+        expire = utcnow() + timedelta(minutes=15)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
