@@ -5,7 +5,9 @@ from ..database import get_session
 from ..models.models import User
 from ..schemas.schemas import (
     TagCreate, TagResponse, TagUpdate,
-    IncomeTagCreate, TransferTagCreate, ExpenseTagCreate
+    IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
+    BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,
+    TaggedTransactions
 )
 from ..security import get_current_user
 from ..crud import (
@@ -149,4 +151,42 @@ async def remove_expense_tag(
     session: Session = Depends(get_session)
 ) -> None:
     """Remove a tag from an expense."""
-    tag_assoc_crud.remove_expense_tag(session, current_user.id, expense_id, tag_id) 
+    tag_assoc_crud.remove_expense_tag(session, current_user.id, expense_id, tag_id)
+
+# Get transactions by tag
+@router.get("/{tag_id}/transactions", response_model=TaggedTransactions)
+async def get_transactions_by_tag(
+    tag_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Session = Depends(get_session)
+) -> TaggedTransactions:
+    """Get all transactions associated with a specific tag."""
+    return tag_assoc_crud.get_transactions_by_tag(session, current_user.id, tag_id)
+
+# Bulk tag operations
+@router.post("/income/bulk", response_model=List[TagResponse], status_code=status.HTTP_201_CREATED)
+async def add_income_tags_bulk(
+    bulk_tag_assoc: BulkIncomeTagCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Session = Depends(get_session)
+) -> List[TagResponse]:
+    """Add multiple tags to an income."""
+    return tag_assoc_crud.add_income_tags_bulk(session, current_user.id, bulk_tag_assoc)
+
+@router.post("/transfer/bulk", response_model=List[TagResponse], status_code=status.HTTP_201_CREATED)
+async def add_transfer_tags_bulk(
+    bulk_tag_assoc: BulkTransferTagCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Session = Depends(get_session)
+) -> List[TagResponse]:
+    """Add multiple tags to a transfer."""
+    return tag_assoc_crud.add_transfer_tags_bulk(session, current_user.id, bulk_tag_assoc)
+
+@router.post("/expense/bulk", response_model=List[TagResponse], status_code=status.HTTP_201_CREATED)
+async def add_expense_tags_bulk(
+    bulk_tag_assoc: BulkExpenseTagCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Session = Depends(get_session)
+) -> List[TagResponse]:
+    """Add multiple tags to an expense."""
+    return tag_assoc_crud.add_expense_tags_bulk(session, current_user.id, bulk_tag_assoc) 

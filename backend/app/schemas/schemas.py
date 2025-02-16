@@ -507,6 +507,28 @@ class ExpenseTagResponse(ExpenseTagCreate):
 
 
 # ---------------------------
+# Tag Association Bulk Operation Schemas
+# ---------------------------
+
+class BulkTagCreate(BaseSchema):
+    tag_ids: list[int] = Field(description="List of tag IDs to associate")
+
+class BulkIncomeTagCreate(BulkTagCreate):
+    income_id: int = Field(description="Income to associate tags with")
+
+class BulkTransferTagCreate(BulkTagCreate):
+    transfer_id: int = Field(description="Transfer to associate tags with")
+
+class BulkExpenseTagCreate(BulkTagCreate):
+    expense_id: int = Field(description="Expense to associate tags with")
+
+class TaggedTransactions(BaseSchema):
+    incomes: list[IncomeResponse] = Field(default_factory=list)
+    transfers: list[TransferResponse] = Field(default_factory=list)
+    expenses: list[ExpenseResponse] = Field(default_factory=list)
+
+
+# ---------------------------
 # Authentication Schemas
 # ---------------------------
 

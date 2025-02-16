@@ -100,4 +100,12 @@ from .schemas import (
     IncomeTagResponse,
     TransferTagResponse,
     ExpenseTagResponse,
+
+    # Tag Association Bulk Operation Schemas
+    BulkTagCreate,
+    BulkIncomeTagCreate,
+    BulkTransferTagCreate,
+    BulkExpenseTagCreate,
+    TaggedTransactions,
+
 )
