@@ -9,14 +9,38 @@ class ProductCategoryBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
 
 class ProductCategoryCreate(ProductCategoryBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Dairy Products"
+            }
+        }
+    )
 
 class ProductCategoryResponse(ProductCategoryBase):
     id: int
     user_id: int
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id": 1,
+                "user_id": 1,
+                "name": "Dairy Products"
+            }
+        }
+    )
+
 class ProductCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Dairy and Eggs"
+            }
+        }
+    )
 
 # Product Schemas
 class ProductBase(BaseSchema):
@@ -57,11 +81,35 @@ class ProductBase(BaseSchema):
     )
 
 class ProductCreate(ProductBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Milk 3.2% Fat",
+                "barcode": "5901234123457",
+                "product_category_id": 1,
+                "package_size": "1.5",
+                "unit": "L"
+            }
+        }
+    )
 
 class ProductResponse(ProductBase):
     id: int
     user_id: int
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id": 1,
+                "user_id": 1,
+                "name": "Milk 3.2% Fat",
+                "barcode": "5901234123457",
+                "product_category_id": 1,
+                "package_size": "1.5",
+                "unit": "L"
+            }
+        }
+    )
 
 class ProductUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(
@@ -84,4 +132,13 @@ class ProductUpdate(BaseSchema):
     unit: Annotated[Optional[str], Field(
         max_length=10,
         description="Unit of measurement (e.g., L, kg, pcs)"
-    )] = None 
+    )] = None
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Milk 3.2% Fat UHT",
+                "package_size": "2.0"
+            }
+        }
+    ) 
