@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session
 from ..database import get_session
-from ..schemas.schemas import Token
+from ..schemas import Token
 from ..crud import auth as auth_crud
 
 router = APIRouter(tags=["authentication"])

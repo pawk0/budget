@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Shop
-from ..schemas.schemas import ShopCreate, ShopUpdate
+from ..schemas import ShopCreate, ShopUpdate
 
 def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     """Get a specific shop by ID for a user."""

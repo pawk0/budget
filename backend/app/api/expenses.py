@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import (
+from ..schemas import (
     ExpenseCreate, ExpenseResponse, ExpenseUpdate,
     ExpenseItemCreate, ExpenseItemResponse, ExpenseItemUpdate,
     ExpensePaymentSplitCreate, ExpensePaymentSplitResponse, ExpensePaymentSplitUpdate

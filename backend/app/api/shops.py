@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import ShopCreate, ShopResponse, ShopUpdate
+from ..schemas import ShopCreate, ShopResponse, ShopUpdate
 from ..security import get_current_user
 from ..crud import shop as shop_crud
 

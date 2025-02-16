@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import CardCreate, CardResponse, CardUpdate
+from ..schemas import CardCreate, CardResponse, CardUpdate
 from ..security import get_current_user
 from ..crud import card as card_crud
 

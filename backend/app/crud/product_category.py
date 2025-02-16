@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ProductCategory
-from ..schemas.schemas import ProductCategoryCreate, ProductCategoryUpdate
+from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
 
 def get_product_category(session: Session, user_id: int, category_id: int) -> ProductCategory:
     """Get a specific product category by ID for a user."""

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
+from ..schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
 from ..security import get_current_user
 from ..crud import currency as currency_crud
 

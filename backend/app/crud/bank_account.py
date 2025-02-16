@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import BankAccount, AccountGroup, Currency
-from ..schemas.schemas import BankAccountCreate, BankAccountUpdate
+from ..schemas import BankAccountCreate, BankAccountUpdate
 
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
     """Get a specific bank account by ID for a user."""

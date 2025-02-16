@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import AccountGroup
-from ..schemas.schemas import AccountGroupCreate, AccountGroupUpdate
+from ..schemas import AccountGroupCreate, AccountGroupUpdate
 
 def get_account_group(session: Session, user_id: int, group_id: int) -> AccountGroup:
     """Get a specific account group by ID for a user."""

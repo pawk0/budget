@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Card, BankAccount
-from ..schemas.schemas import CardCreate, CardUpdate
+from ..schemas import CardCreate, CardUpdate
 
 def get_card(session: Session, user_id: int, card_id: int) -> Card:
     """Get a specific card by ID for a user."""

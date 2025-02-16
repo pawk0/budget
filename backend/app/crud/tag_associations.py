@@ -1,11 +1,11 @@
-from typing import List, Tuple
+from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import (
     Tag, Income, Transfer, Expense,
     IncomeTag, TransferTag, ExpenseTag
 )
-from ..schemas.schemas import (
+from ..schemas import (
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
     BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,
     TaggedTransactions

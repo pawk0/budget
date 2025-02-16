@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
+from ..schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
 from ..security import get_current_user
 from ..crud import account_group as account_group_crud
 

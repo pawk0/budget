@@ -2,7 +2,7 @@ from typing import List, Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Transfer, BankAccount
-from ..schemas.schemas import TransferCreate, TransferUpdate
+from ..schemas import TransferCreate, TransferUpdate
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     """Get a specific transfer by ID for a user."""

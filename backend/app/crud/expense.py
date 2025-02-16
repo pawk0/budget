@@ -2,7 +2,7 @@ from typing import List, Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Expense, Shop, Currency
-from ..schemas.schemas import ExpenseCreate, ExpenseUpdate
+from ..schemas import ExpenseCreate, ExpenseUpdate
 
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     """Get a specific expense by ID for a user."""

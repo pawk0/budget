@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import IncomeCategory
-from ..schemas.schemas import IncomeCategoryCreate, IncomeCategoryUpdate
+from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
 def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
     """Get a specific income category by ID for a user."""

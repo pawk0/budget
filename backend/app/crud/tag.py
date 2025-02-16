@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Tag
-from ..schemas.schemas import TagCreate, TagUpdate
+from ..schemas import TagCreate, TagUpdate
 
 def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
     """Get a specific tag by ID for a user."""

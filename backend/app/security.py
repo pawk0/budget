@@ -27,7 +27,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     except (ValueError, TypeError) as exc:
         logging.warning(f"Password verification error: {exc}")
         return False
-    except (Exception) as exc:
+    except Exception as exc:
         logging.warning(f"Password verification error: {exc}")
         return False
 

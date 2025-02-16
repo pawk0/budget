@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import (
+from ..schemas import (
     TagCreate, TagResponse, TagUpdate,
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
     BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,

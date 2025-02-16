@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ExpensePaymentSplit, Expense, BankAccount
-from ..schemas.schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
+from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 
 def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> ExpensePaymentSplit:
     """Get a specific expense payment split by ID for a user."""

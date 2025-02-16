@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
+from ..schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
 from ..security import get_current_user
 from ..crud import product_category as product_category_crud
 

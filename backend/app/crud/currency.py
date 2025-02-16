@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Currency, User
-from ..schemas.schemas import CurrencyCreate, CurrencyUpdate
+from ..schemas import CurrencyCreate, CurrencyUpdate
 
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     """Get a specific currency by ID for a user."""

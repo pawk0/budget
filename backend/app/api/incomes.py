@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 from ..database import get_session
 from ..models.models import User
-from ..schemas.schemas import IncomeCreate, IncomeResponse, IncomeUpdate
+from ..schemas import IncomeCreate, IncomeResponse, IncomeUpdate
 from ..security import get_current_user
 from ..crud import income as income_crud
 

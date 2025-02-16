@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ExpenseItem, Expense, Product
-from ..schemas.schemas import ExpenseItemCreate, ExpenseItemUpdate
+from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
 
 def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseItem:
     """Get a specific expense item by ID for a user."""
