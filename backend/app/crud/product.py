@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
@@ -52,7 +53,7 @@ def check_product_exists(
     user_id: int,
     name: str,
     barcode: str,
-    package_size: float,
+    package_size: Decimal,
     unit: str,
     exclude_product_id: int = None
 ) -> bool:
