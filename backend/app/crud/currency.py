@@ -115,5 +115,26 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
             detail="Cannot delete base currency"
         )
     
+    # Check for associated bank accounts
+    if currency.bank_accounts:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete currency that has associated bank accounts"
+        )
+    
+    # Check for associated incomes
+    if currency.incomes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete currency that has associated income transactions"
+        )
+    
+    # Check for associated expenses
+    if currency.expenses:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete currency that has associated expense transactions"
+        )
+    
     session.delete(currency)
     session.commit() 

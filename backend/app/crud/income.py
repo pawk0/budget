@@ -134,7 +134,10 @@ def update_income(
     return db_income
 
 def delete_income(session: Session, user_id: int, income_id: int) -> None:
-    """Delete an income."""
+    """Delete an income.
+    
+    This will automatically delete all associated income tags via cascade.
+    """
     db_income = get_income(session, user_id, income_id)
     session.delete(db_income)
     session.commit() 

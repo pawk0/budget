@@ -169,7 +169,7 @@ def delete_product(session: Session, user_id: int, product_id: int) -> None:
     if db_product.expense_items:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete product that has expense items"
+            detail="Cannot delete product that has associated expense items"
         )
     
     session.delete(db_product)

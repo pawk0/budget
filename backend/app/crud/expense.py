@@ -115,7 +115,13 @@ def update_expense(
     return db_expense
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
-    """Delete an expense."""
+    """Delete an expense.
+    
+    This will automatically delete:
+    - All expense items
+    - All expense payment splits
+    - All expense tags (via cascade)
+    """
     db_expense = get_expense(session, user_id, expense_id)
     session.delete(db_expense)
     session.commit() 

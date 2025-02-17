@@ -122,7 +122,10 @@ def update_transfer(
     return db_transfer
 
 def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
-    """Delete a transfer."""
+    """Delete a transfer.
+    
+    This will automatically delete all associated transfer tags via cascade.
+    """
     db_transfer = get_transfer(session, user_id, transfer_id)
     session.delete(db_transfer)
     session.commit() 

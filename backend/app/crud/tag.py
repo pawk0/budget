@@ -91,15 +91,13 @@ def update_tag(
     return db_tag
 
 def delete_tag(session: Session, user_id: int, tag_id: int) -> None:
-    """Delete a tag."""
+    """Delete a tag.
+    
+    This will automatically delete all tag associations:
+    - Income tags
+    - Transfer tags
+    - Expense tags
+    """
     db_tag = get_tag(session, user_id, tag_id)
-    
-    # Check if tag has any associations
-    if db_tag.income_tags or db_tag.transfer_tags or db_tag.expense_tags:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete tag that is used in transactions"
-        )
-    
     session.delete(db_tag)
     session.commit() 

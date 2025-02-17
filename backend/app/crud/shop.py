@@ -98,7 +98,7 @@ def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
     if db_shop.expenses:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete shop that has expenses"
+            detail="Cannot delete shop that has associated expenses"
         )
     
     session.delete(db_shop)
