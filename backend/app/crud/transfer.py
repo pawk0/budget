@@ -2,9 +2,9 @@ from typing import List, Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Transfer, BankAccount
-from ..schemas import TransferCreate, TransferUpdate
+from ..schemas import TransferCreate, TransferResponse, TransferUpdate
 
-def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
+def get_transfer(session: Session, user_id: int, transfer_id: int) -> TransferResponse:
     """Get a specific transfer by ID for a user."""
     transfer = session.exec(
         select(Transfer).where(
@@ -18,13 +18,14 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Transfer not found"
         )
-    return transfer
+    return TransferResponse.model_validate(transfer)
 
-def get_transfers(session: Session, user_id: int) -> List[Transfer]:
+def get_transfers(session: Session, user_id: int) -> List[TransferResponse]:
     """Get all transfers for a user."""
-    return session.exec(
+    transfers = session.exec(
         select(Transfer).where(Transfer.user_id == user_id)
     ).all()
+    return [TransferResponse.model_validate(transfer) for transfer in transfers]
 
 def validate_transfer_accounts(
     session: Session,
@@ -74,7 +75,7 @@ def create_transfer(
     session: Session,
     user_id: int,
     transfer: TransferCreate
-) -> Transfer:
+) -> TransferResponse:
     """Create a new transfer for a user."""
     # Validate accounts
     validate_transfer_accounts(
@@ -91,14 +92,14 @@ def create_transfer(
     session.add(db_transfer)
     session.commit()
     session.refresh(db_transfer)
-    return db_transfer
+    return TransferResponse.model_validate(db_transfer)
 
 def update_transfer(
     session: Session,
     user_id: int,
     transfer_id: int,
     transfer_update: TransferUpdate
-) -> Transfer:
+) -> TransferResponse:
     """Update a transfer."""
     db_transfer = get_transfer(session, user_id, transfer_id)
     
@@ -111,15 +112,23 @@ def update_transfer(
             transfer_update.to_account_id or db_transfer.to_account_id
         )
     
+    # Get the database model from the response model
+    db_transfer_model = session.exec(
+        select(Transfer).where(
+            Transfer.user_id == user_id,
+            Transfer.id == transfer_id
+        )
+    ).first()
+    
     # Update fields
     update_data = transfer_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
-        setattr(db_transfer, key, value)
+        setattr(db_transfer_model, key, value)
     
-    session.add(db_transfer)
+    session.add(db_transfer_model)
     session.commit()
-    session.refresh(db_transfer)
-    return db_transfer
+    session.refresh(db_transfer_model)
+    return TransferResponse.model_validate(db_transfer_model)
 
 def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
     """Delete a transfer.

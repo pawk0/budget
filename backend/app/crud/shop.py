@@ -2,9 +2,9 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Shop
-from ..schemas import ShopCreate, ShopUpdate
+from ..schemas import ShopCreate, ShopResponse, ShopUpdate
 
-def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
+def get_shop(session: Session, user_id: int, shop_id: int) -> ShopResponse:
     """Get a specific shop by ID for a user."""
     shop = session.exec(
         select(Shop).where(
@@ -18,19 +18,20 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Shop not found"
         )
-    return shop
+    return ShopResponse.model_validate(shop)
 
-def get_shops(session: Session, user_id: int) -> List[Shop]:
+def get_shops(session: Session, user_id: int) -> List[ShopResponse]:
     """Get all shops for a user."""
-    return session.exec(
+    shops = session.exec(
         select(Shop).where(Shop.user_id == user_id)
     ).all()
+    return [ShopResponse.model_validate(shop) for shop in shops]
 
 def create_shop(
     session: Session,
     user_id: int,
     shop: ShopCreate
-) -> Shop:
+) -> ShopResponse:
     """Create a new shop for a user."""
     # Check if shop with same name exists
     existing = session.exec(
@@ -48,21 +49,33 @@ def create_shop(
     
     db_shop = Shop(
         user_id=user_id,
-        name=shop.name
+        **shop.model_dump()
     )
     session.add(db_shop)
     session.commit()
     session.refresh(db_shop)
-    return db_shop
+    return ShopResponse.model_validate(db_shop)
 
 def update_shop(
     session: Session,
     user_id: int,
     shop_id: int,
     shop_update: ShopUpdate
-) -> Shop:
+) -> ShopResponse:
     """Update a shop."""
-    db_shop = get_shop(session, user_id, shop_id)
+    # Get the database model
+    db_shop = session.exec(
+        select(Shop).where(
+            Shop.user_id == user_id,
+            Shop.id == shop_id
+        )
+    ).first()
+    
+    if not db_shop:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shop not found"
+        )
     
     # Check if update would create a duplicate name
     if shop_update.name:
@@ -88,10 +101,13 @@ def update_shop(
     session.add(db_shop)
     session.commit()
     session.refresh(db_shop)
-    return db_shop
+    return ShopResponse.model_validate(db_shop)
 
 def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
-    """Delete a shop."""
+    """Delete a shop.
+    
+    This will fail if the shop has any associated expenses.
+    """
     db_shop = get_shop(session, user_id, shop_id)
     
     # Check if shop has any expenses

@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ExpenseItem, Expense, Product
-from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
+from ..schemas import ExpenseItemCreate, ExpenseItemResponse, ExpenseItemUpdate
 
 def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseItem:
     """Get a specific expense item by ID for a user."""
@@ -20,14 +20,15 @@ def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseIte
         )
     return item
 
-def get_expense_items(session: Session, user_id: int, expense_id: int) -> List[ExpenseItem]:
+def get_expense_items(session: Session, user_id: int, expense_id: int) -> List[ExpenseItemResponse]:
     """Get all expense items for a specific expense."""
-    return session.exec(
+    items = session.exec(
         select(ExpenseItem).where(
             ExpenseItem.user_id == user_id,
             ExpenseItem.expense_id == expense_id
         )
     ).all()
+    return [ExpenseItemResponse.model_validate(item) for item in items]
 
 def validate_expense_item_data(
     session: Session,
@@ -70,7 +71,7 @@ def create_expense_item(
     session: Session,
     user_id: int,
     item: ExpenseItemCreate
-) -> ExpenseItem:
+) -> ExpenseItemResponse:
     """Create a new expense item for a user."""
     # Validate references
     validate_expense_item_data(
@@ -101,14 +102,14 @@ def create_expense_item(
     session.add(db_item)
     session.commit()
     session.refresh(db_item)
-    return db_item
+    return ExpenseItemResponse.model_validate(db_item)
 
 def update_expense_item(
     session: Session,
     user_id: int,
     item_id: int,
     item_update: ExpenseItemUpdate
-) -> ExpenseItem:
+) -> ExpenseItemResponse:
     """Update an expense item."""
     db_item = get_expense_item(session, user_id, item_id)
     
@@ -151,7 +152,7 @@ def update_expense_item(
     session.add(db_item)
     session.commit()
     session.refresh(db_item)
-    return db_item
+    return ExpenseItemResponse.model_validate(db_item)
 
 def delete_expense_item(session: Session, user_id: int, item_id: int) -> None:
     """Delete an expense item."""

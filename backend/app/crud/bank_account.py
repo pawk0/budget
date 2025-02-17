@@ -2,7 +2,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import BankAccount, AccountGroup, Currency
-from ..schemas import BankAccountCreate, BankAccountUpdate
+from ..schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
 
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
     """Get a specific bank account by ID for a user."""
@@ -63,7 +63,7 @@ def create_bank_account(
     session: Session,
     user_id: int,
     account: BankAccountCreate
-) -> BankAccount:
+) -> BankAccountResponse:
     """Create a new bank account for a user."""
     # Validate account group and currency
     validate_account_data(session, user_id, account.account_group_id, account.currency_id)
@@ -89,14 +89,14 @@ def create_bank_account(
     session.add(db_account)
     session.commit()
     session.refresh(db_account)
-    return db_account
+    return BankAccountResponse.model_validate(db_account)
 
 def update_bank_account(
     session: Session,
     user_id: int,
     account_id: int,
     account_update: BankAccountUpdate
-) -> BankAccount:
+) -> BankAccountResponse:
     """Update a bank account."""
     db_account = get_bank_account(session, user_id, account_id)
     
@@ -133,7 +133,7 @@ def update_bank_account(
     session.add(db_account)
     session.commit()
     session.refresh(db_account)
-    return db_account
+    return BankAccountResponse.model_validate(db_account)
 
 def delete_bank_account(session: Session, user_id: int, account_id: int) -> None:
     """Delete a bank account."""

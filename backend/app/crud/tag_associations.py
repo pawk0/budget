@@ -8,32 +8,27 @@ from ..models.models import (
 from ..schemas import (
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
     BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,
-    TaggedTransactions
+    TaggedTransactions, TagResponse
 )
 
 # Income Tag operations
-def get_income_tags(session: Session, user_id: int, income_id: int) -> List[Tag]:
-    """Get all tags for a specific income."""
-    income = session.exec(
-        select(Income).where(
-            Income.user_id == user_id,
-            Income.id == income_id
+def get_income_tags(session: Session, user_id: int, income_id: int) -> List[TagResponse]:
+    """Get all tags associated with a specific income."""
+    tags = session.exec(
+        select(Tag)
+        .join(IncomeTag)
+        .where(
+            Tag.user_id == user_id,
+            IncomeTag.income_id == income_id
         )
-    ).first()
-    
-    if not income:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Income not found"
-        )
-    
-    return [assoc.tag for assoc in income.income_tags]
+    ).all()
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 def add_income_tag(
     session: Session,
     user_id: int,
     tag_assoc: IncomeTagCreate
-) -> Tag:
+) -> TagResponse:
     """Add a tag to an income."""
     # Validate income
     income = session.exec(
@@ -84,7 +79,7 @@ def add_income_tag(
     )
     session.add(db_assoc)
     session.commit()
-    return tag
+    return TagResponse.model_validate(tag)
 
 def remove_income_tag(
     session: Session,
@@ -138,28 +133,23 @@ def remove_income_tag(
     session.commit()
 
 # Transfer Tag operations
-def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> List[Tag]:
-    """Get all tags for a specific transfer."""
-    transfer = session.exec(
-        select(Transfer).where(
-            Transfer.user_id == user_id,
-            Transfer.id == transfer_id
+def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> List[TagResponse]:
+    """Get all tags associated with a specific transfer."""
+    tags = session.exec(
+        select(Tag)
+        .join(TransferTag)
+        .where(
+            Tag.user_id == user_id,
+            TransferTag.transfer_id == transfer_id
         )
-    ).first()
-    
-    if not transfer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Transfer not found"
-        )
-    
-    return [assoc.tag for assoc in transfer.transfer_tags]
+    ).all()
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 def add_transfer_tag(
     session: Session,
     user_id: int,
     tag_assoc: TransferTagCreate
-) -> Tag:
+) -> TagResponse:
     """Add a tag to a transfer."""
     # Validate transfer
     transfer = session.exec(
@@ -210,7 +200,7 @@ def add_transfer_tag(
     )
     session.add(db_assoc)
     session.commit()
-    return tag
+    return TagResponse.model_validate(tag)
 
 def remove_transfer_tag(
     session: Session,
@@ -264,28 +254,23 @@ def remove_transfer_tag(
     session.commit()
 
 # Expense Tag operations
-def get_expense_tags(session: Session, user_id: int, expense_id: int) -> List[Tag]:
-    """Get all tags for a specific expense."""
-    expense = session.exec(
-        select(Expense).where(
-            Expense.user_id == user_id,
-            Expense.id == expense_id
+def get_expense_tags(session: Session, user_id: int, expense_id: int) -> List[TagResponse]:
+    """Get all tags associated with a specific expense."""
+    tags = session.exec(
+        select(Tag)
+        .join(ExpenseTag)
+        .where(
+            Tag.user_id == user_id,
+            ExpenseTag.expense_id == expense_id
         )
-    ).first()
-    
-    if not expense:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Expense not found"
-        )
-    
-    return [assoc.tag for assoc in expense.expense_tags]
+    ).all()
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 def add_expense_tag(
     session: Session,
     user_id: int,
     tag_assoc: ExpenseTagCreate
-) -> Tag:
+) -> TagResponse:
     """Add a tag to an expense."""
     # Validate expense
     expense = session.exec(
@@ -336,7 +321,7 @@ def add_expense_tag(
     )
     session.add(db_assoc)
     session.commit()
-    return tag
+    return TagResponse.model_validate(tag)
 
 def remove_expense_tag(
     session: Session,
@@ -394,7 +379,7 @@ def add_income_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkIncomeTagCreate
-) -> List[Tag]:
+) -> List[TagResponse]:
     """Add multiple tags to an income."""
     # Validate income
     income = session.exec(
@@ -448,13 +433,13 @@ def add_income_tags_bulk(
         session.add(db_assoc)
     
     session.commit()
-    return tags
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 def add_transfer_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkTransferTagCreate
-) -> List[Tag]:
+) -> List[TagResponse]:
     """Add multiple tags to a transfer."""
     # Validate transfer
     transfer = session.exec(
@@ -508,13 +493,13 @@ def add_transfer_tags_bulk(
         session.add(db_assoc)
     
     session.commit()
-    return tags
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 def add_expense_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkExpenseTagCreate
-) -> List[Tag]:
+) -> List[TagResponse]:
     """Add multiple tags to an expense."""
     # Validate expense
     expense = session.exec(
@@ -568,7 +553,7 @@ def add_expense_tags_bulk(
         session.add(db_assoc)
     
     session.commit()
-    return tags
+    return [TagResponse.model_validate(tag) for tag in tags]
 
 # Transaction retrieval by tag
 def get_transactions_by_tag(

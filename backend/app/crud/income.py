@@ -2,9 +2,9 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Income, BankAccount, IncomeCategory, Currency
-from ..schemas import IncomeCreate, IncomeUpdate
+from ..schemas import IncomeCreate, IncomeResponse, IncomeUpdate
 
-def get_income(session: Session, user_id: int, income_id: int) -> Income:
+def get_income(session: Session, user_id: int, income_id: int) -> IncomeResponse:
     """Get a specific income by ID for a user."""
     income = session.exec(
         select(Income).where(
@@ -18,13 +18,14 @@ def get_income(session: Session, user_id: int, income_id: int) -> Income:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Income not found"
         )
-    return income
+    return IncomeResponse.model_validate(income)
 
-def get_incomes(session: Session, user_id: int) -> List[Income]:
+def get_incomes(session: Session, user_id: int) -> List[IncomeResponse]:
     """Get all incomes for a user."""
-    return session.exec(
+    incomes = session.exec(
         select(Income).where(Income.user_id == user_id)
     ).all()
+    return [IncomeResponse.model_validate(income) for income in incomes]
 
 def validate_income_data(
     session: Session,
@@ -82,7 +83,7 @@ def create_income(
     session: Session,
     user_id: int,
     income: IncomeCreate
-) -> Income:
+) -> IncomeResponse:
     """Create a new income for a user."""
     # Validate all references
     validate_income_data(
@@ -100,14 +101,14 @@ def create_income(
     session.add(db_income)
     session.commit()
     session.refresh(db_income)
-    return db_income
+    return IncomeResponse.model_validate(db_income)
 
 def update_income(
     session: Session,
     user_id: int,
     income_id: int,
     income_update: IncomeUpdate
-) -> Income:
+) -> IncomeResponse:
     """Update an income."""
     db_income = get_income(session, user_id, income_id)
     
@@ -131,7 +132,7 @@ def update_income(
     session.add(db_income)
     session.commit()
     session.refresh(db_income)
-    return db_income
+    return IncomeResponse.model_validate(db_income)
 
 def delete_income(session: Session, user_id: int, income_id: int) -> None:
     """Delete an income.

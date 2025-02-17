@@ -2,9 +2,9 @@ from typing import List, Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Expense, Shop, Currency
-from ..schemas import ExpenseCreate, ExpenseUpdate
+from ..schemas import ExpenseCreate, ExpenseResponse, ExpenseUpdate
 
-def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
+def get_expense(session: Session, user_id: int, expense_id: int) -> ExpenseResponse:
     """Get a specific expense by ID for a user."""
     expense = session.exec(
         select(Expense).where(
@@ -18,13 +18,14 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
-    return expense
+    return ExpenseResponse.model_validate(expense)
 
-def get_expenses(session: Session, user_id: int) -> List[Expense]:
+def get_expenses(session: Session, user_id: int) -> List[ExpenseResponse]:
     """Get all expenses for a user."""
-    return session.exec(
+    expenses = session.exec(
         select(Expense).where(Expense.user_id == user_id)
     ).all()
+    return [ExpenseResponse.model_validate(expense) for expense in expenses]
 
 def validate_expense_data(
     session: Session,
@@ -67,7 +68,7 @@ def create_expense(
     session: Session,
     user_id: int,
     expense: ExpenseCreate
-) -> Expense:
+) -> ExpenseResponse:
     """Create a new expense for a user."""
     # Validate references
     validate_expense_data(
@@ -84,14 +85,14 @@ def create_expense(
     session.add(db_expense)
     session.commit()
     session.refresh(db_expense)
-    return db_expense
+    return ExpenseResponse.model_validate(db_expense)
 
 def update_expense(
     session: Session,
     user_id: int,
     expense_id: int,
     expense_update: ExpenseUpdate
-) -> Expense:
+) -> ExpenseResponse:
     """Update an expense."""
     db_expense = get_expense(session, user_id, expense_id)
     
@@ -112,7 +113,7 @@ def update_expense(
     session.add(db_expense)
     session.commit()
     session.refresh(db_expense)
-    return db_expense
+    return ExpenseResponse.model_validate(db_expense)
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
     """Delete an expense.

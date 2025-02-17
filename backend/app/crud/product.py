@@ -3,7 +3,7 @@ from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Product, ProductCategory
-from ..schemas import ProductCreate, ProductUpdate
+from ..schemas import ProductCreate, ProductResponse, ProductUpdate
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
     """Get a specific product by ID for a user."""
@@ -89,7 +89,7 @@ def create_product(
     session: Session,
     user_id: int,
     product: ProductCreate
-) -> Product:
+) -> ProductResponse:
     """Create a new product for a user."""
     # Validate product category
     validate_product_category(session, user_id, product.product_category_id)
@@ -115,14 +115,14 @@ def create_product(
     session.add(db_product)
     session.commit()
     session.refresh(db_product)
-    return db_product
+    return ProductResponse.model_validate(db_product)
 
 def update_product(
     session: Session,
     user_id: int,
     product_id: int,
     product_update: ProductUpdate
-) -> Product:
+) -> ProductResponse:
     """Update a product."""
     db_product = get_product(session, user_id, product_id)
     
@@ -160,7 +160,7 @@ def update_product(
     session.add(db_product)
     session.commit()
     session.refresh(db_product)
-    return db_product
+    return ProductResponse.model_validate(db_product)
 
 def delete_product(session: Session, user_id: int, product_id: int) -> None:
     """Delete a product."""
