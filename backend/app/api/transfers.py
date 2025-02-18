@@ -1,7 +1,6 @@
 from typing import List, Annotated
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import TransferCreate, TransferResponse, TransferUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("", response_model=List[TransferResponse])
 async def get_transfers(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TransferResponse]:
     """Get all transfers for the current user."""
     return transfer_crud.get_transfers(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_transfers(
 async def get_transfer(
     transfer_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TransferResponse:
     """Get a specific transfer by ID."""
     return transfer_crud.get_transfer(session, current_user.id, transfer_id)
@@ -33,7 +32,7 @@ async def get_transfer(
 async def create_transfer(
     transfer: TransferCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TransferResponse:
     """Create a new transfer."""
     return transfer_crud.create_transfer(session, current_user.id, transfer)
@@ -43,7 +42,7 @@ async def update_transfer(
     transfer_id: int,
     transfer_update: TransferUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TransferResponse:
     """Update a transfer."""
     return transfer_crud.update_transfer(
@@ -57,7 +56,7 @@ async def update_transfer(
 async def delete_transfer(
     transfer_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Delete a transfer."""
     transfer_crud.delete_transfer(session, current_user.id, transfer_id) 

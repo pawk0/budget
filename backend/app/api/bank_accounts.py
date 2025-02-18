@@ -1,7 +1,6 @@
 from typing import Annotated, List
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("/", response_model=List[BankAccountResponse])
 async def get_bank_accounts(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get all bank accounts for the current user."""
     return bank_account_crud.get_bank_accounts(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_bank_accounts(
 async def get_bank_account(
     account_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get a specific bank account by ID."""
     return bank_account_crud.get_bank_account(session, current_user.id, account_id)
@@ -33,7 +32,7 @@ async def get_bank_account(
 async def create_bank_account(
     account: BankAccountCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Create a new bank account."""
     return bank_account_crud.create_bank_account(session, current_user.id, account)
@@ -43,7 +42,7 @@ async def update_bank_account(
     account_id: int,
     account_update: BankAccountUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Update a bank account."""
     return bank_account_crud.update_bank_account(
@@ -57,7 +56,7 @@ async def update_bank_account(
 async def delete_bank_account(
     account_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Delete a bank account."""
     bank_account_crud.delete_bank_account(session, current_user.id, account_id)

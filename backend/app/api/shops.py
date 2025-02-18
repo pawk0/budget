@@ -1,7 +1,6 @@
 from typing import List, Annotated
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import ShopCreate, ShopResponse, ShopUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("", response_model=List[ShopResponse])
 async def get_shops(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[ShopResponse]:
     """Get all shops for the current user."""
     return shop_crud.get_shops(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_shops(
 async def get_shop(
     shop_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> ShopResponse:
     """Get a specific shop by ID."""
     return shop_crud.get_shop(session, current_user.id, shop_id)
@@ -33,7 +32,7 @@ async def get_shop(
 async def create_shop(
     shop: ShopCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> ShopResponse:
     """Create a new shop."""
     return shop_crud.create_shop(session, current_user.id, shop)
@@ -43,7 +42,7 @@ async def update_shop(
     shop_id: int,
     shop_update: ShopUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> ShopResponse:
     """Update a shop."""
     return shop_crud.update_shop(session, current_user.id, shop_id, shop_update)
@@ -52,7 +51,7 @@ async def update_shop(
 async def delete_shop(
     shop_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Delete a shop."""
     shop_crud.delete_shop(session, current_user.id, shop_id) 

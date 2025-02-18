@@ -1,7 +1,6 @@
 from typing import Annotated, List
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("/", response_model=List[AccountGroupResponse])
 async def get_account_groups(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get all account groups for the current user."""
     return account_group_crud.get_account_groups(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_account_groups(
 async def get_account_group(
     group_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get a specific account group by ID."""
     return account_group_crud.get_account_group(session, current_user.id, group_id)
@@ -33,7 +32,7 @@ async def get_account_group(
 async def create_account_group(
     group: AccountGroupCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Create a new account group."""
     return account_group_crud.create_account_group(session, current_user.id, group)
@@ -43,7 +42,7 @@ async def update_account_group(
     group_id: int,
     group_update: AccountGroupUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Update an account group."""
     return account_group_crud.update_account_group(
@@ -57,7 +56,7 @@ async def update_account_group(
 async def delete_account_group(
     group_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Delete an account group."""
     account_group_crud.delete_account_group(session, current_user.id, group_id)

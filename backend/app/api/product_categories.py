@@ -1,7 +1,6 @@
 from typing import Annotated, List
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("/", response_model=List[ProductCategoryResponse])
 async def get_product_categories(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get all product categories for the current user."""
     return product_category_crud.get_product_categories(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_product_categories(
 async def get_product_category(
     category_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get a specific product category by ID."""
     return product_category_crud.get_product_category(session, current_user.id, category_id)
@@ -33,7 +32,7 @@ async def get_product_category(
 async def create_product_category(
     category: ProductCategoryCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Create a new product category."""
     return product_category_crud.create_product_category(session, current_user.id, category)
@@ -43,7 +42,7 @@ async def update_product_category(
     category_id: int,
     category_update: ProductCategoryUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Update a product category."""
     return product_category_crud.update_product_category(
@@ -57,7 +56,7 @@ async def update_product_category(
 async def delete_product_category(
     category_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Delete a product category."""
     product_category_crud.delete_product_category(session, current_user.id, category_id)

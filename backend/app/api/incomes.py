@@ -1,7 +1,6 @@
 from typing import List, Annotated
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import IncomeCreate, IncomeResponse, IncomeUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("", response_model=List[IncomeResponse])
 async def get_incomes(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[IncomeResponse]:
     """Get all incomes for the current user."""
     return income_crud.get_incomes(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_incomes(
 async def get_income(
     income_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> IncomeResponse:
     """Get a specific income by ID."""
     return income_crud.get_income(session, current_user.id, income_id)
@@ -33,7 +32,7 @@ async def get_income(
 async def create_income(
     income: IncomeCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> IncomeResponse:
     """Create a new income."""
     return income_crud.create_income(session, current_user.id, income)
@@ -43,7 +42,7 @@ async def update_income(
     income_id: int,
     income_update: IncomeUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> IncomeResponse:
     """Update an income."""
     return income_crud.update_income(
@@ -57,7 +56,7 @@ async def update_income(
 async def delete_income(
     income_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Delete an income."""
     income_crud.delete_income(session, current_user.id, income_id) 

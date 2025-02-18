@@ -1,7 +1,6 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..schemas import UserCreate, UserResponse
 from ..models.models import User
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.post("/", response_model=UserResponse)
 async def create_user(
     user: UserCreate,
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Create a new user."""
     return user_crud.create_user(session=session, user=user)

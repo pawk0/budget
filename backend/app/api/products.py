@@ -1,7 +1,6 @@
 from typing import Annotated, List
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import ProductCreate, ProductResponse, ProductUpdate
 from ..security import get_current_user
@@ -15,7 +14,7 @@ router = APIRouter(
 @router.get("/", response_model=List[ProductResponse])
 async def get_products(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get all products for the current user."""
     return product_crud.get_products(session, current_user.id)
@@ -24,7 +23,7 @@ async def get_products(
 async def get_product(
     product_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Get a specific product by ID."""
     return product_crud.get_product(session, current_user.id, product_id)
@@ -33,7 +32,7 @@ async def get_product(
 async def create_product(
     product: ProductCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Create a new product."""
     return product_crud.create_product(session, current_user.id, product)
@@ -43,7 +42,7 @@ async def update_product(
     product_id: int,
     product_update: ProductUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Update a product."""
     return product_crud.update_product(
@@ -57,7 +56,7 @@ async def update_product(
 async def delete_product(
     product_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ):
     """Delete a product."""
     product_crud.delete_product(session, current_user.id, product_id)

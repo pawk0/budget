@@ -1,7 +1,6 @@
 from typing import List, Annotated
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
-from ..database import get_session
+from ..database import SessionDep
 from ..models.models import User
 from ..schemas import (
     TagCreate, TagResponse, TagUpdate,
@@ -24,7 +23,7 @@ router = APIRouter(
 @router.get("", response_model=List[TagResponse])
 async def get_tags(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Get all tags for the current user."""
     return tag_crud.get_tags(session, current_user.id)
@@ -33,7 +32,7 @@ async def get_tags(
 async def get_tag(
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Get a specific tag by ID."""
     return tag_crud.get_tag(session, current_user.id, tag_id)
@@ -42,7 +41,7 @@ async def get_tag(
 async def create_tag(
     tag: TagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Create a new tag."""
     return tag_crud.create_tag(session, current_user.id, tag)
@@ -52,7 +51,7 @@ async def update_tag(
     tag_id: int,
     tag_update: TagUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Update a tag."""
     return tag_crud.update_tag(session, current_user.id, tag_id, tag_update)
@@ -61,7 +60,7 @@ async def update_tag(
 async def delete_tag(
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Delete a tag."""
     tag_crud.delete_tag(session, current_user.id, tag_id)
@@ -71,7 +70,7 @@ async def delete_tag(
 async def get_income_tags(
     income_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Get all tags for a specific income."""
     return tag_assoc_crud.get_income_tags(session, current_user.id, income_id)
@@ -80,7 +79,7 @@ async def get_income_tags(
 async def add_income_tag(
     tag_assoc: IncomeTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Add a tag to an income."""
     return tag_assoc_crud.add_income_tag(session, current_user.id, tag_assoc)
@@ -90,7 +89,7 @@ async def remove_income_tag(
     income_id: int,
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Remove a tag from an income."""
     tag_assoc_crud.remove_income_tag(session, current_user.id, income_id, tag_id)
@@ -100,7 +99,7 @@ async def remove_income_tag(
 async def get_transfer_tags(
     transfer_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Get all tags for a specific transfer."""
     return tag_assoc_crud.get_transfer_tags(session, current_user.id, transfer_id)
@@ -109,7 +108,7 @@ async def get_transfer_tags(
 async def add_transfer_tag(
     tag_assoc: TransferTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Add a tag to a transfer."""
     return tag_assoc_crud.add_transfer_tag(session, current_user.id, tag_assoc)
@@ -119,7 +118,7 @@ async def remove_transfer_tag(
     transfer_id: int,
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Remove a tag from a transfer."""
     tag_assoc_crud.remove_transfer_tag(session, current_user.id, transfer_id, tag_id)
@@ -129,7 +128,7 @@ async def remove_transfer_tag(
 async def get_expense_tags(
     expense_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Get all tags for a specific expense."""
     return tag_assoc_crud.get_expense_tags(session, current_user.id, expense_id)
@@ -138,7 +137,7 @@ async def get_expense_tags(
 async def add_expense_tag(
     tag_assoc: ExpenseTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TagResponse:
     """Add a tag to an expense."""
     return tag_assoc_crud.add_expense_tag(session, current_user.id, tag_assoc)
@@ -148,7 +147,7 @@ async def remove_expense_tag(
     expense_id: int,
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> None:
     """Remove a tag from an expense."""
     tag_assoc_crud.remove_expense_tag(session, current_user.id, expense_id, tag_id)
@@ -158,7 +157,7 @@ async def remove_expense_tag(
 async def get_transactions_by_tag(
     tag_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> TaggedTransactions:
     """Get all transactions associated with a specific tag."""
     return tag_assoc_crud.get_transactions_by_tag(session, current_user.id, tag_id)
@@ -168,7 +167,7 @@ async def get_transactions_by_tag(
 async def add_income_tags_bulk(
     bulk_tag_assoc: BulkIncomeTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Add multiple tags to an income."""
     return tag_assoc_crud.add_income_tags_bulk(session, current_user.id, bulk_tag_assoc)
@@ -177,7 +176,7 @@ async def add_income_tags_bulk(
 async def add_transfer_tags_bulk(
     bulk_tag_assoc: BulkTransferTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Add multiple tags to a transfer."""
     return tag_assoc_crud.add_transfer_tags_bulk(session, current_user.id, bulk_tag_assoc)
@@ -186,7 +185,7 @@ async def add_transfer_tags_bulk(
 async def add_expense_tags_bulk(
     bulk_tag_assoc: BulkExpenseTagCreate,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Session = Depends(get_session)
+    session: SessionDep
 ) -> List[TagResponse]:
     """Add multiple tags to an expense."""
     return tag_assoc_crud.add_expense_tags_bulk(session, current_user.id, bulk_tag_assoc) 
