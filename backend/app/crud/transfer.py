@@ -1,4 +1,3 @@
-from typing import Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Transfer, BankAccount
@@ -32,7 +31,7 @@ def validate_transfer_accounts(
     user_id: int,
     from_account_id: int,
     to_account_id: int
-) -> Tuple[BankAccount, BankAccount]:
+) -> tuple[BankAccount, BankAccount]:
     """Validate source and destination bank accounts belong to user."""
     # Validate source account
     from_account = session.exec(

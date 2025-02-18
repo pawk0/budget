@@ -1,4 +1,3 @@
-from typing import Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Expense, Shop, Currency
@@ -32,7 +31,7 @@ def validate_expense_data(
     user_id: int,
     shop_id: int,
     transaction_currency_id: int
-) -> Tuple[Shop, Currency]:
+) -> tuple[Shop, Currency]:
     """Validate shop and currency belong to user."""
     # Validate shop
     shop = session.exec(
