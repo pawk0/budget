@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import Currency, User
+from ..models import Currency, User
 from ..schemas import CurrencyCreate, CurrencyUpdate
 
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:

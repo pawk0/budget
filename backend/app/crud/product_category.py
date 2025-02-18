@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import ProductCategory
+from ..models import ProductCategory
 from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
 
 def get_product_category(session: Session, user_id: int, category_id: int) -> ProductCategory:

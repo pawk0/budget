@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import Income, BankAccount, IncomeCategory, Currency
+from ..models import Income, BankAccount, IncomeCategory, Currency
 from ..schemas import IncomeCreate, IncomeResponse, IncomeUpdate
 
 def get_income(session: Session, user_id: int, income_id: int) -> IncomeResponse:

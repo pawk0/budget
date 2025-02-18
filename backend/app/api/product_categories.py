@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
-from ..models.models import User
+from ..models import User
 from ..schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
 from ..security import get_current_user
 from ..crud import product_category as product_category_crud

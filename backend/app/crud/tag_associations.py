@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import (
+from ..models import (
     Tag, Income, Transfer, Expense,
     IncomeTag, TransferTag, ExpenseTag
 )

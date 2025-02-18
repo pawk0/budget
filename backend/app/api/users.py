@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
 from ..schemas import UserCreate, UserResponse
-from ..models.models import User
+from ..models import User
 from ..security import get_current_user
 from ..crud import user as user_crud
 

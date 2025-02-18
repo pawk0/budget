@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import ExpenseItem, Expense, Product
+from ..models import ExpenseItem, Expense, Product
 from ..schemas import ExpenseItemCreate, ExpenseItemResponse, ExpenseItemUpdate
 
 def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseItem:

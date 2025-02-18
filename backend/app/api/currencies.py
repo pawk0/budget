@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
-from ..models.models import User
+from ..models import User
 from ..schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
 from ..security import get_current_user
 from ..crud import currency as currency_crud

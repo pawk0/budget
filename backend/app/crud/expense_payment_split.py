@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import ExpensePaymentSplit, Expense, BankAccount
+from ..models import ExpensePaymentSplit, Expense, BankAccount
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitResponse, ExpensePaymentSplitUpdate
 
 def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> ExpensePaymentSplitResponse:

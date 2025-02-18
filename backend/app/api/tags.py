@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from ..database import SessionDep
-from ..models.models import User
+from ..models import User
 from ..schemas import (
     TagCreate, TagResponse, TagUpdate,
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,

@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import AccountGroup
+from ..models import AccountGroup
 from ..schemas import AccountGroupCreate, AccountGroupUpdate
 
 def get_account_group(session: Session, user_id: int, group_id: int) -> AccountGroup:

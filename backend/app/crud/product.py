@@ -1,7 +1,7 @@
 from decimal import Decimal
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import Product, ProductCategory
+from ..models import Product, ProductCategory
 from ..schemas import ProductCreate, ProductResponse, ProductUpdate
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:

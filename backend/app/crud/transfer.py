@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import Transfer, BankAccount
+from ..models import Transfer, BankAccount
 from ..schemas import TransferCreate, TransferResponse, TransferUpdate
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> TransferResponse:

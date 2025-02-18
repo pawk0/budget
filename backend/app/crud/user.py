@@ -2,7 +2,7 @@ from typing import Optional
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from decimal import Decimal
-from ..models.models import User, Currency
+from ..models import User, Currency
 from ..schemas import UserCreate
 from ..security import get_password_hash
 

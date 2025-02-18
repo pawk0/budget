@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
-from ..models.models import User
+from ..models import User
 from ..schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
 from ..security import get_current_user
 from ..crud import bank_account as bank_account_crud

@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models.models import Shop
+from ..models import Shop
 from ..schemas import ShopCreate, ShopResponse, ShopUpdate
 
 def get_shop(session: Session, user_id: int, shop_id: int) -> ShopResponse:
