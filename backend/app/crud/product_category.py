@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ProductCategory
@@ -20,7 +19,7 @@ def get_product_category(session: Session, user_id: int, category_id: int) -> Pr
         )
     return category
 
-def get_product_categories(session: Session, user_id: int) -> List[ProductCategory]:
+def get_product_categories(session: Session, user_id: int) -> list[ProductCategory]:
     """Get all product categories for a user."""
     return session.exec(
         select(ProductCategory).where(ProductCategory.user_id == user_id)

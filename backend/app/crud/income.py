@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Income, BankAccount, IncomeCategory, Currency
@@ -20,7 +19,7 @@ def get_income(session: Session, user_id: int, income_id: int) -> IncomeResponse
         )
     return IncomeResponse.model_validate(income)
 
-def get_incomes(session: Session, user_id: int) -> List[IncomeResponse]:
+def get_incomes(session: Session, user_id: int) -> list[IncomeResponse]:
     """Get all incomes for a user."""
     incomes = session.exec(
         select(Income).where(Income.user_id == user_id)

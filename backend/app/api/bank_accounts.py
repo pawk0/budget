@@ -1,4 +1,4 @@
-from typing import Annotated, List
+from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
 from ..models.models import User
@@ -11,7 +11,7 @@ router = APIRouter(
     tags=["bank accounts"]
 )
 
-@router.get("/", response_model=List[BankAccountResponse])
+@router.get("/", response_model=list[BankAccountResponse])
 async def get_bank_accounts(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep

@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import ExpensePaymentSplit, Expense, BankAccount
@@ -20,7 +19,7 @@ def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> 
         )
     return ExpensePaymentSplitResponse.model_validate(split)
 
-def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> List[ExpensePaymentSplitResponse]:
+def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> list[ExpensePaymentSplitResponse]:
     """Get all payment splits for a specific expense."""
     splits = session.exec(
         select(ExpensePaymentSplit).where(

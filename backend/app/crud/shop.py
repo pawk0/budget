@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Shop
@@ -20,7 +19,7 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> ShopResponse:
         )
     return ShopResponse.model_validate(shop)
 
-def get_shops(session: Session, user_id: int) -> List[ShopResponse]:
+def get_shops(session: Session, user_id: int) -> list[ShopResponse]:
     """Get all shops for a user."""
     shops = session.exec(
         select(Shop).where(Shop.user_id == user_id)

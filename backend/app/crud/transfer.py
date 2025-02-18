@@ -1,4 +1,4 @@
-from typing import List, Tuple
+from typing import Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Transfer, BankAccount
@@ -20,7 +20,7 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> TransferRe
         )
     return TransferResponse.model_validate(transfer)
 
-def get_transfers(session: Session, user_id: int) -> List[TransferResponse]:
+def get_transfers(session: Session, user_id: int) -> list[TransferResponse]:
     """Get all transfers for a user."""
     transfers = session.exec(
         select(Transfer).where(Transfer.user_id == user_id)

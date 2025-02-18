@@ -1,4 +1,4 @@
-from typing import List, Annotated
+from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from ..database import SessionDep
 from ..models.models import User
@@ -11,11 +11,11 @@ router = APIRouter(
     tags=["transfers"]
 )
 
-@router.get("", response_model=List[TransferResponse])
+@router.get("", response_model=list[TransferResponse])
 async def get_transfers(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[TransferResponse]:
+) -> list[TransferResponse]:
     """Get all transfers for the current user."""
     return transfer_crud.get_transfers(session, current_user.id)
 

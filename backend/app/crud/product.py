@@ -1,5 +1,4 @@
 from decimal import Decimal
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Product, ProductCategory
@@ -21,7 +20,7 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
         )
     return product
 
-def get_products(session: Session, user_id: int) -> List[Product]:
+def get_products(session: Session, user_id: int) -> list[Product]:
     """Get all products for a user."""
     return session.exec(
         select(Product).where(Product.user_id == user_id)

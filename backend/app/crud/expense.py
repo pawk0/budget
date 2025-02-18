@@ -1,4 +1,4 @@
-from typing import List, Tuple
+from typing import Tuple
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Expense, Shop, Currency
@@ -20,7 +20,7 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> ExpenseRespo
         )
     return ExpenseResponse.model_validate(expense)
 
-def get_expenses(session: Session, user_id: int) -> List[ExpenseResponse]:
+def get_expenses(session: Session, user_id: int) -> list[ExpenseResponse]:
     """Get all expenses for a user."""
     expenses = session.exec(
         select(Expense).where(Expense.user_id == user_id)

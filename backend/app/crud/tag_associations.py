@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import (
@@ -12,7 +11,7 @@ from ..schemas import (
 )
 
 # Income Tag operations
-def get_income_tags(session: Session, user_id: int, income_id: int) -> List[TagResponse]:
+def get_income_tags(session: Session, user_id: int, income_id: int) -> list[TagResponse]:
     """Get all tags associated with a specific income."""
     tags = session.exec(
         select(Tag)
@@ -133,7 +132,7 @@ def remove_income_tag(
     session.commit()
 
 # Transfer Tag operations
-def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> List[TagResponse]:
+def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> list[TagResponse]:
     """Get all tags associated with a specific transfer."""
     tags = session.exec(
         select(Tag)
@@ -254,7 +253,7 @@ def remove_transfer_tag(
     session.commit()
 
 # Expense Tag operations
-def get_expense_tags(session: Session, user_id: int, expense_id: int) -> List[TagResponse]:
+def get_expense_tags(session: Session, user_id: int, expense_id: int) -> list[TagResponse]:
     """Get all tags associated with a specific expense."""
     tags = session.exec(
         select(Tag)
@@ -379,7 +378,7 @@ def add_income_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkIncomeTagCreate
-) -> List[TagResponse]:
+) -> list[TagResponse]:
     """Add multiple tags to an income."""
     # Validate income
     income = session.exec(
@@ -439,7 +438,7 @@ def add_transfer_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkTransferTagCreate
-) -> List[TagResponse]:
+) -> list[TagResponse]:
     """Add multiple tags to a transfer."""
     # Validate transfer
     transfer = session.exec(
@@ -499,7 +498,7 @@ def add_expense_tags_bulk(
     session: Session,
     user_id: int,
     bulk_tag_assoc: BulkExpenseTagCreate
-) -> List[TagResponse]:
+) -> list[TagResponse]:
     """Add multiple tags to an expense."""
     # Validate expense
     expense = session.exec(

@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import BankAccount, AccountGroup, Currency
@@ -20,7 +19,7 @@ def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAcc
         )
     return account
 
-def get_bank_accounts(session: Session, user_id: int) -> List[BankAccount]:
+def get_bank_accounts(session: Session, user_id: int) -> list[BankAccount]:
     """Get all bank accounts for a user."""
     return session.exec(
         select(BankAccount).where(BankAccount.user_id == user_id)

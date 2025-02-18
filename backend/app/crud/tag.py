@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Tag
@@ -20,7 +19,7 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> TagResponse:
         )
     return TagResponse.model_validate(tag)
 
-def get_tags(session: Session, user_id: int) -> List[TagResponse]:
+def get_tags(session: Session, user_id: int) -> list[TagResponse]:
     """Get all tags for a user."""
     tags = session.exec(
         select(Tag).where(Tag.user_id == user_id)

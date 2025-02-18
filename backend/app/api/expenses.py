@@ -1,4 +1,4 @@
-from typing import List, Annotated
+from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from ..database import SessionDep
 from ..models.models import User
@@ -20,11 +20,11 @@ router = APIRouter(
 )
 
 # Expense routes
-@router.get("", response_model=List[ExpenseResponse])
+@router.get("", response_model=list[ExpenseResponse])
 async def get_expenses(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[ExpenseResponse]:
+) -> list[ExpenseResponse]:
     """Get all expenses for the current user."""
     return expense_crud.get_expenses(session, current_user.id)
 
@@ -71,12 +71,12 @@ async def delete_expense(
     expense_crud.delete_expense(session, current_user.id, expense_id)
 
 # Expense Item routes
-@router.get("/{expense_id}/items", response_model=List[ExpenseItemResponse])
+@router.get("/{expense_id}/items", response_model=list[ExpenseItemResponse])
 async def get_expense_items(
     expense_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[ExpenseItemResponse]:
+) -> list[ExpenseItemResponse]:
     """Get all items for a specific expense."""
     return expense_item_crud.get_expense_items(session, current_user.id, expense_id)
 
@@ -114,12 +114,12 @@ async def delete_expense_item(
     expense_item_crud.delete_expense_item(session, current_user.id, item_id)
 
 # Expense Payment Split routes
-@router.get("/{expense_id}/payment-splits", response_model=List[ExpensePaymentSplitResponse])
+@router.get("/{expense_id}/payment-splits", response_model=list[ExpensePaymentSplitResponse])
 async def get_expense_payment_splits(
     expense_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[ExpensePaymentSplitResponse]:
+) -> list[ExpensePaymentSplitResponse]:
     """Get all payment splits for a specific expense."""
     return expense_payment_split_crud.get_expense_payment_splits(session, current_user.id, expense_id)
 

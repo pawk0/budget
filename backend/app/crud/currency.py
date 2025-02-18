@@ -1,4 +1,3 @@
-from typing import List
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models.models import Currency, User
@@ -20,7 +19,7 @@ def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
         )
     return currency
 
-def get_currencies(session: Session, user_id: int) -> List[Currency]:
+def get_currencies(session: Session, user_id: int) -> list[Currency]:
     """Get all currencies for a user."""
     return session.exec(
         select(Currency).where(Currency.user_id == user_id)

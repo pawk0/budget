@@ -1,4 +1,4 @@
-from typing import List, Annotated
+from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from ..database import SessionDep
 from ..models.models import User
@@ -11,11 +11,11 @@ router = APIRouter(
     tags=["income categories"]
 )
 
-@router.get("", response_model=List[IncomeCategoryResponse])
+@router.get("", response_model=list[IncomeCategoryResponse])
 async def get_income_categories(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[IncomeCategoryResponse]:
+) -> list[IncomeCategoryResponse]:
     """Get all income categories for the current user."""
     return income_category_crud.get_income_categories(session, current_user.id)
 

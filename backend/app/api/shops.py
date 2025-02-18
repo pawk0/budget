@@ -1,4 +1,4 @@
-from typing import List, Annotated
+from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from ..database import SessionDep
 from ..models.models import User
@@ -11,11 +11,11 @@ router = APIRouter(
     tags=["shops"]
 )
 
-@router.get("", response_model=List[ShopResponse])
+@router.get("", response_model=list[ShopResponse])
 async def get_shops(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
-) -> List[ShopResponse]:
+) -> list[ShopResponse]:
     """Get all shops for the current user."""
     return shop_crud.get_shops(session, current_user.id)
 

@@ -1,4 +1,4 @@
-from typing import Annotated, List
+from typing import Annotated
 from fastapi import APIRouter, Depends
 from ..database import SessionDep
 from ..models.models import User
@@ -11,7 +11,7 @@ router = APIRouter(
     tags=["products"]
 )
 
-@router.get("/", response_model=List[ProductResponse])
+@router.get("/", response_model=list[ProductResponse])
 async def get_products(
     current_user: Annotated[User, Depends(get_current_user)],
     session: SessionDep
