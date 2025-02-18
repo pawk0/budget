@@ -11,39 +11,43 @@ router = APIRouter(
     tags=["income categories"]
 )
 
+
 @router.get("", response_model=list[IncomeCategoryResponse])
 async def get_income_categories(
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> list[IncomeCategoryResponse]:
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get all income categories for the current user."""
     return income_category_crud.get_income_categories(session, current_user.id)
 
+
 @router.get("/{category_id}", response_model=IncomeCategoryResponse)
 async def get_income_category(
-    category_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeCategoryResponse:
+        category_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get a specific income category by ID."""
     return income_category_crud.get_income_category(session, current_user.id, category_id)
 
+
 @router.post("", response_model=IncomeCategoryResponse, status_code=status.HTTP_201_CREATED)
 async def create_income_category(
-    category: IncomeCategoryCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeCategoryResponse:
+        category: IncomeCategoryCreate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Create a new income category."""
     return income_category_crud.create_income_category(session, current_user.id, category)
 
+
 @router.patch("/{category_id}", response_model=IncomeCategoryResponse)
 async def update_income_category(
-    category_id: int,
-    category_update: IncomeCategoryUpdate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeCategoryResponse:
+        category_id: int,
+        category_update: IncomeCategoryUpdate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Update an income category."""
     return income_category_crud.update_income_category(
         session,
@@ -52,11 +56,12 @@ async def update_income_category(
         category_update
     )
 
+
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_income_category(
-    category_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        category_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
 ) -> None:
     """Delete an income category."""
-    income_category_crud.delete_income_category(session, current_user.id, category_id) 
+    income_category_crud.delete_income_category(session, current_user.id, category_id)

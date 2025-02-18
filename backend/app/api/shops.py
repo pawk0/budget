@@ -11,47 +11,52 @@ router = APIRouter(
     tags=["shops"]
 )
 
+
 @router.get("", response_model=list[ShopResponse])
 async def get_shops(
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> list[ShopResponse]:
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get all shops for the current user."""
     return shop_crud.get_shops(session, current_user.id)
 
+
 @router.get("/{shop_id}", response_model=ShopResponse)
 async def get_shop(
-    shop_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> ShopResponse:
+        shop_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get a specific shop by ID."""
     return shop_crud.get_shop(session, current_user.id, shop_id)
 
+
 @router.post("", response_model=ShopResponse, status_code=status.HTTP_201_CREATED)
 async def create_shop(
-    shop: ShopCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> ShopResponse:
+        shop: ShopCreate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Create a new shop."""
     return shop_crud.create_shop(session, current_user.id, shop)
 
+
 @router.patch("/{shop_id}", response_model=ShopResponse)
 async def update_shop(
-    shop_id: int,
-    shop_update: ShopUpdate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> ShopResponse:
+        shop_id: int,
+        shop_update: ShopUpdate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Update a shop."""
     return shop_crud.update_shop(session, current_user.id, shop_id, shop_update)
 
+
 @router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_shop(
-    shop_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        shop_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
 ) -> None:
     """Delete a shop."""
-    shop_crud.delete_shop(session, current_user.id, shop_id) 
+    shop_crud.delete_shop(session, current_user.id, shop_id)

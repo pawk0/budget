@@ -11,39 +11,43 @@ router = APIRouter(
     tags=["incomes"]
 )
 
+
 @router.get("", response_model=list[IncomeResponse])
 async def get_incomes(
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> list[IncomeResponse]:
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get all incomes for the current user."""
     return income_crud.get_incomes(session, current_user.id)
 
+
 @router.get("/{income_id}", response_model=IncomeResponse)
 async def get_income(
-    income_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeResponse:
+        income_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Get a specific income by ID."""
     return income_crud.get_income(session, current_user.id, income_id)
 
+
 @router.post("", response_model=IncomeResponse, status_code=status.HTTP_201_CREATED)
 async def create_income(
-    income: IncomeCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeResponse:
+        income: IncomeCreate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Create a new income."""
     return income_crud.create_income(session, current_user.id, income)
 
+
 @router.patch("/{income_id}", response_model=IncomeResponse)
 async def update_income(
-    income_id: int,
-    income_update: IncomeUpdate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-) -> IncomeResponse:
+        income_id: int,
+        income_update: IncomeUpdate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
+):
     """Update an income."""
     return income_crud.update_income(
         session,
@@ -52,11 +56,12 @@ async def update_income(
         income_update
     )
 
+
 @router.delete("/{income_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_income(
-    income_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        income_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: SessionDep
 ) -> None:
     """Delete an income."""
-    income_crud.delete_income(session, current_user.id, income_id) 
+    income_crud.delete_income(session, current_user.id, income_id)
