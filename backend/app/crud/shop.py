@@ -1,9 +1,9 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Shop
-from ..schemas import ShopCreate, ShopResponse, ShopUpdate
+from ..schemas import ShopCreate, ShopUpdate
 
-def get_shop(session: Session, user_id: int, shop_id: int) -> ShopResponse:
+def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     """Get a specific shop by ID for a user."""
     shop = session.exec(
         select(Shop).where(
@@ -17,20 +17,20 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> ShopResponse:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Shop not found"
         )
-    return ShopResponse.model_validate(shop)
+    return shop
 
-def get_shops(session: Session, user_id: int) -> list[ShopResponse]:
+def get_shops(session: Session, user_id: int) -> list[Shop]:
     """Get all shops for a user."""
     shops = session.exec(
         select(Shop).where(Shop.user_id == user_id)
     ).all()
-    return [ShopResponse.model_validate(shop) for shop in shops]
+    return shops
 
 def create_shop(
     session: Session,
     user_id: int,
     shop: ShopCreate
-) -> ShopResponse:
+) -> Shop:
     """Create a new shop for a user."""
     # Check if shop with same name exists
     existing = session.exec(
@@ -53,14 +53,14 @@ def create_shop(
     session.add(db_shop)
     session.commit()
     session.refresh(db_shop)
-    return ShopResponse.model_validate(db_shop)
+    return db_shop
 
 def update_shop(
     session: Session,
     user_id: int,
     shop_id: int,
     shop_update: ShopUpdate
-) -> ShopResponse:
+) -> Shop:
     """Update a shop."""
     # Get the database model
     db_shop = session.exec(
@@ -100,7 +100,7 @@ def update_shop(
     session.add(db_shop)
     session.commit()
     session.refresh(db_shop)
-    return ShopResponse.model_validate(db_shop)
+    return db_shop
 
 def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
     """Delete a shop.

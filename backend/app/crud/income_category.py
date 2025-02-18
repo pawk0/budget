@@ -1,9 +1,9 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import IncomeCategory
-from ..schemas import IncomeCategoryCreate, IncomeCategoryResponse, IncomeCategoryUpdate
+from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
-def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategoryResponse:
+def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
     """Get a specific income category by ID for a user."""
     category = session.exec(
         select(IncomeCategory).where(
@@ -17,20 +17,20 @@ def get_income_category(session: Session, user_id: int, category_id: int) -> Inc
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Income category not found"
         )
-    return IncomeCategoryResponse.model_validate(category)
+    return category
 
-def get_income_categories(session: Session, user_id: int) -> list[IncomeCategoryResponse]:
+def get_income_categories(session: Session, user_id: int) -> list[IncomeCategory]:
     """Get all income categories for a user."""
     categories = session.exec(
         select(IncomeCategory).where(IncomeCategory.user_id == user_id)
     ).all()
-    return [IncomeCategoryResponse.model_validate(category) for category in categories]
+    return categories
 
 def create_income_category(
     session: Session,
     user_id: int,
     category: IncomeCategoryCreate
-) -> IncomeCategoryResponse:
+) -> IncomeCategory:
     """Create a new income category for a user."""
     # Check if category with same name exists
     existing = session.exec(
@@ -53,14 +53,14 @@ def create_income_category(
     session.add(db_category)
     session.commit()
     session.refresh(db_category)
-    return IncomeCategoryResponse.model_validate(db_category)
+    return db_category
 
 def update_income_category(
     session: Session,
     user_id: int,
     category_id: int,
     category_update: IncomeCategoryUpdate
-) -> IncomeCategoryResponse:
+) -> IncomeCategory:
     """Update an income category."""
     # Get the database model
     db_category = session.exec(
@@ -100,7 +100,7 @@ def update_income_category(
     session.add(db_category)
     session.commit()
     session.refresh(db_category)
-    return IncomeCategoryResponse.model_validate(db_category)
+    return db_category
 
 def delete_income_category(session: Session, user_id: int, category_id: int) -> None:
     """Delete an income category.

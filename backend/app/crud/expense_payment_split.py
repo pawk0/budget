@@ -1,9 +1,9 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import ExpensePaymentSplit, Expense, BankAccount
-from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitResponse, ExpensePaymentSplitUpdate
+from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 
-def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> ExpensePaymentSplitResponse:
+def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> ExpensePaymentSplit:
     """Get a specific expense payment split by ID for a user."""
     split = session.exec(
         select(ExpensePaymentSplit).where(
@@ -17,9 +17,9 @@ def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> 
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense payment split not found"
         )
-    return ExpensePaymentSplitResponse.model_validate(split)
+    return split
 
-def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> list[ExpensePaymentSplitResponse]:
+def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> list[ExpensePaymentSplit]:
     """Get all payment splits for a specific expense."""
     splits = session.exec(
         select(ExpensePaymentSplit).where(
@@ -27,7 +27,7 @@ def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) 
             ExpensePaymentSplit.expense_id == expense_id
         )
     ).all()
-    return [ExpensePaymentSplitResponse.model_validate(split) for split in splits]
+    return splits
 
 def validate_expense_payment_split_data(
     session: Session,
@@ -70,7 +70,7 @@ def create_expense_payment_split(
     session: Session,
     user_id: int,
     split: ExpensePaymentSplitCreate
-) -> ExpensePaymentSplitResponse:
+) -> ExpensePaymentSplit:
     """Create a new expense payment split for a user."""
     # Validate references
     validate_expense_payment_split_data(
@@ -101,14 +101,14 @@ def create_expense_payment_split(
     session.add(db_split)
     session.commit()
     session.refresh(db_split)
-    return ExpensePaymentSplitResponse.model_validate(db_split)
+    return db_split
 
 def update_expense_payment_split(
     session: Session,
     user_id: int,
     split_id: int,
     split_update: ExpensePaymentSplitUpdate
-) -> ExpensePaymentSplitResponse:
+) -> ExpensePaymentSplit:
     """Update an expense payment split."""
     db_split = get_expense_payment_split(session, user_id, split_id)
     
@@ -120,7 +120,7 @@ def update_expense_payment_split(
     session.add(db_split)
     session.commit()
     session.refresh(db_split)
-    return ExpensePaymentSplitResponse.model_validate(db_split)
+    return db_split
 
 def delete_expense_payment_split(session: Session, user_id: int, split_id: int) -> None:
     """Delete an expense payment split."""

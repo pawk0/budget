@@ -1,9 +1,9 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Expense, Shop, Currency
-from ..schemas import ExpenseCreate, ExpenseResponse, ExpenseUpdate
+from ..schemas import ExpenseCreate, ExpenseUpdate
 
-def get_expense(session: Session, user_id: int, expense_id: int) -> ExpenseResponse:
+def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     """Get a specific expense by ID for a user."""
     expense = session.exec(
         select(Expense).where(
@@ -17,14 +17,14 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> ExpenseRespo
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
-    return ExpenseResponse.model_validate(expense)
+    return expense
 
-def get_expenses(session: Session, user_id: int) -> list[ExpenseResponse]:
+def get_expenses(session: Session, user_id: int) -> list[Expense]:
     """Get all expenses for a user."""
     expenses = session.exec(
         select(Expense).where(Expense.user_id == user_id)
     ).all()
-    return [ExpenseResponse.model_validate(expense) for expense in expenses]
+    return expenses
 
 def validate_expense_data(
     session: Session,
@@ -67,7 +67,7 @@ def create_expense(
     session: Session,
     user_id: int,
     expense: ExpenseCreate
-) -> ExpenseResponse:
+) -> Expense:
     """Create a new expense for a user."""
     # Validate references
     validate_expense_data(
@@ -84,14 +84,14 @@ def create_expense(
     session.add(db_expense)
     session.commit()
     session.refresh(db_expense)
-    return ExpenseResponse.model_validate(db_expense)
+    return db_expense
 
 def update_expense(
     session: Session,
     user_id: int,
     expense_id: int,
     expense_update: ExpenseUpdate
-) -> ExpenseResponse:
+) -> Expense:
     """Update an expense."""
     db_expense = get_expense(session, user_id, expense_id)
     
@@ -112,7 +112,7 @@ def update_expense(
     session.add(db_expense)
     session.commit()
     session.refresh(db_expense)
-    return ExpenseResponse.model_validate(db_expense)
+    return db_expense
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
     """Delete an expense.

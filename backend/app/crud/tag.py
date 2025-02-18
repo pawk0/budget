@@ -1,9 +1,9 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Tag
-from ..schemas import TagCreate, TagResponse, TagUpdate
+from ..schemas import TagCreate, TagUpdate
 
-def get_tag(session: Session, user_id: int, tag_id: int) -> TagResponse:
+def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
     """Get a specific tag by ID for a user."""
     tag = session.exec(
         select(Tag).where(
@@ -17,20 +17,20 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> TagResponse:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tag not found"
         )
-    return TagResponse.model_validate(tag)
+    return tag
 
-def get_tags(session: Session, user_id: int) -> list[TagResponse]:
+def get_tags(session: Session, user_id: int) -> list[Tag]:
     """Get all tags for a user."""
     tags = session.exec(
         select(Tag).where(Tag.user_id == user_id)
     ).all()
-    return [TagResponse.model_validate(tag) for tag in tags]
+    return tags
 
 def create_tag(
     session: Session,
     user_id: int,
     tag: TagCreate
-) -> TagResponse:
+) -> Tag:
     """Create a new tag for a user."""
     # Check if tag with same name exists
     existing = session.exec(
@@ -53,14 +53,14 @@ def create_tag(
     session.add(db_tag)
     session.commit()
     session.refresh(db_tag)
-    return TagResponse.model_validate(db_tag)
+    return db_tag
 
 def update_tag(
     session: Session,
     user_id: int,
     tag_id: int,
     tag_update: TagUpdate
-) -> TagResponse:
+) -> Tag:
     """Update a tag."""
     # Get the database model
     db_tag = session.exec(
@@ -100,7 +100,7 @@ def update_tag(
     session.add(db_tag)
     session.commit()
     session.refresh(db_tag)
-    return TagResponse.model_validate(db_tag)
+    return db_tag
 
 def delete_tag(session: Session, user_id: int, tag_id: int) -> None:
     """Delete a tag.

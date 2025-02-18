@@ -1,9 +1,10 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Transfer, BankAccount
-from ..schemas import TransferCreate, TransferResponse, TransferUpdate
+from ..schemas import TransferCreate, TransferUpdate
 
-def get_transfer(session: Session, user_id: int, transfer_id: int) -> TransferResponse:
+
+def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     """Get a specific transfer by ID for a user."""
     transfer = session.exec(
         select(Transfer).where(
@@ -11,26 +12,28 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> TransferRe
             Transfer.id == transfer_id
         )
     ).first()
-    
+
     if not transfer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Transfer not found"
         )
-    return TransferResponse.model_validate(transfer)
+    return transfer
 
-def get_transfers(session: Session, user_id: int) -> list[TransferResponse]:
+
+def get_transfers(session: Session, user_id: int) -> list[Transfer]:
     """Get all transfers for a user."""
     transfers = session.exec(
         select(Transfer).where(Transfer.user_id == user_id)
     ).all()
-    return [TransferResponse.model_validate(transfer) for transfer in transfers]
+    return transfers
+
 
 def validate_transfer_accounts(
-    session: Session,
-    user_id: int,
-    from_account_id: int,
-    to_account_id: int
+        session: Session,
+        user_id: int,
+        from_account_id: int,
+        to_account_id: int
 ) -> tuple[BankAccount, BankAccount]:
     """Validate source and destination bank accounts belong to user."""
     # Validate source account
@@ -40,13 +43,13 @@ def validate_transfer_accounts(
             BankAccount.id == from_account_id
         )
     ).first()
-    
+
     if not from_account:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid source bank account"
         )
-    
+
     # Validate destination account
     to_account = session.exec(
         select(BankAccount).where(
@@ -54,27 +57,28 @@ def validate_transfer_accounts(
             BankAccount.id == to_account_id
         )
     ).first()
-    
+
     if not to_account:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid destination bank account"
         )
-    
+
     # Check if accounts are different
     if from_account_id == to_account_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Source and destination accounts must be different"
         )
-    
+
     return from_account, to_account
 
+
 def create_transfer(
-    session: Session,
-    user_id: int,
-    transfer: TransferCreate
-) -> TransferResponse:
+        session: Session,
+        user_id: int,
+        transfer: TransferCreate
+) -> Transfer:
     """Create a new transfer for a user."""
     # Validate accounts
     validate_transfer_accounts(
@@ -83,7 +87,7 @@ def create_transfer(
         transfer.from_account_id,
         transfer.to_account_id
     )
-    
+
     db_transfer = Transfer(
         user_id=user_id,
         **transfer.model_dump()
@@ -91,17 +95,18 @@ def create_transfer(
     session.add(db_transfer)
     session.commit()
     session.refresh(db_transfer)
-    return TransferResponse.model_validate(db_transfer)
+    return db_transfer
+
 
 def update_transfer(
-    session: Session,
-    user_id: int,
-    transfer_id: int,
-    transfer_update: TransferUpdate
-) -> TransferResponse:
+        session: Session,
+        user_id: int,
+        transfer_id: int,
+        transfer_update: TransferUpdate
+) -> Transfer:
     """Update a transfer."""
     db_transfer = get_transfer(session, user_id, transfer_id)
-    
+
     # If accounts are being updated, validate them
     if transfer_update.from_account_id or transfer_update.to_account_id:
         validate_transfer_accounts(
@@ -110,7 +115,7 @@ def update_transfer(
             transfer_update.from_account_id or db_transfer.from_account_id,
             transfer_update.to_account_id or db_transfer.to_account_id
         )
-    
+
     # Get the database model from the response model
     db_transfer_model = session.exec(
         select(Transfer).where(
@@ -118,16 +123,17 @@ def update_transfer(
             Transfer.id == transfer_id
         )
     ).first()
-    
+
     # Update fields
     update_data = transfer_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_transfer_model, key, value)
-    
+
     session.add(db_transfer_model)
     session.commit()
     session.refresh(db_transfer_model)
-    return TransferResponse.model_validate(db_transfer_model)
+    return db_transfer_model
+
 
 def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
     """Delete a transfer.
@@ -136,4 +142,4 @@ def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
     """
     db_transfer = get_transfer(session, user_id, transfer_id)
     session.delete(db_transfer)
-    session.commit() 
+    session.commit()
