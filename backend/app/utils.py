@@ -1,4 +1,21 @@
+from contextlib import contextmanager
 from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlmodel import Session
 
 
 def utcnow(): return datetime.now(timezone.utc)
+
+
+@contextmanager
+def transactional_session(session: Session, error_message: str = "Operation failed"):
+    try:
+        yield
+        session.commit()
+    except HTTPException:
+        session.rollback()
+        raise
+    except Exception as ee:
+        session.rollback()
+        raise HTTPException(status_code=500, detail=error_message) from ee

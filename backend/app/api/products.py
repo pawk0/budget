@@ -1,63 +1,76 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends
-from ..database import SessionDep
+from fastapi import APIRouter, Depends, status
+from sqlmodel import Session
+from ..database import get_session
 from ..models import User
 from ..schemas import ProductCreate, ProductResponse, ProductUpdate
 from ..security import get_current_user
 from ..crud import product as product_crud
+from ..utils import transactional_session
 
 router = APIRouter(
     prefix="/products",
     tags=["products"]
 )
 
-@router.get("/", response_model=list[ProductResponse])
-async def get_products(
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
-):
-    """Get all products for the current user."""
-    return product_crud.get_products(session, current_user.id)
 
 @router.get("/{product_id}", response_model=ProductResponse)
 async def get_product(
-    product_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        product_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: Session = Depends(get_session)
 ):
     """Get a specific product by ID."""
     return product_crud.get_product(session, current_user.id, product_id)
 
+
+@router.get("/", response_model=list[ProductResponse])
+async def get_products(
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: Session = Depends(get_session)
+):
+    """Get all products for the current user."""
+    return product_crud.get_products(session, current_user.id)
+
+
 @router.post("/", response_model=ProductResponse)
 async def create_product(
-    product: ProductCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        product: ProductCreate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: Session = Depends(get_session)
 ):
     """Create a new product."""
-    return product_crud.create_product(session, current_user.id, product)
+    with transactional_session(session, error_message="Failed to create Product"):
+        db_item = product_crud.create_product(session, current_user.id, product)
+    session.refresh(db_item)
+    return db_item
+
 
 @router.patch("/{product_id}", response_model=ProductResponse)
 async def update_product(
-    product_id: int,
-    product_update: ProductUpdate,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        product_id: int,
+        product_update: ProductUpdate,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: Session = Depends(get_session)
 ):
     """Update a product."""
-    return product_crud.update_product(
-        session,
-        current_user.id,
-        product_id,
-        product_update
-    )
+    with transactional_session(session, error_message="Failed to update Product"):
+        db_item = product_crud.update_product(
+            session,
+            current_user.id,
+            product_id,
+            product_update
+        )
+    session.refresh(db_item)
+    return db_item
+
 
 @router.delete("/{product_id}")
 async def delete_product(
-    product_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
-    session: SessionDep
+        product_id: int,
+        current_user: Annotated[User, Depends(get_current_user)],
+        session: Session = Depends(get_session)
 ):
     """Delete a product."""
-    product_crud.delete_product(session, current_user.id, product_id)
-    return {"status": "success"} 
+    with transactional_session(session, error_message="Failed to delete Product"):
+        product_crud.delete_product(session, current_user.id, product_id)

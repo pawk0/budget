@@ -3,15 +3,15 @@ from fastapi import HTTPException, status
 from ..models import IncomeCategory
 from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
+
 def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
     """Get a specific income category by ID for a user."""
-    category = session.exec(
-        select(IncomeCategory).where(
-            IncomeCategory.user_id == user_id,
-            IncomeCategory.id == category_id
-        )
-    ).first()
-    
+    statement = select(IncomeCategory).where(
+        IncomeCategory.user_id == user_id,
+        IncomeCategory.id == category_id
+    )
+    category = session.exec(statement).first()
+
     if not category:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -19,102 +19,92 @@ def get_income_category(session: Session, user_id: int, category_id: int) -> Inc
         )
     return category
 
+
 def get_income_categories(session: Session, user_id: int) -> list[IncomeCategory]:
     """Get all income categories for a user."""
-    categories = session.exec(
-        select(IncomeCategory).where(IncomeCategory.user_id == user_id)
-    ).all()
+    statement = select(IncomeCategory).where(
+        IncomeCategory.user_id == user_id
+    )
+
+    categories = session.exec(statement).all()
     return categories
 
+
 def create_income_category(
-    session: Session,
-    user_id: int,
-    category: IncomeCategoryCreate
+        session: Session,
+        user_id: int,
+        category: IncomeCategoryCreate
 ) -> IncomeCategory:
     """Create a new income category for a user."""
+
     # Check if category with same name exists
-    existing = session.exec(
-        select(IncomeCategory).where(
-            IncomeCategory.user_id == user_id,
-            IncomeCategory.name == category.name
-        )
-    ).first()
-    
+    statement = select(IncomeCategory).where(
+        IncomeCategory.user_id == user_id,
+        IncomeCategory.name == category.name
+    )
+    existing = session.exec(statement).first()
+
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Income category with this name already exists"
         )
-    
+
     db_category = IncomeCategory(
         user_id=user_id,
         **category.model_dump()
     )
     session.add(db_category)
-    session.commit()
-    session.refresh(db_category)
     return db_category
 
+
 def update_income_category(
-    session: Session,
-    user_id: int,
-    category_id: int,
-    category_update: IncomeCategoryUpdate
+        session: Session,
+        user_id: int,
+        category_id: int,
+        category_update: IncomeCategoryUpdate
 ) -> IncomeCategory:
     """Update an income category."""
+
     # Get the database model
-    db_category = session.exec(
-        select(IncomeCategory).where(
-            IncomeCategory.user_id == user_id,
-            IncomeCategory.id == category_id
-        )
-    ).first()
-    
-    if not db_category:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Income category not found"
-        )
-    
+    db_category = get_income_category(session, user_id, category_id)
+
     # Check if update would create a duplicate name
     if category_update.name:
-        existing = session.exec(
-            select(IncomeCategory).where(
-                IncomeCategory.user_id == user_id,
-                IncomeCategory.id != category_id,
-                IncomeCategory.name == category_update.name
-            )
-        ).first()
-        
+        statement = select(IncomeCategory).where(
+            IncomeCategory.user_id == user_id,
+            IncomeCategory.id != category_id,
+            IncomeCategory.name == category_update.name
+        )
+        existing = session.exec(statement).first()
+
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Income category with this name already exists"
             )
-    
+
     # Update fields
     update_data = category_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_category, key, value)
-    
+
     session.add(db_category)
-    session.commit()
-    session.refresh(db_category)
     return db_category
 
-def delete_income_category(session: Session, user_id: int, category_id: int) -> None:
+
+def delete_income_category(session: Session, user_id: int, category_id: int):
     """Delete an income category.
     
     This will fail if the category has any associated incomes.
     """
     db_category = get_income_category(session, user_id, category_id)
-    
+
     # Check if category has any incomes
     if db_category.incomes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete income category that has associated incomes"
         )
-    
+
     session.delete(db_category)
-    session.commit() 

@@ -6,7 +6,7 @@ from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
-from .database import get_session, SessionDep
+from .database import get_session
 from .models import User
 from backend.app.utils import utcnow
 
@@ -57,7 +57,6 @@ async def get_current_user(
         token: str = Depends(oauth2_scheme),
         session: Session = Depends(get_session)
 ) -> User:
-    session: SessionDep
     """Get current authenticated user."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

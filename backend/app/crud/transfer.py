@@ -6,12 +6,11 @@ from ..schemas import TransferCreate, TransferUpdate
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     """Get a specific transfer by ID for a user."""
-    transfer = session.exec(
-        select(Transfer).where(
-            Transfer.user_id == user_id,
-            Transfer.id == transfer_id
-        )
-    ).first()
+    statement = select(Transfer).where(
+        Transfer.user_id == user_id,
+        Transfer.id == transfer_id
+    )
+    transfer = session.exec(statement).first()
 
     if not transfer:
         raise HTTPException(
@@ -23,9 +22,10 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
 
 def get_transfers(session: Session, user_id: int) -> list[Transfer]:
     """Get all transfers for a user."""
-    transfers = session.exec(
-        select(Transfer).where(Transfer.user_id == user_id)
-    ).all()
+    statement = select(Transfer).where(
+        Transfer.user_id == user_id
+    )
+    transfers = session.exec(statement).all()
     return transfers
 
 
@@ -37,12 +37,11 @@ def validate_transfer_accounts(
 ) -> tuple[BankAccount, BankAccount]:
     """Validate source and destination bank accounts belong to user."""
     # Validate source account
-    from_account = session.exec(
-        select(BankAccount).where(
-            BankAccount.user_id == user_id,
-            BankAccount.id == from_account_id
-        )
-    ).first()
+    from_account_statement = select(BankAccount).where(
+        BankAccount.user_id == user_id,
+        BankAccount.id == from_account_id
+    )
+    from_account = session.exec(from_account_statement).first()
 
     if not from_account:
         raise HTTPException(
@@ -51,12 +50,11 @@ def validate_transfer_accounts(
         )
 
     # Validate destination account
-    to_account = session.exec(
-        select(BankAccount).where(
-            BankAccount.user_id == user_id,
-            BankAccount.id == to_account_id
-        )
-    ).first()
+    to_account_statement = select(BankAccount).where(
+        BankAccount.user_id == user_id,
+        BankAccount.id == to_account_id
+    )
+    to_account = session.exec(to_account_statement).first()
 
     if not to_account:
         raise HTTPException(
@@ -93,8 +91,6 @@ def create_transfer(
         **transfer.model_dump()
     )
     session.add(db_transfer)
-    session.commit()
-    session.refresh(db_transfer)
     return db_transfer
 
 
@@ -116,23 +112,13 @@ def update_transfer(
             transfer_update.to_account_id or db_transfer.to_account_id
         )
 
-    # Get the database model from the response model
-    db_transfer_model = session.exec(
-        select(Transfer).where(
-            Transfer.user_id == user_id,
-            Transfer.id == transfer_id
-        )
-    ).first()
-
     # Update fields
     update_data = transfer_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
-        setattr(db_transfer_model, key, value)
+        setattr(db_transfer, key, value)
 
-    session.add(db_transfer_model)
-    session.commit()
-    session.refresh(db_transfer_model)
-    return db_transfer_model
+    session.add(db_transfer)
+    return db_transfer
 
 
 def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
@@ -142,4 +128,3 @@ def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
     """
     db_transfer = get_transfer(session, user_id, transfer_id)
     session.delete(db_transfer)
-    session.commit()

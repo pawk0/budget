@@ -23,6 +23,3 @@ def get_session() -> Generator[Session, None, None]:
     """Dependency for database sessions."""
     with Session(engine) as session:
         yield session
-
-
-SessionDep = Annotated[Session, Depends(get_session)]
