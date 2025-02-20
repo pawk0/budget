@@ -110,4 +110,3 @@ from .tag_associations import (
     add_expense_tags_bulk,
     get_transactions_by_tag
 )
-# todo global Use ORM Relationships to Link Objects

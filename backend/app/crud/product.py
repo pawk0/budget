@@ -1,7 +1,9 @@
 from decimal import Decimal
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Product, ProductCategory
+
+from . import get_product_category
+from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
 
 
@@ -27,27 +29,6 @@ def get_products(session: Session, user_id: int) -> list[Product]:
         Product.user_id == user_id
     )
     return session.exec(statement).all()
-
-
-def validate_product_category(  # todo check if can be replaced with get_product_category
-        session: Session,
-        user_id: int,
-        category_id: int
-) -> ProductCategory:
-    """Validate product category belongs to user."""
-    statement = select(ProductCategory).where(
-        ProductCategory.user_id == user_id,
-        ProductCategory.id == category_id
-    )
-    category = session.exec(statement).first()
-
-    if not category:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid product category"
-        )
-
-    return category
 
 
 def check_product_exists(
@@ -95,7 +76,7 @@ def create_product(
 ) -> Product:
     """Create a new product for a user."""
     # Validate product category
-    validate_product_category(session, user_id, product.product_category_id)
+    get_product_category(session, user_id, product.product_category_id)
 
     # Check if product with same identifying characteristics exists
     if check_product_exists(
@@ -130,7 +111,7 @@ def update_product(
 
     # Validate product category if it's being updated
     if product_update.product_category_id:
-        validate_product_category(session, user_id, product_update.product_category_id)
+        get_product_category(session, user_id, product_update.product_category_id)
 
     # Check if update would create a duplicate product
     if product_update.name or product_update.barcode or product_update.package_size or product_update.unit:
