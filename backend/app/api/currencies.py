@@ -34,7 +34,7 @@ async def get_currencies(
     return currency_crud.get_currencies(session, current_user.id)
 
 
-@router.post("/", response_model=CurrencyResponse)
+@router.post("/", response_model=CurrencyResponse, status_code=status.HTTP_201_CREATED)
 async def create_currency(
         currency: CurrencyCreate,
         current_user: Annotated[User, Depends(get_current_user)],

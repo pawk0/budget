@@ -33,7 +33,7 @@ async def get_products(
     return product_crud.get_products(session, current_user.id)
 
 
-@router.post("/", response_model=ProductResponse)
+@router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 async def create_product(
         product: ProductCreate,
         current_user: Annotated[User, Depends(get_current_user)],
@@ -65,7 +65,7 @@ async def update_product(
     return db_item
 
 
-@router.delete("/{product_id}")
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_product(
         product_id: int,
         current_user: Annotated[User, Depends(get_current_user)],

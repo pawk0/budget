@@ -34,7 +34,7 @@ async def get_product_categories(
     return product_category_crud.get_product_categories(session, current_user.id)
 
 
-@router.post("/", response_model=ProductCategoryResponse)
+@router.post("/", response_model=ProductCategoryResponse, status_code=status.HTTP_201_CREATED)
 async def create_product_category(
         category: ProductCategoryCreate,
         current_user: Annotated[User, Depends(get_current_user)],

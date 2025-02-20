@@ -34,7 +34,7 @@ async def get_account_groups(
     return account_group_crud.get_account_groups(session, current_user.id)
 
 
-@router.post("/", response_model=AccountGroupResponse)
+@router.post("/", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
 async def create_account_group(
         group: AccountGroupCreate,
         current_user: Annotated[User, Depends(get_current_user)],

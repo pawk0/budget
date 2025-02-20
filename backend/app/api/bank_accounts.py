@@ -34,7 +34,7 @@ async def get_bank_accounts(
     return bank_account_crud.get_bank_accounts(session, current_user.id)
 
 
-@router.post("/", response_model=BankAccountResponse)
+@router.post("/", response_model=BankAccountResponse, status_code=status.HTTP_201_CREATED)
 async def create_bank_account(
         account: BankAccountCreate,
         current_user: Annotated[User, Depends(get_current_user)],
