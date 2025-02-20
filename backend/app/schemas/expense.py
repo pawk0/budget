@@ -3,8 +3,7 @@ from decimal import Decimal
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from .base import BaseSchema
-from .common import MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
+from .base import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
 # Expense Schemas
 class ExpenseBase(BaseSchema):

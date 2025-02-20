@@ -37,12 +37,6 @@ from .account import (
     BankAccountResponse,
     BankAccountUpdate
 )
-from .card import (
-    CardBase,
-    CardCreate,
-    CardResponse,
-    CardUpdate
-)
 from .income import (
     IncomeCategoryBase,
     IncomeCategoryCreate,
@@ -138,12 +132,6 @@ __all__ = [
     "BankAccountCreate",
     "BankAccountResponse",
     "BankAccountUpdate",
-
-    # Card Schemas
-    "CardBase",
-    "CardCreate",
-    "CardResponse",
-    "CardUpdate",
 
     # Income Category Schemas
     "IncomeCategoryBase",

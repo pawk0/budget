@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, Annotated, List
+from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
@@ -146,7 +146,7 @@ class ExpenseTagResponse(ExpenseTagCreate):
 
 # Bulk Tag Operations
 class BulkTagCreate(BaseSchema):
-    tag_ids: List[int] = Field(description="List of tag IDs to associate")
+    tag_ids: list[int] = Field(description="List of tag IDs to associate")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -193,9 +193,9 @@ class BulkExpenseTagCreate(BulkTagCreate):
     )
 
 class TaggedTransactions(BaseSchema):
-    incomes: List[IncomeResponse] = Field(default_factory=list)
-    transfers: List[TransferResponse] = Field(default_factory=list)
-    expenses: List[ExpenseResponse] = Field(default_factory=list)
+    incomes: list[IncomeResponse] = Field(default_factory=list)
+    transfers: list[TransferResponse] = Field(default_factory=list)
+    expenses: list[ExpenseResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(
         json_schema_extra={

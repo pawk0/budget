@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .database import create_db_and_tables
 from .api import (
     auth, users, currencies, account_groups,
-    bank_accounts, cards, product_categories, products, shops,
+    bank_accounts, product_categories, products, shops,
     income_categories, incomes, transfers, expenses, tags
 )
 
@@ -33,7 +33,6 @@ app.include_router(users.router)
 app.include_router(currencies.router)
 app.include_router(account_groups.router)
 app.include_router(bank_accounts.router)
-app.include_router(cards.router)
 app.include_router(product_categories.router)
 app.include_router(products.router)
 app.include_router(shops.router)
