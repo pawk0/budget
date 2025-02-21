@@ -2,7 +2,7 @@ from typing import Optional
 from datetime import datetime
 from decimal import Decimal
 from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import UniqueConstraint, Index, text
 
 from backend.app.utils import utcnow
 
@@ -175,7 +175,8 @@ class Product(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Product name")
-    barcode: str = Field(min_length=3, max_length=50, nullable=False, description="Product barcode")
+    barcode: Optional[str] = Field(min_length=3, max_length=50, nullable=True, default=None,
+                                   description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False, ondelete="RESTRICT",
                                      description="Reference to product category")
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
@@ -186,7 +187,12 @@ class Product(SQLModel, table=True):
         # A product is unique per user if it has the same name, package size and unit
         UniqueConstraint("user_id", "name", "package_size", "unit", name="uq_product_user_name_size_unit"),
         # A product is unique per user if it has the same barcode, package size and unit
-        UniqueConstraint("user_id", "barcode", "package_size", "unit", name="uq_product_user_barcode_size_unit"),
+        Index(
+            "uq_product_user_barcode_size_unit",
+            "user_id", "barcode", "package_size", "unit",
+            unique=True,
+            sqlite_where=text("barcode IS NOT NULL")
+        ),
     )
 
     # Relationships:

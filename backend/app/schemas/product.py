@@ -49,7 +49,7 @@ class ProductBase(BaseSchema):
         max_length=50,
         description="Product name (can be same for different package sizes)"
     )]
-    barcode: Annotated[str, Field(
+    barcode: Annotated[Optional[str], Field(
         min_length=3,
         max_length=50,
         description="Product barcode (can be same for different package sizes)"
