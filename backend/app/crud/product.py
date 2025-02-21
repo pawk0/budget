@@ -1,4 +1,7 @@
 from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import or_, and_
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 
@@ -35,30 +38,46 @@ def check_product_exists(
         session: Session,
         user_id: int,
         name: str,
-        barcode: str,
+        barcode: Optional[str],  # Now accepts None
         package_size: Decimal,
         unit: str,
-        exclude_product_id: int = None
+        exclude_product_id: Optional[int] = None
 ) -> bool:
     """
     Check if a product with the same identifying characteristics exists.
     A product is considered a duplicate if it has:
     - Same name AND same package_size AND same unit, OR
-    - Same barcode AND same package_size AND same unit
+    - [Not NULL barcode] Same barcode AND same package_size AND same unit
     """
-    query = select(Product).where(
+
+    # Condition for name uniqueness
+    name_condition = and_(
         Product.user_id == user_id,
-        (
-                (
-                        (Product.name == name) &
-                        (Product.package_size == package_size) &
-                        (Product.unit == unit)
-                ) |
-                (
-                        (Product.barcode == barcode) &
-                        (Product.package_size == package_size) &
-                        (Product.unit == unit)
-                )
+        Product.name == name,
+        Product.package_size == package_size,
+        Product.unit == unit
+    )
+
+    # Condition for barcode uniqueness
+    if barcode is not None:
+        barcode_condition = and_(
+            Product.user_id == user_id,
+            Product.barcode == barcode,
+            Product.package_size == package_size,
+            Product.unit == unit
+        )
+    else:
+        barcode_condition = and_(
+            Product.user_id == user_id,
+            Product.barcode.is_(None),  # not sure if is_ is going to be working
+            Product.package_size == package_size,
+            Product.unit == unit
+        )
+
+    query = select(Product).where(
+        or_(
+            name_condition,
+            barcode_condition
         )
     )
 
@@ -78,23 +97,27 @@ def create_product(
     # Validate product category
     get_product_category(session, user_id, product.product_category_id)
 
+    # Explicitly handle None barcode
+    barcode = product.barcode if product.barcode != "" else None
+
     # Check if product with same identifying characteristics exists
     if check_product_exists(
             session,
             user_id,
             product.name,
-            product.barcode,
+            barcode,  # Pass None if empty string
             product.package_size,
             product.unit
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Product with this combination of name/barcode, package size, and unit already exists"
+            detail="A product with the same name/barcode, package size, and unit already exists for this user."
         )
 
     db_product = Product(
         user_id=user_id,
-        **product.model_dump()
+        barcode=barcode,  # Pass None if empty string
+        **product.model_dump(exclude={"barcode"})
     )
     session.add(db_product)
     return db_product
@@ -109,36 +132,44 @@ def update_product(
     """Update a product."""
     db_product = get_product(session, user_id, product_id)
 
-    # Validate product category if it's being updated
+    # Validate product category if updated
     if product_update.product_category_id:
         get_product_category(session, user_id, product_update.product_category_id)
 
-    # Check if update would create a duplicate product
-    if product_update.name or product_update.barcode or product_update.package_size or product_update.unit:
-        # Get current values for fields that aren't being updated
-        name = product_update.name or db_product.name
-        barcode = product_update.barcode or db_product.barcode
-        package_size = product_update.package_size or db_product.package_size
-        unit = product_update.unit or db_product.unit
-
-        if check_product_exists(
-                session,
-                user_id,
-                name,
-                barcode,
-                package_size,
-                unit,
-                exclude_product_id=product_id
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Product with this combination of name/barcode, package size, and unit already exists"
-            )
-
-    # Update fields
+    # Get updated values or existing ones
     update_data = product_update.model_dump(exclude_unset=True)
+
+    name = update_data.get('name', db_product.name)
+    barcode = update_data.get('barcode', db_product.barcode)
+    package_size = update_data.get('package_size', db_product.package_size)
+    unit = update_data.get('unit', db_product.unit)
+
+    # Convert empty string to None for barcode
+    if 'barcode' in update_data and barcode == "":
+        barcode = None
+
+    # Check for duplicates with NULL handling
+    if check_product_exists(
+            session,
+            user_id,
+            name,
+            barcode,
+            package_size,
+            unit,
+            exclude_product_id=product_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Updated values conflict with existing product."
+        )
+
+    # Apply updates
     for key, value in update_data.items():
-        setattr(db_product, key, value)
+        # Handle barcode empty string -> None conversion
+        if key == 'barcode' and value == "":
+            setattr(db_product, key, None)
+        else:
+            setattr(db_product, key, value)
 
     session.add(db_product)
     return db_product
