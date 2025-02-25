@@ -8,6 +8,9 @@ from backend.app.utils import utcnow
 
 
 # TODO: indexes
+# TODO: field naming (amount in user base / amount transaction / etc.)
+# TODO: field computed fields for amount in user base
+# TODO: ExpenseItem.unit_price_in_user_currency, total_price_in_user_currency computed fields
 
 
 # ---------------------------
@@ -128,8 +131,11 @@ class Currency(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
     iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
-    exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
-                                   description="Latest exchange rate to base currency")
+    exchange_rate: Decimal = Field(
+        default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
+        description="Latest Mid-market rate representing the amount of Base User currency per Currency"
+                    "(EURPLN, USDPLN etc.)"
+    )
     updated_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Exchange rate last updated at")
 
