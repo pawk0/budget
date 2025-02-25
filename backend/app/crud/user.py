@@ -31,16 +31,16 @@ def create_user(session: Session, user: UserCreate) -> User:
     # Create user without base currency
     db_user = User(
         login=user.login,
-        password_hash=get_password_hash(user.password)
+        password_hash=get_password_hash(user.password),
     )
     session.add(db_user)
-
+    session.flush()
     # Create default currency
     default_currency = Currency(
         name="Polski Złoty",
         iso_code="PLN",
         exchange_rate=Decimal("1.0"),
-        user = db_user
+        user_id=db_user.id
     )
     session.add(default_currency)
 
