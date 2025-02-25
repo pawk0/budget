@@ -15,6 +15,9 @@ router = APIRouter(
 )
 
 
+# TODO endpoint for updating currency exchange rates for one currency or all currencies, remember to exclude base
+
+
 @router.get("/{currency_id}", response_model=CurrencyResponse)
 async def get_currency(
         currency_id: int,
