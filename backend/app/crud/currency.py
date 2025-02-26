@@ -77,14 +77,14 @@ def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
 
 def create_currency(
         session: Session,
-        user: User,
+        user_id: int,
         currency: CurrencyCreate
 ) -> Currency:
     """Create a new currency for a user."""
-    validate_currency_data(session, user.id, currency)
+    validate_currency_data(session, user_id, currency)
 
     db_currency = Currency(
-        user_id=user.id,
+        user_id=user_id,
         name=currency.name,
         iso_code=currency.iso_code,
         exchange_rate=currency.exchange_rate
