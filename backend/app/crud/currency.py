@@ -1,3 +1,5 @@
+from typing import Sequence, Optional
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Currency, User
@@ -8,7 +10,7 @@ def validate_currency_data(
         session: Session,
         user_id: int,
         currency_data,
-        currency_id: int = None
+        currency_id: Optional[int] = None
 ) -> None:
     """
     Validate currency data to ensure no duplication of name or ISO code.
@@ -64,7 +66,7 @@ def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     return currency
 
 
-def get_currencies(session: Session, user_id: int) -> list[Currency]:
+def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     """Get all currencies for a user."""
     statement = select(Currency).where(
         Currency.user_id == user_id

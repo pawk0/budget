@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import (
@@ -7,12 +9,12 @@ from ..models import (
 from ..schemas import (
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
     BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,
-    TaggedTransactions
+    TaggedTransactions, IncomeResponse, TransferResponse, ExpenseResponse
 )
 
 
 # Income Tag operations
-def get_income_tags(session: Session, user_id: int, income_id: int) -> list[Tag]:
+def get_income_tags(session: Session, user_id: int, income_id: int) -> Sequence[Tag]:
     """Get all tags associated with a specific income."""
     statement = select(Tag).join(IncomeTag).where(
         Tag.user_id == user_id,
@@ -124,7 +126,7 @@ def remove_income_tag(
 
 
 # Transfer Tag operations
-def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> list[Tag]:
+def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> Sequence[Tag]:
     """Get all tags associated with a specific transfer."""
     statement = select(Tag).join(TransferTag).where(
         Tag.user_id == user_id,
@@ -239,7 +241,7 @@ def remove_transfer_tag(
 
 
 # Expense Tag operations
-def get_expense_tags(session: Session, user_id: int, expense_id: int) -> list[Tag]:
+def get_expense_tags(session: Session, user_id: int, expense_id: int) -> Sequence[Tag]:
     """Get all tags associated with a specific expense."""
     statement = select(Tag).join(ExpenseTag).where(
         Tag.user_id == user_id,
@@ -358,7 +360,7 @@ def add_income_tags_bulk(
         session: Session,
         user_id: int,
         bulk_tag_assoc: BulkIncomeTagCreate
-) -> list[Tag]:
+) -> Sequence[Tag]:
     """Add multiple tags to an income."""
     # Validate income
     statement_income = select(Income).where(
@@ -415,7 +417,7 @@ def add_transfer_tags_bulk(
         session: Session,
         user_id: int,
         bulk_tag_assoc: BulkTransferTagCreate
-) -> list[Tag]:
+) -> Sequence[Tag]:
     """Add multiple tags to a transfer."""
 
     # Validate transfer
@@ -473,7 +475,7 @@ def add_expense_tags_bulk(
         session: Session,
         user_id: int,
         bulk_tag_assoc: BulkExpenseTagCreate
-) -> list[Tag]:
+) -> Sequence[Tag]:
     """Add multiple tags to an expense."""
 
     # Validate expense
@@ -569,8 +571,8 @@ def get_transactions_by_tag(
     )
     expenses = session.exec(statement_expenses).all()
 
-    return TaggedTransactions(
-        incomes=incomes,
-        transfers=transfers,
-        expenses=expenses
+    return TaggedTransactions(  # TODO: test if there should be incomes, etc. or these IncomeResponse, etc.
+        incomes=[IncomeResponse.model_validate(inc) for inc in incomes],
+        transfers=[TransferResponse.model_validate(t) for t in transfers],
+        expenses=[ExpenseResponse.model_validate(e) for e in expenses]
     )

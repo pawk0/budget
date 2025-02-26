@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Sequence
 
 from sqlalchemy import or_, and_
 from sqlmodel import Session, select
@@ -26,7 +26,7 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
     return product
 
 
-def get_products(session: Session, user_id: int) -> list[Product]:
+def get_products(session: Session, user_id: int) -> Sequence[Product]:
     """Get all products for a user."""
     statement = select(Product).where(
         Product.user_id == user_id

@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Shop
@@ -20,7 +22,7 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     return shop
 
 
-def get_shops(session: Session, user_id: int) -> list[Shop]:
+def get_shops(session: Session, user_id: int) -> Sequence[Shop]:
     """Get all shops for a user."""
     statement = select(Shop).where(
         Shop.user_id == user_id

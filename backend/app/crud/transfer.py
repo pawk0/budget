@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Transfer, BankAccount
@@ -20,7 +22,7 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     return transfer
 
 
-def get_transfers(session: Session, user_id: int) -> list[Transfer]:
+def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
     """Get all transfers for a user."""
     statement = select(Transfer).where(
         Transfer.user_id == user_id

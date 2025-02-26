@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint, Index, text
 
-from backend.app.utils import utcnow
+from ..utils import utcnow
 
 
 # TODO: indexes

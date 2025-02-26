@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import ExpensePaymentSplit, Expense, BankAccount
@@ -20,7 +22,7 @@ def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> 
     return split
 
 
-def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> list[ExpensePaymentSplit]:
+def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) -> Sequence[ExpensePaymentSplit]:
     """Get all payment splits for a specific expense."""
     statement = select(ExpensePaymentSplit).where(
         ExpensePaymentSplit.user_id == user_id,

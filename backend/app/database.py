@@ -1,6 +1,5 @@
-from fastapi import Depends
 from sqlmodel import SQLModel, Session, create_engine, text
-from typing import Generator, Annotated
+from typing import Generator
 
 SQLITE_DATABASE_URL = "sqlite:///./budget.db"
 
