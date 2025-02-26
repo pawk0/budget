@@ -48,7 +48,6 @@ class IncomeBase(BaseSchema):
     income_category_id: int
     transaction_currency_id: int
     amount_in_transaction_currency: MONETARY_FIELD
-    amount_in_user_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
     income_date: datetime
     note: Optional[str] = None
@@ -61,7 +60,6 @@ class IncomeCreate(IncomeBase):
                 "income_category_id": 1,
                 "transaction_currency_id": 1,
                 "amount_in_transaction_currency": "5000.00",
-                "amount_in_user_currency": "5000.00",
                 "amount_in_bank_account_currency": "5000.00",
                 "income_date": "2024-02-16T10:00:00Z",
                 "note": "Monthly salary for February"
@@ -72,6 +70,7 @@ class IncomeCreate(IncomeBase):
 class IncomeResponse(IncomeBase):
     id: int
     user_id: int
+    amount_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -95,7 +94,6 @@ class IncomeUpdate(BaseSchema):
     income_category_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
     amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
-    amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
     income_date: Optional[datetime] = None
     note: Optional[str] = None
