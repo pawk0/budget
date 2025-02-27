@@ -512,7 +512,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
     bank_account_id: int = Field(foreign_key="bank_accounts.id", ondelete="RESTRICT", nullable=False)
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Split amount in transaction currency")
-    amount_in_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+    amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                 description="Split amount in bank account's currency")
 
     # Relationships
@@ -527,7 +527,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
             return self.amount_in_transaction_currency
 
         if self.bank_account.currency_id == self.user.base_currency_id:
-            return self.amount_in_account_currency
+            return self.amount_in_bank_account_currency
 
         # amount / EURPLN rate
         value = self.amount_in_transaction_currency / self.expense.transaction_currency.exchange_rate
