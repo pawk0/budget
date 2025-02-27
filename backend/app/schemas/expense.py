@@ -151,6 +151,8 @@ class ExpenseItemCreate(ExpenseItemBase):
 class ExpenseItemResponse(ExpenseItemBase):
     id: int
     user_id: int
+    unit_price_in_user_currency: MONETARY_FIELD
+    total_price_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -161,7 +163,9 @@ class ExpenseItemResponse(ExpenseItemBase):
                 "product_id": 1,
                 "quantity": "2.000",
                 "unit_price": "3.99",
-                "total_price": "7.98"
+                "total_price": "7.98",
+                "unit_price_in_user_currency": "3.99",
+                "total_price_in_user_currency": "7.98"
             }
         }
     )

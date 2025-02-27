@@ -548,8 +548,6 @@ class ExpenseItem(SQLModel, table=True):
                                 description="Unit price of the product in expense currency")
     total_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                  description="Total price (quantity * unit_price)")
-    # unit_price_in_user_currency TODO: CF
-    # total_price_in_user_currency TODO: CF
 
     __table_args__ = (
         UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),
@@ -559,6 +557,24 @@ class ExpenseItem(SQLModel, table=True):
     user: "User" = Relationship(back_populates="expense_items")
     expense: "Expense" = Relationship(back_populates="expense_items")
     product: "Product" = Relationship(back_populates="expense_items")
+
+    @computed_field
+    @property
+    def unit_price_in_user_currency(self) -> Decimal:
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.unit_price
+
+        value = self.unit_price / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+    @computed_field
+    @property
+    def total_price_in_user_currency(self) -> Decimal:
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.total_price
+
+        value = self.total_price / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class ExpenseTag(SQLModel, table=True):
