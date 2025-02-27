@@ -25,7 +25,6 @@ class UserCreate(UserBase):
 class UserResponse(UserBase):
     id: int
     base_currency_id: int
-    created_at: datetime
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -33,7 +32,6 @@ class UserResponse(UserBase):
                 "id": 1,
                 "login": "johndoe",
                 "base_currency_id": 1,
-                "created_at": "2024-02-16T10:00:00Z"
             }
         }
     )

@@ -25,8 +25,7 @@ class User(SQLModel, table=True):
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
     base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
                                             ondelete="SET NULL", description="User's base currency")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                 description="User account creation date")
+
 
     # Relationships:
     base_currency: Optional["Currency"] = Relationship(  # only base currency
@@ -259,7 +258,7 @@ class BankAccount(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     bank_account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
-                                  description="Associated account group")
+                                       description="Associated account group")
     currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                              description="Currency of the bank account")
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
@@ -514,7 +513,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Split amount in transaction currency")
     amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                description="Split amount in bank account's currency")
+                                                     description="Split amount in bank account's currency")
 
     # Relationships
     user: "User" = Relationship(back_populates="expense_payment_splits")
@@ -607,7 +606,6 @@ class Tag(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False)
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_tag_user_name"),
