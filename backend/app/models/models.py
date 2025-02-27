@@ -13,6 +13,7 @@ from ..utils import utcnow
 # TODO: field naming (amount in user base / amount transaction / etc.)
 # TODO: Calculated Fields (CF)
 # TODO: Custom currencies that will not be auto updated
+# TODO: `created_at` fields consistency, are they needed?
 
 # ---------------------------
 # Users & Related Entities
@@ -263,7 +264,7 @@ class BankAccount(SQLModel, table=True):
                              description="Currency of the bank account")
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
     note: Optional[str] = Field(default=None, description="Additional notes")
-    include_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
+    is_included_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Account creation date")

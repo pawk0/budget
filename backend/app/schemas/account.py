@@ -58,7 +58,7 @@ class BankAccountBase(BaseSchema):
     currency_id: int
     name: Annotated[str, Field(min_length=3, max_length=50)]
     note: Optional[str] = None
-    include_in_total: bool = True
+    is_included_in_total: bool = True
     is_visible: bool = True
 
 
@@ -70,7 +70,7 @@ class BankAccountCreate(BankAccountBase):
                 "currency_id": 1,
                 "name": "Savings Account",
                 "note": "Main savings account",
-                "include_in_total": True,
+                "is_included_in_total": True,
                 "is_visible": True
             }
         }
@@ -91,7 +91,7 @@ class BankAccountResponse(BankAccountBase):
                 "currency_id": 1,
                 "name": "Savings Account",
                 "note": "Main savings account",
-                "include_in_total": True,
+                "is_included_in_total": True,
                 "is_visible": True,
                 "created_at": "2024-02-16T10:00:00Z",
             }
@@ -104,7 +104,7 @@ class BankAccountUpdate(BaseSchema):
     currency_id: Optional[int] = None
     name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     note: Optional[str] = None
-    include_in_total: Optional[bool] = None
+    is_included_in_total: Optional[bool] = None
     is_visible: Optional[bool] = None
 
     model_config = ConfigDict(
@@ -112,7 +112,7 @@ class BankAccountUpdate(BaseSchema):
             "example": {
                 "name": "Premium Savings Account",
                 "note": "Upgraded savings account with better interest rate",
-                "include_in_total": True
+                "is_included_in_total": True
             }
         }
     )
