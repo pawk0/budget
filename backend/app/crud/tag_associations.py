@@ -378,7 +378,7 @@ def add_income_tags_bulk(
     # Get all tags and validate ownership
     statement_tags = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id.in_(bulk_tag_assoc.tag_ids)
+        Tag.id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     tags = session.exec(statement_tags).all()
 
@@ -391,7 +391,7 @@ def add_income_tags_bulk(
     # Get existing associations
     statement_assocs = select(IncomeTag).where(
         IncomeTag.income_id == bulk_tag_assoc.income_id,
-        IncomeTag.tag_id.in_(bulk_tag_assoc.tag_ids)
+        IncomeTag.tag_id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     existing = session.exec(statement_assocs).all()
 
@@ -436,7 +436,7 @@ def add_transfer_tags_bulk(
     # Get all tags and validate ownership
     statement_tags = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id.in_(bulk_tag_assoc.tag_ids)
+        Tag.id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     tags = session.exec(statement_tags).all()
 
@@ -449,7 +449,7 @@ def add_transfer_tags_bulk(
     # Get existing associations
     statment_assocs = select(TransferTag).where(
         TransferTag.transfer_id == bulk_tag_assoc.transfer_id,
-        TransferTag.tag_id.in_(bulk_tag_assoc.tag_ids)
+        TransferTag.tag_id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     existing = session.exec(statment_assocs).all()
 
@@ -494,7 +494,7 @@ def add_expense_tags_bulk(
     # Get all tags and validate ownership
     statement_tags = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id.in_(bulk_tag_assoc.tag_ids)
+        Tag.id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     tags = session.exec(statement_tags).all()
 
@@ -507,7 +507,7 @@ def add_expense_tags_bulk(
     # Get existing associations
     statement_assocs = select(ExpenseTag).where(
         ExpenseTag.expense_id == bulk_tag_assoc.expense_id,
-        ExpenseTag.tag_id.in_(bulk_tag_assoc.tag_ids)
+        ExpenseTag.tag_id.in_(bulk_tag_assoc.tag_ids)  # type: ignore[union-attr,attr-defined]
     )
     existing = session.exec(statement_assocs).all()
 
