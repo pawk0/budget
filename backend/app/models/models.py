@@ -258,7 +258,7 @@ class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
+    bank_account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
                                   description="Associated account group")
     currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                              description="Currency of the bank account")

@@ -54,7 +54,7 @@ class AccountGroupUpdate(BaseSchema):
 
 # Bank Account Schemas
 class BankAccountBase(BaseSchema):
-    account_group_id: int
+    bank_account_group_id: int
     currency_id: int
     name: Annotated[str, Field(min_length=3, max_length=50)]
     note: Optional[str] = None
@@ -66,7 +66,7 @@ class BankAccountCreate(BankAccountBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "account_group_id": 1,
+                "bank_account_group_id": 1,
                 "currency_id": 1,
                 "name": "Savings Account",
                 "note": "Main savings account",
@@ -87,7 +87,7 @@ class BankAccountResponse(BankAccountBase):
             "example": {
                 "id": 1,
                 "user_id": 1,
-                "account_group_id": 1,
+                "bank_account_group_id": 1,
                 "currency_id": 1,
                 "name": "Savings Account",
                 "note": "Main savings account",
@@ -100,7 +100,7 @@ class BankAccountResponse(BankAccountBase):
 
 
 class BankAccountUpdate(BaseSchema):
-    account_group_id: Optional[int] = None
+    bank_account_group_id: Optional[int] = None
     currency_id: Optional[int] = None
     name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     note: Optional[str] = None
