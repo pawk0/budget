@@ -76,7 +76,6 @@ class ExpensePaymentSplitBase(BaseSchema):
     bank_account_id: int
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_account_currency: MONETARY_FIELD
-    amount_in_user_currency: MONETARY_FIELD
 
 
 class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
@@ -87,7 +86,6 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
                 "bank_account_id": 1,
                 "amount_in_transaction_currency": "100.00",
                 "amount_in_account_currency": "100.00",
-                "amount_in_user_currency": "100.00"
             }
         }
     )
@@ -96,6 +94,7 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
 class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
     id: int
     user_id: int
+    amount_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -115,14 +114,12 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
 class ExpensePaymentSplitUpdate(BaseSchema):
     amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_account_currency: OPTIONAL_MONETARY_FIELD = None
-    amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "amount_in_transaction_currency": "120.00",
                 "amount_in_account_currency": "120.00",
-                "amount_in_user_currency": "120.00"
             }
         }
     )

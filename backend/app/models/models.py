@@ -514,13 +514,24 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                                     description="Split amount in transaction currency")
     amount_in_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                 description="Split amount in bank account's currency")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,  # TODO: CF
-                                             description="Split amount in user's base currency")
 
     # Relationships
     user: "User" = Relationship(back_populates="expense_payment_splits")
     expense: "Expense" = Relationship(back_populates="expense_payment_splits")
     bank_account: "BankAccount" = Relationship(back_populates="expense_payment_splits")
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:  # Split amount in user's base currency
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        if self.bank_account.currency_id == self.user.base_currency_id:
+            return self.amount_in_account_currency
+
+        # amount / EURPLN rate
+        value = self.amount_in_transaction_currency / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class ExpenseItem(SQLModel, table=True):
