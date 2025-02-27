@@ -1,6 +1,8 @@
 from typing import Optional
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+
+from pydantic import computed_field
 from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint, Index, text
 
@@ -9,9 +11,7 @@ from ..utils import utcnow
 
 # TODO: indexes
 # TODO: field naming (amount in user base / amount transaction / etc.)
-# TODO: field computed fields for amount in user base
-# TODO: ExpenseItem.unit_price_in_user_currency, total_price_in_user_currency computed fields
-
+# TODO: Calculated Fields (CF)
 
 # ---------------------------
 # Users & Related Entities
@@ -329,8 +329,6 @@ class Income(SQLModel, table=True):
                                          description="Currency of the income")
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Income amount in currency of the income")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                             description="Income amount in user base currency")
     amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                      description="Income amount in bank account currency")
     income_date: datetime = Field(default_factory=utcnow, nullable=False,
@@ -347,6 +345,18 @@ class Income(SQLModel, table=True):
         cascade_delete=True,  # Delete tag associations when income is deleted
         passive_deletes=False
     )
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
+        if self.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        if self.bank_account.currency_id == self.user.base_currency_id:
+            return self.amount_in_bank_account_currency
+
+        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate  # amount / EURPLN rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class IncomeTag(SQLModel, table=True):
@@ -385,8 +395,6 @@ class Transfer(SQLModel, table=True):
                                  description="Amount deducted from source account (in source account currency)")
     amount_to: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                description="Amount credited to destination account (in destination account currency)")
-    amount_user_base: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                      description="Amount in user's base currency")
     transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
                                     description="Transfer creation timestamp")
     note: Optional[str] = Field(default=None, description="Additional notes")
@@ -412,6 +420,25 @@ class Transfer(SQLModel, table=True):
         cascade_delete=True,  # Delete tag associations when transfer is deleted
         passive_deletes=False
     )
+
+    @computed_field
+    @property
+    def amount_user_base(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
+        currency_from_id = self.from_account.currency.id
+        currency_to_id = self.to_account.currency.id
+        currency_user_id = self.user.base_currency_id
+
+        if currency_from_id == currency_user_id == currency_to_id:
+            return self.amount_from
+
+        if currency_from_id == currency_user_id != currency_to_id:
+            return self.amount_from
+
+        if currency_to_id == currency_user_id != currency_from_id:
+            return self.amount_to
+
+        value = self.amount_from / self.from_account.currency.exchange_rate  # amount / EURPLN rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class TransferTag(SQLModel, table=True):
@@ -446,9 +473,10 @@ class Expense(SQLModel, table=True):
                          description="Shop where the expense occurred")
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                                          description="Currency of the expense")
+    # TODO: total_amount CF [from ExpensePaymentSplit or ExpenseItem, they are supposed to be equal anyway]
     total_amount: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                   description="Total amount in transaction currency (e.g., USD)")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,  # TODO: CF
                                              description="Total amount in user's base currency (e.g., EUR)")
     expense_date: datetime = Field(default_factory=utcnow, nullable=False,
                                    description="Date of the expense")
@@ -485,7 +513,7 @@ class ExpensePaymentSplit(SQLModel, table=True):
                                                     description="Split amount in transaction currency")
     amount_in_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                 description="Split amount in bank account's currency")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,  # TODO: CF
                                              description="Split amount in user's base currency")
 
     # Relationships
@@ -508,6 +536,8 @@ class ExpenseItem(SQLModel, table=True):
                                 description="Unit price of the product in expense currency")
     total_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                  description="Total price (quantity * unit_price)")
+    # unit_price_in_user_currency TODO: CF
+    # total_price_in_user_currency TODO: CF
 
     __table_args__ = (
         UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),
