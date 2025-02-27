@@ -10,6 +10,7 @@ class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=20)]
     iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
     exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
+    is_custom: bool = False
 
 
 class CurrencyCreate(CurrencyBase):
@@ -18,7 +19,8 @@ class CurrencyCreate(CurrencyBase):
             "example": {
                 "name": "Euro",
                 "iso_code": "EUR",
-                "exchange_rate": "4.3721"
+                "exchange_rate": "4.3721",
+                "is_custom": False
             }
         }
     )
@@ -36,6 +38,7 @@ class CurrencyResponse(CurrencyBase):
                 "user_id": 1,
                 "name": "Euro",
                 "iso_code": "EUR",
+                "is_custom": False,
                 "exchange_rate": "4.3721",
                 "updated_at": "2024-02-16T10:00:00Z"
             }
@@ -47,6 +50,7 @@ class CurrencyUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
     iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] = None
     exchange_rate: Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=8, gt=0)] = None
+    is_custom: Optional[bool] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -63,6 +67,12 @@ class CurrencyUpdate(BaseSchema):
                 {
                     "name": "Euro",
                     "exchange_rate": "4.4721",  # Update currency name and exchange rate
+                },
+                {
+                    "name": "Custom Token",
+                    "exchange_rate": "1000",
+                    "iso_code": "TOK",
+                    "is_custom": True,
                 }
             ]
         }

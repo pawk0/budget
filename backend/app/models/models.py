@@ -10,7 +10,6 @@ from ..utils import utcnow
 
 
 # TODO: indexes
-# TODO: Custom currencies that will not be auto updated
 
 # ---------------------------
 # Users & Related Entities
@@ -128,6 +127,7 @@ class Currency(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
     iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
+    is_custom: bool = Field(default=False, nullable=False, description="Flag used to differentiate custom currencies")
     exchange_rate: Decimal = Field(
         default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
         description="Latest Mid-market rate representing the amount of Base User currency per Currency"

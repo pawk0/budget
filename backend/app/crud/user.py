@@ -40,7 +40,8 @@ def create_user(session: Session, user: UserCreate) -> User:
         name="Polski Złoty",
         iso_code="PLN",
         exchange_rate=Decimal("1.0"),
-        user_id=db_user.id
+        user_id=db_user.id,
+        is_custom=False,
     )
     session.add(default_currency)
 

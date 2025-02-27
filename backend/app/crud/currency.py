@@ -87,7 +87,8 @@ def create_currency(
         user_id=user_id,
         name=currency.name,
         iso_code=currency.iso_code,
-        exchange_rate=currency.exchange_rate
+        exchange_rate=currency.exchange_rate,
+        is_custom=currency.is_custom,
     )
     session.add(db_currency)
     return db_currency

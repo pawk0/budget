@@ -3,20 +3,13 @@
 #### Financial Validation
 
 - Expense amounts validation
-- Payment split validation:
-    - Sum of splits must equal total expense amount
-    - Prevent negative splits
 - Base currency changes:
     - Block if existing transactions exist
     - Require validation for updates
 
 #### Data Integrity
 
-- Cascading considerations for deletions
 - Implement case-insensitive uniqueness for names in models
-- Block product deletion if referenced in expense items
-- Category deletion impact on product relationships
-- Shop deletion impact on expense records
 
 #### Custom Exceptions
 
@@ -40,9 +33,7 @@
 - Add full-text search indexes for products (names/barcodes)
 - Support price comparisons across shops
 - Price accuracy:
-    - Store with proper currency rounding rules
     - Calculate and display unit prices (per kg/L)
-- Support fractional quantities (e.g., 0.5 kg)
 - Support expense returns
 
 
