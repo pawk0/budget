@@ -158,7 +158,7 @@ class ExpenseTagResponse(ExpenseTagCreate):
 
 # Bulk Tag Operations
 class BulkTagCreate(BaseSchema):
-    tag_ids: list[int] = Field(description="List of tag IDs to associate")
+    tag_ids: list[int]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -170,7 +170,7 @@ class BulkTagCreate(BaseSchema):
 
 
 class BulkIncomeTagCreate(BulkTagCreate):
-    income_id: int = Field(description="Income to associate tags with")
+    income_id: int
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -183,7 +183,7 @@ class BulkIncomeTagCreate(BulkTagCreate):
 
 
 class BulkTransferTagCreate(BulkTagCreate):
-    transfer_id: int = Field(description="Transfer to associate tags with")
+    transfer_id: int
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -196,7 +196,7 @@ class BulkTransferTagCreate(BulkTagCreate):
 
 
 class BulkExpenseTagCreate(BulkTagCreate):
-    expense_id: int = Field(description="Expense to associate tags with")
+    expense_id: int
 
     model_config = ConfigDict(
         json_schema_extra={
