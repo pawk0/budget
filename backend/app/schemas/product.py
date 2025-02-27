@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from .base import BaseSchema
+from . import BaseSchema
 
 
 # Product Category Schemas

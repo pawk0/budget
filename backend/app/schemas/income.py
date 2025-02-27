@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from .base import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
+from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
 
 # Income Category Schemas

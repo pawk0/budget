@@ -2,10 +2,10 @@ from datetime import datetime
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from .base import BaseSchema
-from .income import IncomeResponse
-from .transfer import TransferResponse
-from .expense import ExpenseResponse
+from . import BaseSchema
+from . import IncomeResponse
+from . import TransferResponse
+from . import ExpenseResponse
 
 
 # Tag Schemas
