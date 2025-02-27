@@ -12,6 +12,7 @@ from ..utils import utcnow
 # TODO: indexes
 # TODO: field naming (amount in user base / amount transaction / etc.)
 # TODO: Calculated Fields (CF)
+# TODO: Custom currencies that will not be auto updated
 
 # ---------------------------
 # Users & Related Entities
