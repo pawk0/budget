@@ -10,10 +10,7 @@ from ..utils import utcnow
 
 
 # TODO: indexes
-# TODO: field naming (amount in user base / amount transaction / etc.)
-# TODO: Calculated Fields (CF)
 # TODO: Custom currencies that will not be auto updated
-# TODO: `created_at` fields consistency, are they needed?
 
 # ---------------------------
 # Users & Related Entities
@@ -25,7 +22,6 @@ class User(SQLModel, table=True):
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
     base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
                                             ondelete="SET NULL", description="User's base currency")
-
 
     # Relationships:
     base_currency: Optional["Currency"] = Relationship(  # only base currency
@@ -474,11 +470,6 @@ class Expense(SQLModel, table=True):
                          description="Shop where the expense occurred")
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                                          description="Currency of the expense")
-    # TODO: amount_in_transaction_currency CF [from ExpensePaymentSplit or ExpenseItem, they are supposed to be equal anyway]
-    amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                    description="Total amount in transaction currency (e.g., USD)")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,  # TODO: CF
-                                             description="Total amount in user's base currency (e.g., EUR)")
     expense_date: datetime = Field(default_factory=utcnow, nullable=False,
                                    description="Date of the expense")
     note: Optional[str] = Field(default=None, description="Additional notes")
@@ -502,6 +493,36 @@ class Expense(SQLModel, table=True):
         cascade_delete=True,  # Delete tag associations when expense is deleted
         passive_deletes=False
     )
+
+    @computed_field
+    @property
+    def amount_in_transaction_currency(self) -> Decimal:
+        """
+        Compute the total amount in transaction currency for this expense.
+        This is calculated by summing the amounts from the associated payment splits.
+        If no splits are found, it falls back to summing the total price from expense items.
+        They are expected to be equal when both exist.
+        """
+        if len(self.expense_payment_splits) > 0:
+            total = sum(
+                (split.amount_in_transaction_currency for split in self.expense_payment_splits),
+                Decimal("0.00")
+            )
+        else:
+            total = sum(
+                (item.total_price for item in self.expense_items),
+                Decimal("0.00")
+            )
+        return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:
+        if self.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class ExpensePaymentSplit(SQLModel, table=True):
