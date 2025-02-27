@@ -10,7 +10,7 @@ from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
-    total_amount: MONETARY_FIELD
+    amount_in_transaction_currency: MONETARY_FIELD
     amount_in_user_currency: MONETARY_FIELD
     expense_date: datetime
     note: Optional[str] = None
@@ -22,7 +22,7 @@ class ExpenseCreate(ExpenseBase):
             "example": {
                 "shop_id": 1,
                 "transaction_currency_id": 1,
-                "total_amount": "156.78",
+                "amount_in_transaction_currency": "156.78",
                 "amount_in_user_currency": "156.78",
                 "expense_date": "2024-02-16T10:00:00Z",
                 "note": "Weekly grocery shopping"
@@ -42,7 +42,7 @@ class ExpenseResponse(ExpenseBase):
                 "user_id": 1,
                 "shop_id": 1,
                 "transaction_currency_id": 1,
-                "total_amount": "156.78",
+                "amount_in_transaction_currency": "156.78",
                 "amount_in_user_currency": "156.78",
                 "expense_date": "2024-02-16T10:00:00Z",
                 "note": "Weekly grocery shopping"
@@ -54,7 +54,7 @@ class ExpenseResponse(ExpenseBase):
 class ExpenseUpdate(BaseSchema):
     shop_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
-    total_amount: OPTIONAL_MONETARY_FIELD = None
+    amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_user_currency: OPTIONAL_MONETARY_FIELD = None
     expense_date: Optional[datetime] = None
     note: Optional[str] = None
@@ -62,7 +62,7 @@ class ExpenseUpdate(BaseSchema):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "total_amount": "162.45",
+                "amount_in_transaction_currency": "162.45",
                 "amount_in_user_currency": "162.45",
                 "note": "Added some items to the grocery list"
             }

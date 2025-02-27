@@ -249,7 +249,7 @@ class TaggedTransactions(BaseSchema):
                         "user_id": 1,
                         "shop_id": 1,
                         "transaction_currency_id": 1,
-                        "total_amount": "156.78",
+                        "amount_in_transaction_currency": "156.78",
                         "amount_in_user_currency": "156.78",
                         "expense_date": "2024-02-16T10:00:00Z",
                         "note": "Weekly grocery shopping"

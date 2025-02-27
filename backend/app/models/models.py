@@ -474,9 +474,9 @@ class Expense(SQLModel, table=True):
                          description="Shop where the expense occurred")
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                                          description="Currency of the expense")
-    # TODO: total_amount CF [from ExpensePaymentSplit or ExpenseItem, they are supposed to be equal anyway]
-    total_amount: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                  description="Total amount in transaction currency (e.g., USD)")
+    # TODO: amount_in_transaction_currency CF [from ExpensePaymentSplit or ExpenseItem, they are supposed to be equal anyway]
+    amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                                    description="Total amount in transaction currency (e.g., USD)")
     amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,  # TODO: CF
                                              description="Total amount in user's base currency (e.g., EUR)")
     expense_date: datetime = Field(default_factory=utcnow, nullable=False,
