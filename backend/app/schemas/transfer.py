@@ -4,6 +4,7 @@ from pydantic import ConfigDict
 
 from .base import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
+
 class TransferBase(BaseSchema):
     from_account_id: int
     to_account_id: int
@@ -12,6 +13,7 @@ class TransferBase(BaseSchema):
     amount_user_base: MONETARY_FIELD
     transfer_date: datetime
     note: Optional[str] = None
+
 
 class TransferCreate(TransferBase):
     model_config = ConfigDict(
@@ -27,6 +29,7 @@ class TransferCreate(TransferBase):
             }
         }
     )
+
 
 class TransferResponse(TransferBase):
     id: int
@@ -48,6 +51,7 @@ class TransferResponse(TransferBase):
         }
     )
 
+
 class TransferUpdate(BaseSchema):
     from_account_id: Optional[int] = None
     to_account_id: Optional[int] = None
@@ -66,4 +70,4 @@ class TransferUpdate(BaseSchema):
                 "note": "Updated transfer amount"
             }
         }
-    ) 
+    )

@@ -4,9 +4,11 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
 
+
 # Product Category Schemas
 class ProductCategoryBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
+
 
 class ProductCategoryCreate(ProductCategoryBase):
     model_config = ConfigDict(
@@ -16,6 +18,7 @@ class ProductCategoryCreate(ProductCategoryBase):
             }
         }
     )
+
 
 class ProductCategoryResponse(ProductCategoryBase):
     id: int
@@ -31,6 +34,7 @@ class ProductCategoryResponse(ProductCategoryBase):
         }
     )
 
+
 class ProductCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
@@ -41,6 +45,7 @@ class ProductCategoryUpdate(BaseSchema):
             }
         }
     )
+
 
 # Product Schemas
 class ProductBase(BaseSchema):
@@ -80,6 +85,7 @@ class ProductBase(BaseSchema):
         }
     )
 
+
 class ProductCreate(ProductBase):
     model_config = ConfigDict(
         json_schema_extra={
@@ -92,6 +98,7 @@ class ProductCreate(ProductBase):
             }
         }
     )
+
 
 class ProductResponse(ProductBase):
     id: int
@@ -110,6 +117,7 @@ class ProductResponse(ProductBase):
             }
         }
     )
+
 
 class ProductUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(
@@ -141,4 +149,4 @@ class ProductUpdate(BaseSchema):
                 "package_size": "2.0"
             }
         }
-    ) 
+    )

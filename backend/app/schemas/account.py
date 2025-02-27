@@ -4,10 +4,12 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
 
+
 # Account Group Schemas
 class AccountGroupBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
     note: Optional[str] = None
+
 
 class AccountGroupCreate(AccountGroupBase):
     model_config = ConfigDict(
@@ -18,6 +20,7 @@ class AccountGroupCreate(AccountGroupBase):
             }
         }
     )
+
 
 class AccountGroupResponse(AccountGroupBase):
     id: int
@@ -34,6 +37,7 @@ class AccountGroupResponse(AccountGroupBase):
         }
     )
 
+
 class AccountGroupUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
     note: Optional[str] = None
@@ -47,6 +51,7 @@ class AccountGroupUpdate(BaseSchema):
         }
     )
 
+
 # Bank Account Schemas
 class BankAccountBase(BaseSchema):
     account_group_id: int
@@ -55,6 +60,7 @@ class BankAccountBase(BaseSchema):
     note: Optional[str] = None
     include_in_total: bool = True
     is_visible: bool = True
+
 
 class BankAccountCreate(BankAccountBase):
     model_config = ConfigDict(
@@ -69,6 +75,7 @@ class BankAccountCreate(BankAccountBase):
             }
         }
     )
+
 
 class BankAccountResponse(BankAccountBase):
     id: int
@@ -91,6 +98,7 @@ class BankAccountResponse(BankAccountBase):
         }
     )
 
+
 class BankAccountUpdate(BaseSchema):
     account_group_id: Optional[int] = None
     currency_id: Optional[int] = None
@@ -107,4 +115,4 @@ class BankAccountUpdate(BaseSchema):
                 "include_in_total": True
             }
         }
-    ) 
+    )

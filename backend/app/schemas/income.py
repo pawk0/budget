@@ -4,9 +4,11 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
+
 # Income Category Schemas
 class IncomeCategoryBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
+
 
 class IncomeCategoryCreate(IncomeCategoryBase):
     model_config = ConfigDict(
@@ -16,6 +18,7 @@ class IncomeCategoryCreate(IncomeCategoryBase):
             }
         }
     )
+
 
 class IncomeCategoryResponse(IncomeCategoryBase):
     id: int
@@ -31,6 +34,7 @@ class IncomeCategoryResponse(IncomeCategoryBase):
         }
     )
 
+
 class IncomeCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
@@ -42,6 +46,7 @@ class IncomeCategoryUpdate(BaseSchema):
         }
     )
 
+
 # Income Schemas
 class IncomeBase(BaseSchema):
     bank_account_id: int
@@ -52,6 +57,7 @@ class IncomeBase(BaseSchema):
     amount_in_bank_account_currency: MONETARY_FIELD
     income_date: datetime
     note: Optional[str] = None
+
 
 class IncomeCreate(IncomeBase):
     model_config = ConfigDict(
@@ -68,6 +74,7 @@ class IncomeCreate(IncomeBase):
             }
         }
     )
+
 
 class IncomeResponse(IncomeBase):
     id: int
@@ -90,6 +97,7 @@ class IncomeResponse(IncomeBase):
         }
     )
 
+
 class IncomeUpdate(BaseSchema):
     bank_account_id: Optional[int] = None
     income_category_id: Optional[int] = None
@@ -109,4 +117,4 @@ class IncomeUpdate(BaseSchema):
                 "note": "Updated salary amount for February"
             }
         }
-    ) 
+    )

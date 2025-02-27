@@ -7,9 +7,11 @@ from .income import IncomeResponse
 from .transfer import TransferResponse
 from .expense import ExpenseResponse
 
+
 # Tag Schemas
 class TagBase(BaseSchema):
     name: Annotated[str, Field(min_length=1, max_length=30)]
+
 
 class TagCreate(TagBase):
     model_config = ConfigDict(
@@ -19,6 +21,7 @@ class TagCreate(TagBase):
             }
         }
     )
+
 
 class TagResponse(TagBase):
     id: int
@@ -36,6 +39,7 @@ class TagResponse(TagBase):
         }
     )
 
+
 class TagUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=1, max_length=30)] = None
 
@@ -47,9 +51,11 @@ class TagUpdate(BaseSchema):
         }
     )
 
+
 # Tag Association Base
 class TagAssociationBase(BaseSchema):
     tag_id: int
+
 
 # Income Tag Associations
 class IncomeTagCreate(TagAssociationBase):
@@ -63,6 +69,7 @@ class IncomeTagCreate(TagAssociationBase):
             }
         }
     )
+
 
 class IncomeTagResponse(IncomeTagCreate):
     id: int
@@ -82,6 +89,7 @@ class IncomeTagResponse(IncomeTagCreate):
         }
     )
 
+
 # Transfer Tag Associations
 class TransferTagCreate(TagAssociationBase):
     transfer_id: int
@@ -94,6 +102,7 @@ class TransferTagCreate(TagAssociationBase):
             }
         }
     )
+
 
 class TransferTagResponse(TransferTagCreate):
     id: int
@@ -113,6 +122,7 @@ class TransferTagResponse(TransferTagCreate):
         }
     )
 
+
 # Expense Tag Associations
 class ExpenseTagCreate(TagAssociationBase):
     expense_id: int
@@ -125,6 +135,7 @@ class ExpenseTagCreate(TagAssociationBase):
             }
         }
     )
+
 
 class ExpenseTagResponse(ExpenseTagCreate):
     id: int
@@ -144,6 +155,7 @@ class ExpenseTagResponse(ExpenseTagCreate):
         }
     )
 
+
 # Bulk Tag Operations
 class BulkTagCreate(BaseSchema):
     tag_ids: list[int] = Field(description="List of tag IDs to associate")
@@ -155,6 +167,7 @@ class BulkTagCreate(BaseSchema):
             }
         }
     )
+
 
 class BulkIncomeTagCreate(BulkTagCreate):
     income_id: int = Field(description="Income to associate tags with")
@@ -168,6 +181,7 @@ class BulkIncomeTagCreate(BulkTagCreate):
         }
     )
 
+
 class BulkTransferTagCreate(BulkTagCreate):
     transfer_id: int = Field(description="Transfer to associate tags with")
 
@@ -180,6 +194,7 @@ class BulkTransferTagCreate(BulkTagCreate):
         }
     )
 
+
 class BulkExpenseTagCreate(BulkTagCreate):
     expense_id: int = Field(description="Expense to associate tags with")
 
@@ -191,6 +206,7 @@ class BulkExpenseTagCreate(BulkTagCreate):
             }
         }
     )
+
 
 class TaggedTransactions(BaseSchema):
     incomes: list[IncomeResponse] = Field(default_factory=list)
@@ -241,4 +257,4 @@ class TaggedTransactions(BaseSchema):
                 ]
             }
         }
-    ) 
+    )

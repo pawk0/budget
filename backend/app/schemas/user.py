@@ -4,8 +4,10 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
 
+
 class UserBase(BaseSchema):
     login: Annotated[str, Field(min_length=3, max_length=20)]
+
 
 class UserCreate(UserBase):
     password: Annotated[str, Field(min_length=5, max_length=255)]
@@ -18,6 +20,7 @@ class UserCreate(UserBase):
             }
         }
     )
+
 
 class UserResponse(UserBase):
     id: int
@@ -35,6 +38,7 @@ class UserResponse(UserBase):
         }
     )
 
+
 class UserUpdate(BaseSchema):
     login: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
     password: Annotated[Optional[str], Field(min_length=5, max_length=255)] = None
@@ -46,4 +50,4 @@ class UserUpdate(BaseSchema):
                 "password": "newpassword123"
             }
         }
-    ) 
+    )

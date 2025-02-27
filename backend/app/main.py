@@ -22,10 +22,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # Create database tables on startup
 @app.on_event("startup")
 def on_startup():
     create_db_and_tables()
+
 
 # Include routers
 app.include_router(auth.router)

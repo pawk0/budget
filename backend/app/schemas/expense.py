@@ -5,6 +5,7 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
+
 # Expense Schemas
 class ExpenseBase(BaseSchema):
     shop_id: int
@@ -13,6 +14,7 @@ class ExpenseBase(BaseSchema):
     amount_in_user_currency: MONETARY_FIELD
     expense_date: datetime
     note: Optional[str] = None
+
 
 class ExpenseCreate(ExpenseBase):
     model_config = ConfigDict(
@@ -27,6 +29,7 @@ class ExpenseCreate(ExpenseBase):
             }
         }
     )
+
 
 class ExpenseResponse(ExpenseBase):
     id: int
@@ -47,6 +50,7 @@ class ExpenseResponse(ExpenseBase):
         }
     )
 
+
 class ExpenseUpdate(BaseSchema):
     shop_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
@@ -65,6 +69,7 @@ class ExpenseUpdate(BaseSchema):
         }
     )
 
+
 # Expense Payment Split Schemas
 class ExpensePaymentSplitBase(BaseSchema):
     expense_id: int
@@ -72,6 +77,7 @@ class ExpensePaymentSplitBase(BaseSchema):
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_account_currency: MONETARY_FIELD
     amount_in_user_currency: MONETARY_FIELD
+
 
 class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
     model_config = ConfigDict(
@@ -85,6 +91,7 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
             }
         }
     )
+
 
 class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
     id: int
@@ -104,6 +111,7 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
         }
     )
 
+
 class ExpensePaymentSplitUpdate(BaseSchema):
     amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_account_currency: OPTIONAL_MONETARY_FIELD = None
@@ -119,6 +127,7 @@ class ExpensePaymentSplitUpdate(BaseSchema):
         }
     )
 
+
 # Expense Item Schemas
 class ExpenseItemBase(BaseSchema):
     expense_id: int
@@ -126,6 +135,7 @@ class ExpenseItemBase(BaseSchema):
     quantity: Annotated[Decimal, Field(max_digits=10, decimal_places=4)]
     unit_price: MONETARY_FIELD
     total_price: MONETARY_FIELD
+
 
 class ExpenseItemCreate(ExpenseItemBase):
     model_config = ConfigDict(
@@ -139,6 +149,7 @@ class ExpenseItemCreate(ExpenseItemBase):
             }
         }
     )
+
 
 class ExpenseItemResponse(ExpenseItemBase):
     id: int
@@ -158,6 +169,7 @@ class ExpenseItemResponse(ExpenseItemBase):
         }
     )
 
+
 class ExpenseItemUpdate(BaseSchema):
     product_id: Optional[int] = None
     quantity: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4)] = None
@@ -172,4 +184,4 @@ class ExpenseItemUpdate(BaseSchema):
                 "total_price": "11.97"
             }
         }
-    ) 
+    )

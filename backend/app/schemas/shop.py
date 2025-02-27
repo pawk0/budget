@@ -3,8 +3,10 @@ from pydantic import Field, ConfigDict
 
 from .base import BaseSchema
 
+
 class ShopBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
+
 
 class ShopCreate(ShopBase):
     model_config = ConfigDict(
@@ -14,6 +16,7 @@ class ShopCreate(ShopBase):
             }
         }
     )
+
 
 class ShopResponse(ShopBase):
     id: int
@@ -29,6 +32,7 @@ class ShopResponse(ShopBase):
         }
     )
 
+
 class ShopUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
 
@@ -38,4 +42,4 @@ class ShopUpdate(BaseSchema):
                 "name": "Walmart Hypermarket"
             }
         }
-    ) 
+    )
