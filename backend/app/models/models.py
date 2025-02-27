@@ -392,10 +392,10 @@ class Transfer(SQLModel, table=True):
         foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Source bank account")
     to_account_id: int = Field(
         foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Destination bank account")
-    amount_from: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                 description="Amount deducted from source account (in source account currency)")
-    amount_to: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                               description="Amount credited to destination account (in destination account currency)")
+    amount_in_source_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                               description="Amount deducted from source account (in source account currency)")
+    amount_in_destination_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                                    description="Amount credited to destination account (in destination account currency)")
     transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
                                     description="Transfer creation timestamp")
     note: Optional[str] = Field(default=None, description="Additional notes")
@@ -430,15 +430,15 @@ class Transfer(SQLModel, table=True):
         currency_user_id = self.user.base_currency_id
 
         if currency_from_id == currency_user_id == currency_to_id:
-            return self.amount_from
+            return self.amount_in_source_currency
 
         if currency_from_id == currency_user_id != currency_to_id:
-            return self.amount_from
+            return self.amount_in_source_currency
 
         if currency_to_id == currency_user_id != currency_from_id:
-            return self.amount_to
+            return self.amount_in_destination_currency
 
-        value = self.amount_from / self.from_account.currency.exchange_rate  # amount / EURPLN rate
+        value = self.amount_in_source_currency / self.from_account.currency.exchange_rate  # amount / EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
