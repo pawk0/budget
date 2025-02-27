@@ -238,7 +238,7 @@ class TaggedTransactions(BaseSchema):
                         "to_account_id": 2,
                         "amount_from": "1000.00",
                         "amount_to": "230.00",
-                        "amount_user_base": "1000.00",
+                        "amount_in_user_currency": "1000.00",
                         "transfer_date": "2024-02-16T10:00:00Z",
                         "note": "Transfer to EUR account"
                     }

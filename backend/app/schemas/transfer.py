@@ -32,7 +32,7 @@ class TransferCreate(TransferBase):
 class TransferResponse(TransferBase):
     id: int
     user_id: int
-    amount_user_base: MONETARY_FIELD
+    amount_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,7 +43,7 @@ class TransferResponse(TransferBase):
                 "to_account_id": 2,
                 "amount_from": "1000.00",
                 "amount_to": "230.00",
-                "amount_user_base": "1000.00",
+                "amount_in_user_currency": "1000.00",
                 "transfer_date": "2024-02-16T10:00:00Z",
                 "note": "Transfer to EUR account"
             }
@@ -64,7 +64,7 @@ class TransferUpdate(BaseSchema):
             "example": {
                 "amount_from": "1200.00",
                 "amount_to": "276.00",
-                "amount_user_base": "1200.00",
+                "amount_in_user_currency": "1200.00",
                 "note": "Updated transfer amount"
             }
         }

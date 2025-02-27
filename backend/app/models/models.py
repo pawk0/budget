@@ -424,7 +424,7 @@ class Transfer(SQLModel, table=True):
 
     @computed_field
     @property
-    def amount_user_base(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
+    def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
         currency_from_id = self.from_account.currency.id
         currency_to_id = self.to_account.currency.id
         currency_user_id = self.user.base_currency_id
