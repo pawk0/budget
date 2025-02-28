@@ -16,7 +16,7 @@ router = APIRouter(
 
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def create_user(
+def create_user(
         user: UserCreate,
         session: Session = Depends(get_session)
 ):
@@ -29,7 +29,7 @@ async def create_user(
 
 
 @router.get("/me", response_model=UserResponse)
-async def read_users_me(
+def read_users_me(
         current_user: Annotated[User, Depends(get_current_user)]
 ):
     """Get current user information."""
@@ -37,7 +37,7 @@ async def read_users_me(
 
 
 @router.patch("/me", response_model=UserResponse)
-async def update_user(
+def update_user(
         user_update: UserUpdate,
         current_user: Annotated[User, Depends(get_current_user)],
         session: Session = Depends(get_session)

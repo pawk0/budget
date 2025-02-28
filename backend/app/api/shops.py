@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.get("/{shop_id}", response_model=ShopResponse)
-async def get_shop(
+def get_shop(
         shop_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -24,7 +24,7 @@ async def get_shop(
 
 
 @router.get("", response_model=list[ShopResponse])
-async def get_shops(
+def get_shops(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -33,7 +33,7 @@ async def get_shops(
 
 
 @router.post("", response_model=ShopResponse, status_code=status.HTTP_201_CREATED)
-async def create_shop(
+def create_shop(
         shop: ShopCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -46,7 +46,7 @@ async def create_shop(
 
 
 @router.patch("/{shop_id}", response_model=ShopResponse)
-async def update_shop(
+def update_shop(
         shop_id: int,
         shop_update: ShopUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -60,7 +60,7 @@ async def update_shop(
 
 
 @router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_shop(
+def delete_shop(
         shop_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

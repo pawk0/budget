@@ -17,7 +17,7 @@ router = APIRouter(
 
 
 @router.get("/{currency_id}", response_model=CurrencyResponse)
-async def get_currency(
+def get_currency(
         currency_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -27,7 +27,7 @@ async def get_currency(
 
 
 @router.get("/", response_model=list[CurrencyResponse])
-async def get_currencies(
+def get_currencies(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -36,7 +36,7 @@ async def get_currencies(
 
 
 @router.post("/", response_model=CurrencyResponse, status_code=status.HTTP_201_CREATED)
-async def create_currency(
+def create_currency(
         currency: CurrencyCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -49,7 +49,7 @@ async def create_currency(
 
 
 @router.patch("/{currency_id}", response_model=CurrencyResponse)
-async def update_currency(
+def update_currency(
         currency_id: int,
         currency_update: CurrencyUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -68,7 +68,7 @@ async def update_currency(
 
 
 @router.delete("/{currency_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_currency(
+def delete_currency(
         currency_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

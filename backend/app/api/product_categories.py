@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.get("/{category_id}", response_model=ProductCategoryResponse)
-async def get_product_category(
+def get_product_category(
         category_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -24,7 +24,7 @@ async def get_product_category(
 
 
 @router.get("/", response_model=list[ProductCategoryResponse])
-async def get_product_categories(
+def get_product_categories(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -33,7 +33,7 @@ async def get_product_categories(
 
 
 @router.post("/", response_model=ProductCategoryResponse, status_code=status.HTTP_201_CREATED)
-async def create_product_category(
+def create_product_category(
         category: ProductCategoryCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -46,7 +46,7 @@ async def create_product_category(
 
 
 @router.patch("/{category_id}", response_model=ProductCategoryResponse)
-async def update_product_category(
+def update_product_category(
         category_id: int,
         category_update: ProductCategoryUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -65,7 +65,7 @@ async def update_product_category(
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_product_category(
+def delete_product_category(
         category_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

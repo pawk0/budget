@@ -13,7 +13,7 @@ router = APIRouter(
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
-async def get_product(
+def get_product(
         product_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -23,7 +23,7 @@ async def get_product(
 
 
 @router.get("/", response_model=list[ProductResponse])
-async def get_products(
+def get_products(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -32,7 +32,7 @@ async def get_products(
 
 
 @router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
-async def create_product(
+def create_product(
         product: ProductCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -45,7 +45,7 @@ async def create_product(
 
 
 @router.patch("/{product_id}", response_model=ProductResponse)
-async def update_product(
+def update_product(
         product_id: int,
         product_update: ProductUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -64,7 +64,7 @@ async def update_product(
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_product(
+def delete_product(
         product_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

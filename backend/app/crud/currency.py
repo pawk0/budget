@@ -6,7 +6,7 @@ from ..models import Currency, User
 from ..schemas import CurrencyCreate, CurrencyUpdate
 
 
-def validate_currency_data(
+def validate_currency_data_duplicates(
         session: Session,
         user_id: int,
         currency_data: CurrencyCreate | CurrencyUpdate,
@@ -81,7 +81,7 @@ def create_currency(
         currency: CurrencyCreate
 ) -> Currency:
     """Create a new currency for a user."""
-    validate_currency_data(session, user_id, currency)
+    validate_currency_data_duplicates(session, user_id, currency)
 
     db_currency = Currency(
         user_id=user_id,
@@ -92,6 +92,7 @@ def create_currency(
     )
     session.add(db_currency)
     return db_currency
+
 
 # TODO: Ensure the user's base currency cannot have its exchange_rate changed from 1.0.
 # TODO: Prevent updating the ISO code of the user's base currency if the user has other currencies (to avoid breaking exchange rate relationships).
@@ -104,7 +105,7 @@ def update_currency(
 ) -> Currency:
     """Update a currency."""
     db_currency = get_currency(session, user_id, currency_id)
-    validate_currency_data(session, user_id, currency_update, currency_id)
+    validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
 
     # Update fields
     update_data = currency_update.model_dump(exclude_unset=True)

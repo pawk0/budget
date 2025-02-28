@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.get("/{account_id}", response_model=BankAccountResponse)
-async def get_bank_account(
+def get_bank_account(
         account_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -24,7 +24,7 @@ async def get_bank_account(
 
 
 @router.get("/", response_model=list[BankAccountResponse])
-async def get_bank_accounts(
+def get_bank_accounts(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -33,7 +33,7 @@ async def get_bank_accounts(
 
 
 @router.post("/", response_model=BankAccountResponse, status_code=status.HTTP_201_CREATED)
-async def create_bank_account(
+def create_bank_account(
         account: BankAccountCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -46,7 +46,7 @@ async def create_bank_account(
 
 
 @router.patch("/{account_id}", response_model=BankAccountResponse)
-async def update_bank_account(
+def update_bank_account(
         account_id: int,
         account_update: BankAccountUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -65,7 +65,7 @@ async def update_bank_account(
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_bank_account(
+def delete_bank_account(
         account_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

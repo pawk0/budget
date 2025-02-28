@@ -23,7 +23,7 @@ router = APIRouter(
 
 # Expense routes
 @router.get("/{expense_id}", response_model=ExpenseResponse)
-async def get_expense(
+def get_expense(
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -33,7 +33,7 @@ async def get_expense(
 
 
 @router.get("", response_model=list[ExpenseResponse])
-async def get_expenses(
+def get_expenses(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -42,7 +42,7 @@ async def get_expenses(
 
 
 @router.post("", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
-async def create_expense(
+def create_expense(
         expense: ExpenseCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -55,7 +55,7 @@ async def create_expense(
 
 
 @router.patch("/{expense_id}", response_model=ExpenseResponse)
-async def update_expense(
+def update_expense(
         expense_id: int,
         expense_update: ExpenseUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -74,7 +74,7 @@ async def update_expense(
 
 
 @router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_expense(
+def delete_expense(
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -86,7 +86,7 @@ async def delete_expense(
 
 # Expense Item routes
 @router.get("/{expense_id}/items", response_model=list[ExpenseItemResponse])
-async def get_expense_items(
+def get_expense_items(
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -96,7 +96,7 @@ async def get_expense_items(
 
 
 @router.post("/items", response_model=ExpenseItemResponse, status_code=status.HTTP_201_CREATED)
-async def create_expense_item(
+def create_expense_item(
         item: ExpenseItemCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -109,7 +109,7 @@ async def create_expense_item(
 
 
 @router.patch("/items/{item_id}", response_model=ExpenseItemResponse)
-async def update_expense_item(
+def update_expense_item(
         item_id: int,
         item_update: ExpenseItemUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -128,7 +128,7 @@ async def update_expense_item(
 
 
 @router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_expense_item(
+def delete_expense_item(
         item_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -140,7 +140,7 @@ async def delete_expense_item(
 
 # Expense Payment Split routes
 @router.get("/{expense_id}/payment-splits", response_model=list[ExpensePaymentSplitResponse])
-async def get_expense_payment_splits(
+def get_expense_payment_splits(
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -150,7 +150,7 @@ async def get_expense_payment_splits(
 
 
 @router.post("/payment-splits", response_model=ExpensePaymentSplitResponse, status_code=status.HTTP_201_CREATED)
-async def create_expense_payment_split(
+def create_expense_payment_split(
         split: ExpensePaymentSplitCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -163,7 +163,7 @@ async def create_expense_payment_split(
 
 
 @router.patch("/payment-splits/{split_id}", response_model=ExpensePaymentSplitResponse)
-async def update_expense_payment_split(
+def update_expense_payment_split(
         split_id: int,
         split_update: ExpensePaymentSplitUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -182,7 +182,7 @@ async def update_expense_payment_split(
 
 
 @router.delete("/payment-splits/{split_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_expense_payment_split(
+def delete_expense_payment_split(
         split_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

@@ -22,7 +22,7 @@ router = APIRouter(
 
 
 @router.get("/{tag_id}", response_model=TagResponse)
-async def get_tag(
+def get_tag(
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -33,7 +33,7 @@ async def get_tag(
 
 # Tag routes
 @router.get("", response_model=list[TagResponse])
-async def get_tags(
+def get_tags(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -42,7 +42,7 @@ async def get_tags(
 
 
 @router.post("", response_model=TagResponse, status_code=status.HTTP_201_CREATED)
-async def create_tag(
+def create_tag(
         tag: TagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -55,7 +55,7 @@ async def create_tag(
 
 
 @router.patch("/{tag_id}", response_model=TagResponse)
-async def update_tag(
+def update_tag(
         tag_id: int,
         tag_update: TagUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -69,7 +69,7 @@ async def update_tag(
 
 
 @router.delete("/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_tag(
+def delete_tag(
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -81,7 +81,7 @@ async def delete_tag(
 
 # Income Tag routes
 @router.get("/income/{income_id}", response_model=list[TagResponse])
-async def get_income_tags(
+def get_income_tags(
         income_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -91,7 +91,7 @@ async def get_income_tags(
 
 
 @router.post("/income", response_model=TagResponse, status_code=status.HTTP_201_CREATED)
-async def add_income_tag(
+def add_income_tag(
         tag_assoc: IncomeTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -105,7 +105,7 @@ async def add_income_tag(
 
 
 @router.delete("/income/{income_id}/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_income_tag(
+def remove_income_tag(
         income_id: int,
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
@@ -118,7 +118,7 @@ async def remove_income_tag(
 
 # Transfer Tag routes
 @router.get("/transfer/{transfer_id}", response_model=list[TagResponse])
-async def get_transfer_tags(
+def get_transfer_tags(
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -128,7 +128,7 @@ async def get_transfer_tags(
 
 
 @router.post("/transfer", response_model=TagResponse, status_code=status.HTTP_201_CREATED)
-async def add_transfer_tag(
+def add_transfer_tag(
         tag_assoc: TransferTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -141,7 +141,7 @@ async def add_transfer_tag(
 
 
 @router.delete("/transfer/{transfer_id}/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_transfer_tag(
+def remove_transfer_tag(
         transfer_id: int,
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
@@ -154,7 +154,7 @@ async def remove_transfer_tag(
 
 # Expense Tag routes
 @router.get("/expense/{expense_id}", response_model=list[TagResponse])
-async def get_expense_tags(
+def get_expense_tags(
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -164,7 +164,7 @@ async def get_expense_tags(
 
 
 @router.post("/expense", response_model=TagResponse, status_code=status.HTTP_201_CREATED)
-async def add_expense_tag(
+def add_expense_tag(
         tag_assoc: ExpenseTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -177,7 +177,7 @@ async def add_expense_tag(
 
 
 @router.delete("/expense/{expense_id}/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_expense_tag(
+def remove_expense_tag(
         expense_id: int,
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
@@ -190,7 +190,7 @@ async def remove_expense_tag(
 
 # Get transactions by tag
 @router.get("/{tag_id}/transactions", response_model=TaggedTransactions)
-async def get_transactions_by_tag(
+def get_transactions_by_tag(
         tag_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -201,7 +201,7 @@ async def get_transactions_by_tag(
 
 # Bulk tag operations
 @router.post("/income/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-async def add_income_tags_bulk(
+def add_income_tags_bulk(
         bulk_tag_assoc: BulkIncomeTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -214,7 +214,7 @@ async def add_income_tags_bulk(
 
 
 @router.post("/transfer/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-async def add_transfer_tags_bulk(
+def add_transfer_tags_bulk(
         bulk_tag_assoc: BulkTransferTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -227,7 +227,7 @@ async def add_transfer_tags_bulk(
 
 
 @router.post("/expense/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-async def add_expense_tags_bulk(
+def add_expense_tags_bulk(
         bulk_tag_assoc: BulkExpenseTagCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

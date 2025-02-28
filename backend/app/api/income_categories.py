@@ -13,7 +13,7 @@ router = APIRouter(
 
 
 @router.get("/{category_id}", response_model=IncomeCategoryResponse)
-async def get_income_category(
+def get_income_category(
         category_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -23,7 +23,7 @@ async def get_income_category(
 
 
 @router.get("", response_model=list[IncomeCategoryResponse])
-async def get_income_categories(
+def get_income_categories(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -32,7 +32,7 @@ async def get_income_categories(
 
 
 @router.post("", response_model=IncomeCategoryResponse, status_code=status.HTTP_201_CREATED)
-async def create_income_category(
+def create_income_category(
         category: IncomeCategoryCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -45,7 +45,7 @@ async def create_income_category(
 
 
 @router.patch("/{category_id}", response_model=IncomeCategoryResponse)
-async def update_income_category(
+def update_income_category(
         category_id: int,
         category_update: IncomeCategoryUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -64,7 +64,7 @@ async def update_income_category(
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_income_category(
+def delete_income_category(
         category_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

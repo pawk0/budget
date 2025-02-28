@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.get("/{group_id}", response_model=AccountGroupResponse)
-async def get_account_group(
+def get_account_group(
         group_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -24,7 +24,7 @@ async def get_account_group(
 
 
 @router.get("/", response_model=list[AccountGroupResponse])
-async def get_account_groups(
+def get_account_groups(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -33,7 +33,7 @@ async def get_account_groups(
 
 
 @router.post("/", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
-async def create_account_group(
+def create_account_group(
         group: AccountGroupCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -46,7 +46,7 @@ async def create_account_group(
 
 
 @router.patch("/{group_id}", response_model=AccountGroupResponse)
-async def update_account_group(
+def update_account_group(
         group_id: int,
         group_update: AccountGroupUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -65,7 +65,7 @@ async def update_account_group(
 
 
 @router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_account_group(
+def delete_account_group(
         group_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

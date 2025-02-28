@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.get("/{transfer_id}", response_model=TransferResponse)
-async def get_transfer(
+def get_transfer(
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -24,7 +24,7 @@ async def get_transfer(
 
 
 @router.get("", response_model=list[TransferResponse])
-async def get_transfers(
+def get_transfers(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -33,7 +33,7 @@ async def get_transfers(
 
 
 @router.post("", response_model=TransferResponse, status_code=status.HTTP_201_CREATED)
-async def create_transfer(
+def create_transfer(
         transfer: TransferCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -46,7 +46,7 @@ async def create_transfer(
 
 
 @router.patch("/{transfer_id}", response_model=TransferResponse)
-async def update_transfer(
+def update_transfer(
         transfer_id: int,
         transfer_update: TransferUpdate,
         user_id: int = Depends(get_valid_user_id),
@@ -65,7 +65,7 @@ async def update_transfer(
 
 
 @router.delete("/{transfer_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_transfer(
+def delete_transfer(
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
