@@ -40,6 +40,7 @@ class UserResponse(UserBase):
 class UserUpdate(BaseSchema):
     login: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
     password: Annotated[Optional[str], Field(min_length=5, max_length=255)] = None
+    base_currency_id: Optional[int] = None
 
     model_config = ConfigDict(
         json_schema_extra={

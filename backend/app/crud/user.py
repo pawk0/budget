@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from decimal import Decimal
 from ..models import User, Currency
-from ..schemas import UserCreate
+from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 
 
@@ -49,3 +49,9 @@ def create_user(session: Session, user: UserCreate) -> User:
     db_user.base_currency = default_currency
 
     return db_user
+
+
+# TODO: Prevent setting User's base currency as custom.
+# TODO: Prevent setting custom currency as User's base
+def update_user(session: Session, user: UserUpdate) -> User:
+    pass
