@@ -571,7 +571,7 @@ def get_transactions_by_tag(
     )
     expenses = session.exec(statement_expenses).all()
 
-    return TaggedTransactions(  # TODO: test if there should be incomes, etc. or these IncomeResponse, etc.
+    return TaggedTransactions(
         incomes=[IncomeResponse.model_validate(inc) for inc in incomes],
         transfers=[TransferResponse.model_validate(t) for t in transfers],
         expenses=[ExpenseResponse.model_validate(e) for e in expenses]

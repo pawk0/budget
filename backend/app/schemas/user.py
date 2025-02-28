@@ -46,7 +46,8 @@ class UserUpdate(BaseSchema):
         json_schema_extra={
             "example": {
                 "login": "johndoe_new",
-                "password": "newpassword123"
+                "password": "newpassword123",
+                "base_currency_id": 2
             }
         }
     )

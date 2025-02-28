@@ -94,7 +94,6 @@ def create_currency(
     return db_currency
 
 # TODO: Ensure the user's base currency cannot have its exchange_rate changed from 1.0.
-# TODO: Prevent setting User's base currency as custom.
 # TODO: Prevent updating the ISO code of the user's base currency if the user has other currencies (to avoid breaking exchange rate relationships).
 # TODO: Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions (incomes, expenses, transfers, Accounts etc.).
 def update_currency(
