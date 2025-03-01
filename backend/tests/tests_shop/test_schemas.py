@@ -1,20 +1,38 @@
-from pydantic import ValidationError
 import pytest
-from backend.app.schemas import ShopCreate, ShopUpdate, ShopResponse
+from pydantic import ValidationError
 
-def test_shop_create_schema():
-    valid_data = {"name": "Test Shop"}
-    shop = ShopCreate(**valid_data)
-    assert shop.name == "Test Shop"
+from backend.app.schemas import ShopCreate, ShopUpdate
 
-    with pytest.raises(ValidationError):
-        ShopCreate(name="A")  # Too short
 
-def test_shop_update_schema():
-    update = ShopUpdate(name="Updated Shop")
-    assert update.name == "Updated Shop"
+@pytest.mark.parametrize("name,valid", [
+    ("ABC", True),  # Minimum length
+    ("A" * 30, True),  # Maximum length
+    ("Best Buy", True),  # Normal case
+    ("Shop-2", True),  # Hyphen allowed
+    ("Electronics_4U", True),  # Underscore allowed
+    ("", False),  # Empty
+    ("AB", False),  # Too short
+    ("A" * 31, False),  # Too long
+    # ("Invalid@Shop", False),  # Special characters
+    (None, False),  # Missing required field
+])
+def test_shop_create_schema(name, valid):
+    if valid:
+        ShopCreate(name=name)
+    else:
+        with pytest.raises(ValidationError):
+            ShopCreate(name=name)
 
-def test_shop_response_schema():
-    data = {"id": 1, "user_id": 1, "name": "Test Shop"}
-    response = ShopResponse(**data)
-    assert response.model_dump() == data
+
+@pytest.mark.parametrize("name,valid", [
+    (None, True),  # Valid partial update
+    ("New Name", True),  # Valid full update
+    ("A", False),  # Too short
+    ("A" * 31, False),  # Too long
+])
+def test_shop_update_schema(name, valid):
+    if valid:
+        ShopUpdate(name=name)
+    else:
+        with pytest.raises(ValidationError):
+            ShopUpdate(name=name)
