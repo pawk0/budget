@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 from datetime import timedelta
 from fastapi.testclient import TestClient
@@ -6,12 +8,22 @@ from sqlmodel.pool import StaticPool
 
 from backend.app.main import app
 from backend.app.database import get_session as get_prod_session
-from backend.app.models import User
+from backend.app.models import User, Currency
 from backend.app.security import get_password_hash, create_access_token
 
 # Configurable test credentials
 TEST_USER_LOGIN = "testuser"
 TEST_USER_PASSWORD = "testpass123"
+
+
+def create_default_currency(user_id: int) -> Currency:
+    return Currency(
+        name="Polski Złoty",
+        iso_code="PLN",
+        exchange_rate=Decimal("1.0"),
+        user_id=user_id,
+        is_custom=False,
+    )
 
 
 @pytest.fixture(name="session")
@@ -64,6 +76,14 @@ def test_user(session: Session):
         password_hash=get_password_hash(TEST_USER_PASSWORD)
     )
     session.add(user)
+    session.flush()
+    # Create default currency
+    default_currency = create_default_currency(user.id)
+    session.add(default_currency)
+    user.base_currency = default_currency
+
     session.commit()
     session.refresh(user)
+    session.refresh(default_currency)
+
     return user
