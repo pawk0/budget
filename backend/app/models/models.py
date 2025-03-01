@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from pydantic import computed_field
 from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import UniqueConstraint, Index, text
+from sqlalchemy import UniqueConstraint, Index, text, Column, Integer, ForeignKey
 
 from ..utils import utcnow
 
@@ -19,9 +19,20 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
-                                            ondelete="SET NULL", description="User's base currency")
-
+    # allow SQLAlchemy to create the constraint after both tables exist and drop it appropriately.
+    base_currency_id: Optional[int] = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey(
+                "currencies.id",
+                name="fk_user_base_currency_id",
+                ondelete="SET NULL",
+                use_alter=True
+            ),
+            nullable=True
+        ),
+        description="User's base currency"
+    )
     # Relationships:
     base_currency: Optional["Currency"] = Relationship(  # only base currency
         sa_relationship_kwargs={
