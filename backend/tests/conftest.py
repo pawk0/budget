@@ -14,20 +14,24 @@ TEST_USER_LOGIN = "testuser"
 TEST_USER_PASSWORD = "testpass123"
 
 
-# Test database setup
 @pytest.fixture(name="session")
 def session_fixture():
+    # Create new isolated in-memory database for each test
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool
     )
-    SQLModel.metadata.create_all(engine)
-    with Session(engine) as session:
-        yield session
 
-    # Drop tables after the test to clear state
-    SQLModel.metadata.drop_all(engine)
+    # Create fresh tables for each test
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        yield session  # Test runs with this session
+
+    # Cleanup after test completes
+    SQLModel.metadata.drop_all(engine)  # Drop all tables
+    engine.dispose()  # Explicitly dispose the engine
 
 
 @pytest.fixture(name="client")
@@ -54,15 +58,7 @@ def client_fixture(session: Session, test_user: User):
 
 @pytest.fixture
 def test_user(session: Session):
-    # Check for existing test user
-    existing_user = session.exec(
-        select(User).where(User.login == TEST_USER_LOGIN)
-    ).first()
-
-    if existing_user:
-        return existing_user
-
-    # Create new test user with hashed password
+    # Always create new user since we have fresh DB per test
     user = User(
         login=TEST_USER_LOGIN,
         password_hash=get_password_hash(TEST_USER_PASSWORD)
