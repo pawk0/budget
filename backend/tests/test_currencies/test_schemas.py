@@ -53,6 +53,7 @@ def test_currency_create_schema(name, iso_code, exchange_rate, is_custom, valid)
     ({"name": "A"}, False),  # Too short
     ({"iso_code": "GB"}, False),  # Too short
     ({"exchange_rate": "0"}, False),  # Zero
+    ({"exchange_rate": "-1.5"}, False),  # Below Zero
     ({"iso_code": "123"}, False),  # Numbers in ISO
 ])
 def test_currency_update_schema(update_data, valid):
