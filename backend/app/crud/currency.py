@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Sequence, Optional
 
 from sqlmodel import Session, select
@@ -71,8 +72,8 @@ def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     statement = select(Currency).where(
         Currency.user_id == user_id
     )
-    groups = session.exec(statement).all()
-    return groups
+    currencies = session.exec(statement).all()
+    return currencies
 
 
 def create_currency(
@@ -94,9 +95,6 @@ def create_currency(
     return db_currency
 
 
-# TODO: Ensure the user's base currency cannot have its exchange_rate changed from 1.0.
-# TODO: Prevent updating the ISO code of the user's base currency if the user has other currencies (to avoid breaking exchange rate relationships).
-# TODO: Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions (incomes, expenses, transfers, Accounts etc.).
 def update_currency(
         session: Session,
         user_id: int,
@@ -104,11 +102,39 @@ def update_currency(
         currency_update: CurrencyUpdate
 ) -> Currency:
     """Update a currency."""
-    db_currency = get_currency(session, user_id, currency_id)
+    db_currency: Currency = get_currency(session, user_id, currency_id)
     validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
+    update_data: dict = currency_update.model_dump(exclude_unset=True)
+
+    statement = select(User).where(
+        User.id == user_id,
+    )
+    user: User = session.exec(statement).first()
+    is_base: bool = user.base_currency_id == currency_id
+
+    if is_base:
+        # Prevent updating exchange rate of User's base currency
+        if "exchange_rate" in update_data and update_data["exchange_rate"] != Decimal("1.0"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Base currency exchange rate must remain 1.0"
+            )
+
+        # Prevent changing user's base currency to custom currency
+        if "is_custom" in update_data and update_data["is_custom"] == True:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Base currency cannot be changed to custom currency"
+            )
+
+    # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
+    if db_currency.is_custom == False and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Currency cannot be modified as it has linked transactions, accounts, or expenses."
+        )
 
     # Update fields
-    update_data = currency_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_currency, key, value)
 
