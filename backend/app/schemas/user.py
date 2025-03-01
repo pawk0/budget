@@ -6,7 +6,7 @@ from . import BaseSchema
 
 
 class UserBase(BaseSchema):
-    login: Annotated[str, Field(min_length=3, max_length=20)]
+    login: Annotated[str, Field(min_length=3, max_length=20)]  # TODO: regex
 
 
 class UserCreate(UserBase):

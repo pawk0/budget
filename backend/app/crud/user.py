@@ -8,6 +8,7 @@ from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 
 
+# TODO: lowercase login
 def get_user_by_login(session: Session, login: str) -> Optional[User]:
     """Get user by login."""
     statement = select(User).where(User.login == login)
