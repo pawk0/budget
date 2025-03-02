@@ -1,0 +1,231 @@
+import pytest
+from decimal import Decimal
+from fastapi import status
+from sqlmodel import Session, select
+
+from backend.app.models import Currency, BankAccount, AccountGroup
+
+
+@pytest.mark.parametrize("currency_data,expected_status", [
+    # Valid cases
+    ({
+         "name": "US Dollar",
+         "iso_code": "USD",
+         "exchange_rate": "1.00000000",
+         "is_custom": False
+     }, status.HTTP_201_CREATED),
+    ({
+         "name": "A" * 20,  # Max length
+         "iso_code": "MAX",
+         "exchange_rate": "1234567.12345678"  # Max decimal places
+     }, status.HTTP_201_CREATED),
+    ({
+         "name": "Tokens",
+         "iso_code": "TOK",
+         "exchange_rate": "1250",
+         "is_custom": True
+     }, status.HTTP_201_CREATED),
+
+    # Invalid cases
+    ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A" * 21, "iso_code": "LNG"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"iso_code": "GBP", "exchange_rate": "0"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "Test", "iso_code": "123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "Test", "iso_code": "usd"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+])
+def test_create_currency(client, test_user, currency_data, expected_status):
+    response = client.post("/currencies/", json=currency_data)
+    assert response.status_code == expected_status
+
+    if expected_status == status.HTTP_201_CREATED:
+        data = response.json()
+        assert data["name"] == currency_data["name"]
+        assert data["iso_code"] == currency_data.get("iso_code", "PLN")
+        assert Decimal(data["exchange_rate"]) == Decimal(currency_data.get("exchange_rate", Decimal("1.0")))
+        assert data["is_custom"] == currency_data.get("is_custom", False)
+        assert data["user_id"] == test_user.id
+        assert "id" in data
+        assert "updated_at" in data
+
+
+def test_create_duplicate_currency(client, test_user):
+    currency_data = {
+        "name": "Euro",
+        "iso_code": "EUR",
+        "exchange_rate": "4.50000000"
+    }
+
+    # First creation
+    response = client.post("/currencies/", json=currency_data)
+    assert response.status_code == status.HTTP_201_CREATED
+
+    # Second creation
+    response = client.post("/currencies/", json=currency_data)
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "already exists" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("update_data,expected_status", [
+    # Valid updates
+    ({"name": "Updated Name"}, status.HTTP_200_OK),
+    ({"iso_code": "UPD"}, status.HTTP_200_OK),
+    ({"exchange_rate": "5.12345678"}, status.HTTP_200_OK),
+    ({"is_custom": True}, status.HTTP_200_OK),
+
+    # Invalid updates
+    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"iso_code": "UP"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"exchange_rate": "0"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+])
+def test_update_currency(client, test_user, session, update_data,
+                         expected_status):
+    # Create test currency
+    currency = Currency(
+        name="Test Currency",
+        iso_code="DEP",
+        exchange_rate=Decimal("1.1"),
+        user_id=test_user.id
+    )
+    session.add(currency)
+    session.flush()
+    session.refresh(currency)
+
+    response = client.patch(f"/currencies/{currency.id}", json=update_data)
+    assert response.status_code == expected_status
+
+    if expected_status == status.HTTP_200_OK:
+        updated = response.json()
+        for key in update_data:
+            if key == "exchange_rate":
+                assert Decimal(updated[key]) == Decimal(update_data[key])
+            else:
+                assert updated[key] == update_data[key]
+
+
+def test_update_base_currency_constraint(client, test_user, session):
+    base_currency: Currency = test_user.base_currency
+
+    # Try changing exchange rate
+    response = client.patch(
+        f"/currencies/{base_currency.id}",
+        json={"exchange_rate": "2.00000000"}
+    )
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "must remain 1.0" in response.json()["detail"]
+
+
+def test_delete_currency(client, test_user, session):
+    # Create currency without dependencies
+    currency_data = {
+        "name": "Delete Test",
+        "iso_code": "DEL",
+        "exchange_rate": "1.00000000"
+    }
+    response = client.post("/currencies/", json=currency_data)
+    currency_id = response.json()["id"]
+
+    # Delete currency
+    response = client.delete(f"/currencies/{currency_id}")
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    # Verify deletion
+    response = client.get(f"/currencies/{currency_id}")
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_delete_protected_currency(client, test_user, session):
+    # Get base currency
+    base_currency = test_user.base_currency
+
+    # Try deleting base currency
+    response = client.delete(f"/currencies/{base_currency.id}")
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "base currency" in response.json()["detail"]
+
+
+def test_currency_with_dependencies(client, test_user, session):
+    # Create currency
+    currency = Currency(
+        name="With Dependencies",
+        iso_code="DEP",
+        exchange_rate=Decimal(1.0),
+        user_id=test_user.id
+    )
+    session.add(currency)
+    session.flush()
+    session.refresh(currency)
+
+    # Create linked bank account and its Account Group
+    ag = AccountGroup(
+        user_id=test_user.id,
+        name="Account Group",
+    )
+    session.add(ag)
+    session.flush()
+    session.refresh(ag)
+
+    account = BankAccount(
+        name="Test Account",
+        currency_id=currency.id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.commit()
+    session.refresh(account)
+
+    # Attempt deletion
+    response = client.delete(f"/currencies/{currency.id}")
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "associated bank accounts" in response.json()["detail"]
+
+
+def test_get_currencies(client, test_user):
+    response = client.get("/currencies/")
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+
+    # Verify default currency exists
+    assert len(data) >= 1
+    assert any(c["iso_code"] == "PLN" for c in data)
+
+    # Verify response structure
+    currency = data[0]
+    assert set(currency.keys()) == {
+        "id", "user_id", "name", "iso_code",
+        "exchange_rate", "is_custom", "updated_at"
+    }
+
+
+def test_get_single_currency(client, test_user):
+    # Get existing currency
+    response = client.get("/currencies/")
+    currency_id = response.json()[0]["id"]
+
+    response = client.get(f"/currencies/{currency_id}")
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["id"] == currency_id
+    assert "exchange_rate" in data
+
+
+def test_get_nonexistent_currency(client):
+    response = client.get("/currencies/9999")
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_currency_authentication(client):
+    # Test all endpoints without authentication
+    client.headers = {}
+
+    endpoints = [
+        ("GET", "/currencies/"),
+        ("GET", "/currencies/1"),
+        ("POST", "/currencies/"),
+        ("PATCH", "/currencies/1"),
+        ("DELETE", "/currencies/1")
+    ]
+
+    for method, url in endpoints:
+        response = client.request(method, url)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED

@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Currency, User
 from ..schemas import CurrencyCreate, CurrencyUpdate
+from ..utils import utcnow
 
 
 def validate_currency_data_duplicates(
@@ -137,6 +138,8 @@ def update_currency(
     # Update fields
     for key, value in update_data.items():
         setattr(db_currency, key, value)
+
+    db_currency.updated_at = utcnow()
 
     session.add(db_currency)
     return db_currency
