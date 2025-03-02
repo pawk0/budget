@@ -245,7 +245,7 @@ class AccountGroup(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
-    note: str = Field(default="", nullable=False, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),
@@ -269,7 +269,7 @@ class BankAccount(SQLModel, table=True):
     currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                              description="Currency of the bank account")
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
-    note: str = Field(default="", nullable=False, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
     is_included_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
@@ -341,7 +341,7 @@ class Income(SQLModel, table=True):
                                                      description="Income amount in bank account currency")
     income_date: datetime = Field(default_factory=utcnow, nullable=False,
                                   description="Date the income was received")
-    note: str = Field(default="", nullable=False, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:
     user: "User" = Relationship(back_populates="incomes")
@@ -405,7 +405,7 @@ class Transfer(SQLModel, table=True):
                                                     description="Amount credited to destination account (in destination account currency)")
     transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
                                     description="Transfer creation timestamp")
-    note: str = Field(default="", nullable=False, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:
     user: "User" = Relationship(back_populates="transfers")
@@ -483,7 +483,7 @@ class Expense(SQLModel, table=True):
                                          description="Currency of the expense")
     expense_date: datetime = Field(default_factory=utcnow, nullable=False,
                                    description="Date of the expense")
-    note: str = Field(default="", nullable=False, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships
     user: "User" = Relationship(back_populates="expenses")

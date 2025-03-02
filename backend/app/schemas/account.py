@@ -8,7 +8,7 @@ from . import BaseSchema
 # Account Group Schemas
 class AccountGroupBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    note: str = ""
+    note: Annotated[str, Field(max_length=1000)] = ""
 
 
 class AccountGroupCreate(AccountGroupBase):
@@ -40,7 +40,7 @@ class AccountGroupResponse(AccountGroupBase):
 
 class AccountGroupUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    note: Optional[str] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -57,7 +57,7 @@ class BankAccountBase(BaseSchema):
     bank_account_group_id: int
     currency_id: int
     name: Annotated[str, Field(min_length=3, max_length=50)]
-    note: str = ""
+    note: Annotated[str, Field(max_length=1000)] = ""
     is_included_in_total: bool = True
     is_visible: bool = True
 
@@ -103,7 +103,8 @@ class BankAccountUpdate(BaseSchema):
     bank_account_group_id: Optional[int] = None
     currency_id: Optional[int] = None
     name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
-    note: Optional[str] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+
     is_included_in_total: Optional[bool] = None
     is_visible: Optional[bool] = None
 

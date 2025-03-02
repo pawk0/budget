@@ -55,7 +55,7 @@ class IncomeBase(BaseSchema):
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
     income_date: datetime
-    note: str = ""
+    note: Annotated[str, Field(max_length=1000)] = ""
 
 
 class IncomeCreate(IncomeBase):
@@ -104,7 +104,7 @@ class IncomeUpdate(BaseSchema):
     amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
     income_date: Optional[datetime] = None
-    note: Optional[str] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
 
     model_config = ConfigDict(
         json_schema_extra={

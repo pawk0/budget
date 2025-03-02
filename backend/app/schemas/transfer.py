@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import ConfigDict
+from typing import Optional, Annotated
+from pydantic import ConfigDict, Field
 
 from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 
@@ -11,7 +11,7 @@ class TransferBase(BaseSchema):
     amount_in_source_currency: MONETARY_FIELD
     amount_in_destination_currency: MONETARY_FIELD
     transfer_date: datetime
-    note: str = ""
+    note: Annotated[str, Field(max_length=1000)] = ""
 
 
 class TransferCreate(TransferBase):
@@ -57,7 +57,7 @@ class TransferUpdate(BaseSchema):
     amount_in_source_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_destination_currency: OPTIONAL_MONETARY_FIELD = None
     transfer_date: Optional[datetime] = None
-    note: Optional[str] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
 
     model_config = ConfigDict(
         json_schema_extra={
