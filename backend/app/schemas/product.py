@@ -40,7 +40,7 @@ class ProductCategoryResponse(ProductCategoryBase):
 
 class ProductCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -103,7 +103,7 @@ class ProductUpdate(BaseSchema):
     product_category_id: Optional[int] = None
     package_size: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4, gt=0)] = None
     unit: Annotated[Optional[str], Field(max_length=10)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={

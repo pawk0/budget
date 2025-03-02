@@ -8,7 +8,7 @@ from . import BaseSchema
 
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
+    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] #TODO: to_upper
     exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
     is_custom: bool = False
 

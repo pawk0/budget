@@ -40,7 +40,7 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 
 class IncomeCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -109,7 +109,7 @@ class IncomeUpdate(BaseSchema):
     amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
     income_date: Optional[datetime] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={

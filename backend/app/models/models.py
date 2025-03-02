@@ -10,6 +10,8 @@ from ..utils import utcnow
 
 
 # TODO: indexes
+# TODO: Currency and Shop `note` field
+# TODO: Computed field price/unit (Price/liter or price/kg)
 
 # ---------------------------
 # Users & Related Entities

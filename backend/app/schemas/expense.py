@@ -53,7 +53,7 @@ class ExpenseUpdate(BaseSchema):
     shop_id: Optional[int] = None
     transaction_currency_id: Optional[int] = None
     expense_date: Optional[datetime] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={

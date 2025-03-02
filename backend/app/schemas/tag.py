@@ -43,7 +43,7 @@ class TagResponse(TagBase):
 
 class TagUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=1, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={

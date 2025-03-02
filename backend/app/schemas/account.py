@@ -40,7 +40,7 @@ class AccountGroupResponse(AccountGroupBase):
 
 class AccountGroupUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -103,7 +103,7 @@ class BankAccountUpdate(BaseSchema):
     bank_account_group_id: Optional[int] = None
     currency_id: Optional[int] = None
     name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     is_included_in_total: Optional[bool] = None
     is_visible: Optional[bool] = None

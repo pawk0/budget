@@ -57,7 +57,7 @@ class TransferUpdate(BaseSchema):
     amount_in_source_currency: OPTIONAL_MONETARY_FIELD = None
     amount_in_destination_currency: OPTIONAL_MONETARY_FIELD = None
     transfer_date: Optional[datetime] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = ""
+    note: Annotated[Optional[str], Field(max_length=1000)] = None
 
     model_config = ConfigDict(
         json_schema_extra={
