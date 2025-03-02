@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 from datetime import timedelta
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlmodel import SQLModel, create_engine, Session
 from sqlmodel.pool import StaticPool
 
@@ -37,6 +38,9 @@ def session_fixture():
 
     # Create fresh tables for each test
     SQLModel.metadata.create_all(engine)
+
+    with engine.connect() as connection:
+        connection.execute(text("PRAGMA foreign_keys=ON"))
 
     with Session(engine) as session:
         yield session  # Test runs with this session
