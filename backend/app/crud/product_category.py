@@ -51,7 +51,8 @@ def create_product_category(
 
     db_category = ProductCategory(
         user_id=user_id,
-        name=category.name
+        name=category.name,
+        note=category.note
     )
     session.add(db_category)
     return db_category
