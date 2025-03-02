@@ -315,6 +315,7 @@ class IncomeCategory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),

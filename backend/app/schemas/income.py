@@ -8,13 +8,15 @@ from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
 # Income Category Schemas
 class IncomeCategoryBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
+    note: Annotated[str, Field(max_length=1000)] = ""
 
 
 class IncomeCategoryCreate(IncomeCategoryBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "name": "Salary"
+                "name": "Salary",
+                "note": "Monthly salary",
             }
         }
     )
@@ -29,7 +31,8 @@ class IncomeCategoryResponse(IncomeCategoryBase):
             "example": {
                 "id": 1,
                 "user_id": 1,
-                "name": "Salary"
+                "name": "Salary",
+                "note": "Monthly salary",
             }
         }
     )
@@ -37,11 +40,13 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 
 class IncomeCategoryUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "name": "Regular Salary"
+                "name": "Regular Salary",
+                "note": "Weekly salary",
             }
         }
     )
