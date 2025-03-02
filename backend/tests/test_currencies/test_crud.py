@@ -20,7 +20,7 @@ from backend.app.schemas.currency import CurrencyCreate, CurrencyUpdate
     ("US Dollar", "USD", "1.0", False, True),
     ("Euro", "EUR", "4.5", False, True),
     ("A" * 3, "ABC", "12345.6789", True, True),  # Min name length
-    ("A" * 20, "ABC", "12345.6789", True, True),  # Max name length
+    ("A" * 30, "ABC", "12345.6789", True, True),  # Max name length
 ])
 def test_create_currency(session: Session, test_user: User, name, iso_code, exchange_rate, is_custom, valid):
     currency_data = CurrencyCreate(

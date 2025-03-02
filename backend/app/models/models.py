@@ -136,7 +136,7 @@ class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Currency name")
     iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
     is_custom: bool = Field(default=False, nullable=False, description="Flag used to differentiate custom currencies")
     exchange_rate: Decimal = Field(

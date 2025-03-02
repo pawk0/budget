@@ -15,7 +15,7 @@ from backend.app.models import Currency, BankAccount, AccountGroup
          "is_custom": False
      }, status.HTTP_201_CREATED),
     ({
-         "name": "A" * 20,  # Max length
+         "name": "A" * 30,  # Max length
          "iso_code": "MAX",
          "exchange_rate": "1234567.12345678"  # Max decimal places
      }, status.HTTP_201_CREATED),
@@ -28,7 +28,7 @@ from backend.app.models import Currency, BankAccount, AccountGroup
 
     # Invalid cases
     ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "A" * 21, "iso_code": "LNG"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A" * 31, "iso_code": "LNG"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"iso_code": "GBP", "exchange_rate": "0"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"name": "Test", "iso_code": "123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"name": "Test", "iso_code": "usd"}, status.HTTP_422_UNPROCESSABLE_ENTITY),

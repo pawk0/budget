@@ -15,12 +15,12 @@ from backend.app.utils import utcnow
     # Valid cases
     ("US Dollar", "USD", "1.0", False, True),
     ("Euro", "EUR", "0.85", True, True),
-    ("A" * 20, "ABC", "12345.67891234", False, True),  # Max name length
+    ("A" * 30, "ABC", "12345.67891234", False, True),  # Max name length
     ("Bit", "BTC", "50000.00000001", True, True),
 
     # Invalid cases
     ("US", "USD", "1.0", False, False),  # Name too short
-    ("A" * 21, "USD", "1.0", False, False),  # Name too long
+    ("A" * 31, "USD", "1.0", False, False),  # Name too long
     ("Dollar", "US", "1.0", False, False),  # ISO too short
     ("Dollar", "usd", "1.0", False, False),  # ISO lowercase
     ("Dollar", "US1", "1.0", False, False),  # Invalid ISO chars
@@ -47,10 +47,11 @@ def test_currency_create_schema(name, iso_code, exchange_rate, is_custom, valid)
     ({"iso_code": "GBP"}, True),
     ({"exchange_rate": "1.5"}, True),
     ({"is_custom": True}, True),
-    ({"name": "A" * 20}, True),  # Max length
+    ({"name": "A" * 30}, True),  # Max length
 
     # Invalid updates
     ({"name": "A"}, False),  # Too short
+    ({"name": "A" * 31}, False),  # Too long
     ({"iso_code": "GB"}, False),  # Too short
     ({"exchange_rate": "0"}, False),  # Zero
     ({"exchange_rate": "-1.5"}, False),  # Below Zero
