@@ -7,13 +7,15 @@ from backend.app.models import User, Currency
 
 
 @pytest.mark.parametrize("user_data, expected_status", [
-    # Valid cases
-    ({"login": "newuser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "a" * 50, "password": "a" * 255}, status.HTTP_201_CREATED),  # Max lengths
+    # Valid cases (including mixed case)
+    ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
+    ({"login": "UPPERCASE", "password": "a" * 255}, status.HTTP_201_CREATED),
+    ({"login": "a" * 50, "password": "ValidPass123"}, status.HTTP_201_CREATED),  # Max length
 
     # Invalid cases
     ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"login": "a" * 51, "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"login": "valid@user", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"login": "validuser", "password": "shor"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
@@ -22,11 +24,13 @@ def test_create_user(client, session: Session, user_data, expected_status):
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_201_CREATED:
-        # Verify user creation
+        # Verify lowercase conversion and user creation
+        expected_login = user_data["login"].lower()
         user = session.exec(
-            select(User).where(User.login == user_data["login"])
+            select(User).where(User.login == expected_login)
         ).first()
         assert user is not None
+        assert user.login == expected_login
 
         # Verify default currency creation
         currency = session.exec(
@@ -35,9 +39,14 @@ def test_create_user(client, session: Session, user_data, expected_status):
         assert currency.iso_code == "PLN"
 
 
-def test_create_duplicate_user(client, test_user):
+@pytest.mark.parametrize("duplicate_login", [
+    "testuser",  # Exact match
+    "TESTUSER",  # Uppercase
+    "TestUser",  # Mixed case
+])
+def test_create_duplicate_user(client, test_user, duplicate_login):
     response = client.post("/users/", json={
-        "login": test_user.login,
+        "login": duplicate_login,
         "password": "anypassword"
     })
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -60,10 +69,11 @@ def test_get_current_user_unauthenticated(client):
 
 
 @pytest.mark.parametrize("update_data, expected_status", [
-    # Valid updates
-    ({"login": "newlogin"}, status.HTTP_200_OK),
+    # Valid updates with case conversion
+    ({"login": "NewLogin"}, status.HTTP_200_OK),
+    ({"login": "UPPERCASE"}, status.HTTP_200_OK),
     ({"password": "NewPass123"}, status.HTTP_200_OK),
-    ({"login": "a" * 50}, status.HTTP_200_OK),  # Max length
+    ({"login": "A" * 50}, status.HTTP_200_OK),  # Max length
 
     # Invalid updates
     ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
@@ -79,8 +89,10 @@ def test_update_current_user(client, test_user, session: Session, update_data, e
         updated_user = session.get(User, test_user.id)
         for key, value in update_data.items():
             if key == "password":
-                # Verify password hash changed
                 assert updated_user.password_hash != user_old_hash
+            elif key == "login":
+                # Verify lowercase conversion
+                assert updated_user.login == value.lower()
             else:
                 assert getattr(updated_user, key) == value
 
@@ -146,3 +158,25 @@ def test_user_response_structure(client, test_user):
     assert isinstance(data["id"], int)
     assert isinstance(data["login"], str)
     assert isinstance(data["base_currency_id"], int)
+
+
+def test_user_response_case_consistency(client, session):
+    # Create new user with mixed case login
+    create_response = client.post(
+        "/users/",
+        json={"login": "MixedCaseUser", "password": "password"}
+    )
+    assert create_response.status_code == status.HTTP_201_CREATED
+    created_login = create_response.json()["login"]  # Will be lowercase
+
+    # Get new access token for the created user
+    from backend.app.security import create_access_token
+    access_token = create_access_token(data={"sub": created_login})
+
+    # Update client authentication
+    client.headers = {"Authorization": f"Bearer {access_token}"}
+
+    # Verify response shows lowercase login
+    response = client.get("/users/me")
+    data = response.json()
+    assert data["login"] == "mixedcaseuser"

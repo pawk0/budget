@@ -8,10 +8,9 @@ from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 
 
-# TODO: lowercase login
 def get_user_by_login(session: Session, login: str) -> Optional[User]:
     """Get user by login."""
-    statement = select(User).where(User.login == login)
+    statement = select(User).where(User.login == login.lower())
     return session.exec(statement).first()
 
 
@@ -59,7 +58,6 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
     # Check if user with updated login exists
     if ("login" in update_data and update_data["login"] != db_user.login and
             get_user_by_login(session, update_data["login"])):
-
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Username already registered"

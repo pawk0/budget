@@ -1,33 +1,44 @@
+# tests/test_user_schemas.py
 import pytest
 from pydantic import ValidationError
-from datetime import datetime
 from backend.app.schemas.user import UserCreate, UserResponse, UserUpdate
+from backend.app.utils import utcnow
 
 
 @pytest.mark.parametrize("login,password,valid", [
-    ("john", "strongpass", True),  # Valid minimum
-    ("a" * 50, "x" * 255, True),  # Valid maximum
-    ("john@doe", "password", True),  # Special chars
-    ("", "password", False),  # Empty login
-    ("jo", "password", False),  # Too short login
-    ("a" * 51, "password", False),  # Too long login
-    ("john", "", False),  # Empty password
-    ("john", "x" * 4, False),  # Too short password
-    ("john", "x" * 256, False),  # Too long password
+    # Valid cases (check case conversion)
+    ("John", "strongpass", True),
+    ("JOHNDOE", "password", True),
+    ("John_Doe123", "password", True),
+    ("a" * 50, "x" * 255, True),
+
+    # Invalid cases
+    ("john@doe", "password", False),
+    ("_login", "password", False),
+    ("", "password", False),
+    ("jo", "password", False),
+    ("a" * 51, "password", False),
+    ("john", "", False),
 ])
 def test_user_create_schema(login, password, valid):
     if valid:
-        UserCreate(login=login, password=password)
+        user = UserCreate(login=login, password=password)
+        # Verify lowercase conversion
+        assert user.login == login.lower(), "Login should be converted to lowercase"
     else:
         with pytest.raises(ValidationError):
             UserCreate(login=login, password=password)
 
 
 @pytest.mark.parametrize("login,password,base_id,valid", [
-    ("newlogin", "newpass", 2, True),  # Full update
-    (None, "newpass", None, True),  # Partial update
-    ("a" * 51, "x", None, False),  # Invalid login
-    ("valid", "x" * 256, None, False),  # Invalid password
+    # Case conversion tests
+    ("NewLogin", "newpass", 2, True),
+    ("UPPERCASE", None, None, True),
+    (None, "NewPassword123!", None, True),
+
+    # Edge cases
+    ("a" * 51, "x", None, False),
+    ("invalid!", "password", None, False),
 ])
 def test_user_update_schema(login, password, base_id, valid):
     data = {}
@@ -36,17 +47,21 @@ def test_user_update_schema(login, password, base_id, valid):
     if base_id: data["base_currency_id"] = base_id
 
     if valid:
-        UserUpdate(**data)
+        user_update = UserUpdate(**data)
+        if login:
+            assert user_update.login == login.lower(), "Login should be lowercase"
     else:
         with pytest.raises(ValidationError):
             UserUpdate(**data)
 
 
 def test_user_response_schema():
+    # Test case conversion in response model
     data = {
         "id": 1,
-        "login": "testuser",
+        "login": "TestUser123",  # Intentionally mixed case
         "base_currency_id": 1,
-        "created_at": datetime.now()
+        "created_at": utcnow()
     }
-    UserResponse(**data)
+    response = UserResponse(**data)
+    assert response.login == "testuser123", "Response login should be lowercase"

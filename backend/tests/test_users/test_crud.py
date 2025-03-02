@@ -14,6 +14,7 @@ from backend.app.schemas.user import UserCreate, UserUpdate
 
 @pytest.mark.parametrize("login, password, valid", [
     ("validuser", "strongpass123", True),
+    ("VALIDUSER", "strongpass123", True),
     ("a" * 50, "longpassword", True),  # Max length
 ])
 def test_create_user(session: Session, login: str, password: str, valid: bool):
@@ -21,7 +22,7 @@ def test_create_user(session: Session, login: str, password: str, valid: bool):
 
     if valid:
         user = create_user(session, user_data)
-        assert user.login == login
+        assert user.login == login.lower()
         assert user.password_hash != password  # Verify hashing
 
         # Verify default currency creation
@@ -47,7 +48,7 @@ def test_create_duplicate_user(session: Session):
 
 
 @pytest.mark.parametrize("update_data,valid", [
-    ({"login": "newlogin"}, True),
+    ({"login": "NeWlOgIn"}, True),
     ({"password": "newpassword123"}, True),
 ])
 def test_update_user(session: Session, test_user: User, update_data: dict, valid: bool):
@@ -57,7 +58,7 @@ def test_update_user(session: Session, test_user: User, update_data: dict, valid
             if key == "password":
                 assert updated_user.password_hash != value
             else:
-                assert getattr(updated_user, key) == value
+                assert getattr(updated_user, key) == value.lower()
     else:
         with pytest.raises(HTTPException) as exc:
             update_user(session, UserUpdate(**update_data), test_user)
