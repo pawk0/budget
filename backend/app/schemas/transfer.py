@@ -11,7 +11,7 @@ class TransferBase(BaseSchema):
     amount_in_source_currency: MONETARY_FIELD
     amount_in_destination_currency: MONETARY_FIELD
     transfer_date: datetime
-    note: Optional[str] = None
+    note: str = ""
 
 
 class TransferCreate(TransferBase):

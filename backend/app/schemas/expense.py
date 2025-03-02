@@ -11,7 +11,7 @@ class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
     expense_date: datetime
-    note: Optional[str] = None
+    note: str = ""
 
 
 class ExpenseCreate(ExpenseBase):

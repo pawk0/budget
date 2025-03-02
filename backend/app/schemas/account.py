@@ -8,7 +8,7 @@ from . import BaseSchema
 # Account Group Schemas
 class AccountGroupBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    note: Optional[str] = None
+    note: str = ""
 
 
 class AccountGroupCreate(AccountGroupBase):
@@ -57,7 +57,7 @@ class BankAccountBase(BaseSchema):
     bank_account_group_id: int
     currency_id: int
     name: Annotated[str, Field(min_length=3, max_length=50)]
-    note: Optional[str] = None
+    note: str = ""
     is_included_in_total: bool = True
     is_visible: bool = True
 

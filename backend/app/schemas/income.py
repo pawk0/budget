@@ -55,7 +55,7 @@ class IncomeBase(BaseSchema):
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
     income_date: datetime
-    note: Optional[str] = None
+    note: str = ""
 
 
 class IncomeCreate(IncomeBase):
