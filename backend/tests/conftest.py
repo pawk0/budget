@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from datetime import timedelta
 from fastapi.testclient import TestClient
-from sqlmodel import SQLModel, create_engine, Session, select
+from sqlmodel import SQLModel, create_engine, Session
 from sqlmodel.pool import StaticPool
 
 from backend.app.main import app

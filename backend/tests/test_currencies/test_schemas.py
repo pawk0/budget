@@ -1,7 +1,6 @@
 import pytest
 from decimal import Decimal
 from pydantic import ValidationError
-from datetime import datetime
 from backend.app.schemas.currency import (
     CurrencyCreate,
     CurrencyUpdate,

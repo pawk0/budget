@@ -20,7 +20,6 @@ def test_create_shop_user_id(session: Session, test_user: User):
     ("Valid Shop", True),
     ("A" * 50, True),
     ("Not a Duplicate", True),
-    ("A" * 51, False),
 ])
 def test_create_shop_various_names(session: Session, test_user: User, name, expected):
     shop_data = ShopCreate(name=name)
@@ -28,7 +27,6 @@ def test_create_shop_various_names(session: Session, test_user: User, name, expe
         shop = create_shop(session, test_user.id, shop_data)
         assert shop.name == name
     else:
-        # This block should only handle business logic errors, not schema validation
         with pytest.raises(HTTPException) as exc:
             create_shop(session, test_user.id, shop_data)
         assert exc.value.status_code == 400

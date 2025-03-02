@@ -1,6 +1,5 @@
 import pytest
 from fastapi import status
-from backend.app.models import Shop
 
 
 def test_get_shops_empty(client, test_user):

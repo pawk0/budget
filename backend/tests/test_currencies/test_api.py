@@ -1,7 +1,6 @@
 import pytest
 from decimal import Decimal
 from fastapi import status
-from sqlmodel import Session, select
 
 from backend.app.models import Currency, BankAccount, AccountGroup
 

@@ -1,14 +1,11 @@
 import pytest
 from decimal import Decimal
 
-from pydantic import ValidationError
-from sqlmodel import Session, select
+from sqlmodel import Session
 from fastapi import HTTPException
-from backend.app.models import Currency, User, BankAccount, Income, Expense, AccountGroup, IncomeCategory
+from backend.app.models import User, BankAccount, Income, AccountGroup, IncomeCategory
 from backend.app.crud.currency import (
     create_currency,
-    get_currency,
-    get_currencies,
     update_currency,
     delete_currency,
     validate_currency_data_duplicates

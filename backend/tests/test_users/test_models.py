@@ -1,9 +1,6 @@
-from decimal import Decimal
-
 import pytest
 from sqlmodel import Session
-from backend.app.models import User, Currency
-from backend.app.security import get_password_hash
+from backend.app.models import User
 from backend.tests.conftest import create_default_currency
 
 

@@ -1,7 +1,6 @@
 import pytest
 from pydantic import ValidationError
 from datetime import datetime
-from decimal import Decimal
 from backend.app.schemas.user import UserCreate, UserResponse, UserUpdate
 
 

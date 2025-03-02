@@ -1,7 +1,7 @@
 import pytest
 from decimal import Decimal
 from sqlmodel import Session
-from backend.app.models import Currency, User, BankAccount, Income, Expense, AccountGroup, IncomeCategory
+from backend.app.models import Currency, User, BankAccount, Income, AccountGroup, IncomeCategory
 
 
 def test_currency_model_basic(session: Session, test_user: User):
