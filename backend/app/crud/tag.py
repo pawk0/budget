@@ -53,7 +53,8 @@ def create_tag(
 
     db_tag = Tag(
         user_id=user_id,
-        name=tag.name
+        name=tag.name,
+        note=tag.note
     )
     session.add(db_tag)
     return db_tag

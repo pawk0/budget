@@ -11,13 +11,15 @@ from . import ExpenseResponse
 # Tag Schemas
 class TagBase(BaseSchema):
     name: Annotated[str, Field(min_length=1, max_length=30)]
+    note: Annotated[str, Field(max_length=1000)] = ""
 
 
 class TagCreate(TagBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "name": "Groceries"
+                "name": "Groceries",
+                "note": "Groceries for John",
             }
         }
     )
@@ -33,6 +35,7 @@ class TagResponse(TagBase):
                 "id": 1,
                 "user_id": 1,
                 "name": "Groceries",
+                "note": "Groceries for John",
             }
         }
     )
@@ -40,11 +43,13 @@ class TagResponse(TagBase):
 
 class TagUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(min_length=1, max_length=30)] = None
+    note: Annotated[Optional[str], Field(max_length=1000)] = ""
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "name": "Food & Groceries"
+                "name": "Food & Groceries",
+                "note": "Groceries for Zoe",
             }
         }
     )
