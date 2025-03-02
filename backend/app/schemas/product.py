@@ -51,7 +51,7 @@ class ProductCategoryUpdate(BaseSchema):
 class ProductBase(BaseSchema):
     name: Annotated[str, Field(
         min_length=3,
-        max_length=50,
+        max_length=100,
     )]
     barcode: Annotated[Optional[str], Field(
         min_length=3,
@@ -116,7 +116,7 @@ class ProductResponse(ProductBase):
 class ProductUpdate(BaseSchema):
     name: Annotated[Optional[str], Field(
         min_length=3,
-        max_length=50,
+        max_length=100,
     )] = None
     barcode: Annotated[Optional[str], Field(
         min_length=3,

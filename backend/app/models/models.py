@@ -188,7 +188,7 @@ class Product(SQLModel, table=True):
     __tablename__ = "products"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=50, nullable=False, description="Product name")
+    name: str = Field(min_length=3, max_length=100, nullable=False, description="Product name")
     barcode: Optional[str] = Field(min_length=3, max_length=50, nullable=True, default=None,
                                    description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False, ondelete="RESTRICT",
