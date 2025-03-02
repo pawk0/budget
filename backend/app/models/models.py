@@ -197,6 +197,7 @@ class Product(SQLModel, table=True):
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
                                   description="Size of a single unit (e.g., 1.5 liters/kg per item)")
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         # A product is unique per user if it has the same name, package size and unit
