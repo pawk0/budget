@@ -11,11 +11,11 @@ def test_get_shops_empty(client, test_user):
 
 @pytest.mark.parametrize("data,expected_status", [
     ({"name": "Good Shop"}, status.HTTP_201_CREATED),
-    ({"name": "A" * 30}, status.HTTP_201_CREATED),
+    ({"name": "A" * 50}, status.HTTP_201_CREATED),
     ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"name": ""}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "A" * 31}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_shop_various_inputs(client, data, expected_status):
     response = client.post("/shops", json=data)

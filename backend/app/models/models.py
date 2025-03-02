@@ -223,7 +223,7 @@ class Shop(SQLModel, table=True):
     __tablename__ = "shops"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Shop name")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Shop name")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_shop_user_name"),

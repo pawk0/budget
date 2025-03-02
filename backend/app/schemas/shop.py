@@ -5,7 +5,7 @@ from . import BaseSchema
 
 
 class ShopBase(BaseSchema):
-    name: Annotated[str, Field(min_length=3, max_length=30)]
+    name: Annotated[str, Field(min_length=3, max_length=50)]
 
 
 class ShopCreate(ShopBase):
@@ -34,7 +34,7 @@ class ShopResponse(ShopBase):
 
 
 class ShopUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
+    name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
 
     model_config = ConfigDict(
         json_schema_extra={

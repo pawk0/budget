@@ -18,8 +18,9 @@ def test_create_shop_user_id(session: Session, test_user: User):
 
 @pytest.mark.parametrize("name,expected", [
     ("Valid Shop", True),
-    ("A" * 30, True),
+    ("A" * 50, True),
     ("Not a Duplicate", True),
+    ("A" * 51, False),
 ])
 def test_create_shop_various_names(session: Session, test_user: User, name, expected):
     shop_data = ShopCreate(name=name)
