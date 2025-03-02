@@ -1,38 +1,48 @@
+# tests/test_shop_schemas.py
 import pytest
 from pydantic import ValidationError
 
 from backend.app.schemas import ShopCreate, ShopUpdate
 
 
-@pytest.mark.parametrize("name,valid", [
-    ("ABC", True),  # Minimum length
-    ("A" * 50, True),  # Maximum length
-    ("Best Buy", True),  # Normal case
-    ("Shop-2", True),  # Hyphen allowed
-    ("Electronics_4U", True),  # Underscore allowed
-    ("", False),  # Empty
-    ("AB", False),  # Too short
-    ("A" * 51, False),  # Too long
-    # ("Invalid@Shop", False),  # Special characters
-    (None, False),  # Missing required field
+# ShopCreate Tests
+@pytest.mark.parametrize("name, note, valid", [
+    ("Walmart", "Grocery store", True),  # Valid normal case
+    ("A" * 3, "", True),  # Minimum name length
+    ("A" * 50, "B" * 1000, True),  # Maximum lengths
+    ("Home Depot", None, True),  # Note optional
+    ("AB", "Valid note", False),  # Name too short
+    ("A" * 51, "Note", False),  # Name too long
+    ("Valid", "C" * 1001, False),  # Note too long
+    (None, "Valid note", False),  # Missing name
 ])
-def test_shop_create_schema(name, valid):
+def test_shop_create_schema(name, note, valid):
+    data = {"name": name}
+    if note is not None:
+        data["note"] = note
+
     if valid:
-        ShopCreate(name=name)
+        obj = ShopCreate(**data)
+        assert obj.note == (note if note else "")  # Test default
     else:
         with pytest.raises(ValidationError):
-            ShopCreate(name=name)
+            ShopCreate(**data)
 
 
-@pytest.mark.parametrize("name,valid", [
-    (None, True),  # Valid partial update
-    ("New Name", True),  # Valid full update
-    ("A", False),  # Too short
-    ("A" * 51, False),  # Too long
+# ShopUpdate Tests
+@pytest.mark.parametrize("update_data, valid", [
+    ({"name": "New Name"}, True),  # Valid name update
+    ({"note": "Updated note"}, True),  # Valid note update
+    ({"name": "A" * 50, "note": "B" * 1000}, True),  # Max lengths
+    ({"name": "Sh"}, False),  # Name too short
+    ({"name": "A" * 51}, False),  # Name too long
+    ({"note": "C" * 1001}, False),  # Note too long
+    ({}, True),  # Empty update allowed
+    ({"name": None, "note": None}, True),  # Null values allowed
 ])
-def test_shop_update_schema(name, valid):
+def test_shop_update_schema(update_data, valid):
     if valid:
-        ShopUpdate(name=name)
+        ShopUpdate(**update_data)
     else:
         with pytest.raises(ValidationError):
-            ShopUpdate(name=name)
+            ShopUpdate(**update_data)

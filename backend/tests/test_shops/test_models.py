@@ -3,15 +3,31 @@ import pytest
 from backend.app.models import Shop, User
 
 
-def test_shop_model(session: Session, test_user: User):
-    shop = Shop(name="Test Shop", user_id=test_user.id)
-    session.add(shop)
-    session.commit()
-    session.refresh(shop)
+@pytest.mark.parametrize("name, note, valid", [
+    # Valid cases
+    ("Test Shop", "Shop", True),
+    ("Shop with empty note", "", True),
+    ("Shop with no note", None, True),
+])
+def test_shop_model(session: Session, test_user: User, name, note, valid):
+    shop = Shop(name=name, user_id=test_user.id)
+    if note is not None:
+        shop.note = note
 
-    assert shop.name == "Test Shop"
-    assert shop.user_id == test_user.id
-    assert shop.id is not None
+    session.add(shop)
+
+    if valid:
+        session.commit()
+        session.refresh(shop)
+
+        assert shop.id is not None
+        assert shop.name == name
+        assert shop.user_id == test_user.id
+        assert shop.note is not None
+        if note is None: assert shop.note == ""
+    else:
+        with pytest.raises(Exception):
+            session.commit()
 
 
 def test_shop_unique_constraint(session: Session, test_user: User):
