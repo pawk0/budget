@@ -14,7 +14,7 @@ from backend.app.schemas.user import UserCreate, UserUpdate
 
 @pytest.mark.parametrize("login, password, valid", [
     ("validuser", "strongpass123", True),
-    ("a" * 20, "longpassword", True),  # Max length
+    ("a" * 50, "longpassword", True),  # Max length
 ])
 def test_create_user(session: Session, login: str, password: str, valid: bool):
     user_data = UserCreate(login=login, password=password)

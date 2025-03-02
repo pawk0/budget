@@ -6,7 +6,7 @@ from . import BaseSchema
 
 
 class UserBase(BaseSchema):
-    login: Annotated[str, Field(min_length=3, max_length=20)]  # TODO: regex
+    login: Annotated[str, Field(min_length=3, max_length=50)]  # TODO: regex
 
 
 class UserCreate(UserBase):
@@ -38,7 +38,7 @@ class UserResponse(UserBase):
 
 
 class UserUpdate(BaseSchema):
-    login: Annotated[Optional[str], Field(min_length=3, max_length=20)] = None
+    login: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
     password: Annotated[Optional[str], Field(min_length=5, max_length=255)] = None
     base_currency_id: Optional[int] = None
 

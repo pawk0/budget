@@ -17,7 +17,7 @@ from ..utils import utcnow
 class User(SQLModel, table=True):
     __tablename__ = "users"
     id: Optional[int] = Field(default=None, primary_key=True)
-    login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
+    login: str = Field(min_length=3, max_length=50, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
     # allow SQLAlchemy to create the constraint after both tables exist and drop it appropriately.
     base_currency_id: Optional[int] = Field(

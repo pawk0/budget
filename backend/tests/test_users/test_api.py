@@ -9,11 +9,11 @@ from backend.app.models import User, Currency
 @pytest.mark.parametrize("user_data, expected_status", [
     # Valid cases
     ({"login": "newuser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "a" * 20, "password": "a" * 255}, status.HTTP_201_CREATED),  # Max lengths
+    ({"login": "a" * 50, "password": "a" * 255}, status.HTTP_201_CREATED),  # Max lengths
 
     # Invalid cases
     ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "a" * 21, "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"login": "a" * 51, "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"login": "validuser", "password": "shor"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
@@ -63,12 +63,12 @@ def test_get_current_user_unauthenticated(client):
     # Valid updates
     ({"login": "newlogin"}, status.HTTP_200_OK),
     ({"password": "NewPass123"}, status.HTTP_200_OK),
-    ({"login": "a" * 20}, status.HTTP_200_OK),  # Max length
+    ({"login": "a" * 50}, status.HTTP_200_OK),  # Max length
 
     # Invalid updates
     ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"password": "sho"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "a" * 21}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"login": "a" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_update_current_user(client, test_user, session: Session, update_data, expected_status):
     user_old_hash = test_user.password_hash
