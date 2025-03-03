@@ -18,7 +18,6 @@ def test_shop_model(session: Session, test_user: User, name, note, valid):
 
     if valid:
         session.commit()
-        session.refresh(shop)
 
         assert shop.id is not None
         assert shop.name == name
@@ -54,9 +53,6 @@ def test_shop_model_with_different_users(session: Session):
 
     session.add_all([shop1, shop2])
     session.commit()
-
-    session.refresh(shop1)
-    session.refresh(shop2)
 
     assert shop1.id != shop2.id
     assert len(session.exec(select(Shop)).all()) == 2

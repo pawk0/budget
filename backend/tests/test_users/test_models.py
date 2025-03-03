@@ -17,8 +17,6 @@ def test_user_model_creation(session: Session):
     user.base_currency = default_currency
 
     session.commit()
-    session.refresh(user)
-    session.refresh(default_currency)
 
     assert user.id is not None
     assert user.base_currency is not None

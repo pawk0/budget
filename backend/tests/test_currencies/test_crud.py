@@ -41,7 +41,6 @@ def test_create_currency(session: Session, test_user: User, name, iso_code, exch
 def test_duplicate_currency_creation(session: Session, test_user: User):
     currency_data = CurrencyCreate(name="Euro", iso_code="EUR", exchange_rate=Decimal("4.2"))
 
-
     # First creation should succeed
     create_currency(session, test_user.id, currency_data)
     session.commit()
@@ -66,7 +65,6 @@ def test_update_currency(session: Session, test_user: User, update_data, valid):
         exchange_rate=Decimal(1.0)
     ))
     session.commit()
-    session.refresh(currency)
 
     if valid:
         updated = update_currency(session, test_user.id, currency.id, CurrencyUpdate(**update_data))
@@ -144,10 +142,6 @@ def test_currency_relationships(session: Session, test_user: User):
     session.add_all([ag, ic, currency])
     session.flush()
 
-    session.refresh(ag)
-    session.refresh(ic)
-    session.refresh(currency)
-
     account = BankAccount(
         name="Test Account",
         currency_id=currency.id,
@@ -156,7 +150,6 @@ def test_currency_relationships(session: Session, test_user: User):
     )
     session.add(account)
     session.flush()
-    session.refresh(account)
 
     income = Income(
         amount_in_transaction_currency=100,
@@ -173,7 +166,6 @@ def test_currency_relationships(session: Session, test_user: User):
     # )
     session.add(income)
     session.commit()
-    session.refresh(income)
 
     # Verify relationships
     assert currency.incomes == [income]
@@ -188,7 +180,6 @@ def test_currency_auto_timestamp(session: Session, test_user: User):
         exchange_rate=Decimal(1.0)
     ))
     session.commit()
-    session.refresh(currency)
 
     original_update = currency.updated_at
 
@@ -196,7 +187,6 @@ def test_currency_auto_timestamp(session: Session, test_user: User):
     updated = update_currency(session, test_user.id, currency.id,
                               CurrencyUpdate(name="Updated"))
     session.commit()
-    session.refresh(updated)
     assert updated.updated_at > original_update
 
 

@@ -19,7 +19,6 @@ def test_account_group_creation(session: Session, test_user: User, test_data):
 
     session.add(group)
     session.commit()
-    session.refresh(group)
 
     # Verify persistence
     assert group.id is not None
@@ -48,7 +47,6 @@ def test_account_group_relationships(session: Session, test_user: User):
 
     session.add(group)
     session.flush()
-    session.refresh(group)
 
     account = BankAccount(
         name="Test Account",
@@ -60,8 +58,6 @@ def test_account_group_relationships(session: Session, test_user: User):
     session.add(account)
     session.commit()
 
-    session.refresh(group)
-    session.refresh(account)
 
     # Test relationships
     assert group.bank_accounts == [account]
@@ -74,7 +70,6 @@ def test_account_group_deletion_protection(session: Session, test_user: User):
     group = AccountGroup(user_id=test_user.id, name="Protected")
     session.add(group)
     session.flush()
-    session.refresh(group)
 
     account = BankAccount(
         name="Test Account",
@@ -84,7 +79,6 @@ def test_account_group_deletion_protection(session: Session, test_user: User):
     )
     session.add(account)
     session.commit()
-    session.refresh(account)
 
     # Verify relationship
     assert group.bank_accounts == [account]

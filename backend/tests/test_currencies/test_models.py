@@ -15,7 +15,6 @@ def test_currency_model_basic(session: Session, test_user: User):
 
     session.add(currency)
     session.commit()
-    session.refresh(currency)
 
     assert currency.id is not None
     assert currency.updated_at is not None
@@ -51,8 +50,6 @@ def test_currency_unique_constraints(session: Session, test_user: User, name1, i
 
     if valid:
         session.commit()
-        session.refresh(currency1)
-        session.refresh(currency2)
         assert currency1.name != currency2.name
         assert currency1.iso_code != currency2.iso_code
     else:
@@ -80,9 +77,6 @@ def test_currency_relationships(session: Session, test_user: User):
     )
     session.add_all([ag, ic, currency])
     session.flush()
-    session.refresh(ic)
-    session.refresh(ag)
-    session.refresh(currency)
 
     account = BankAccount(
         name="Test Account",
@@ -92,7 +86,6 @@ def test_currency_relationships(session: Session, test_user: User):
     )
     session.add(account)
     session.flush()
-    session.refresh(account)
 
     income = Income(
         amount_in_transaction_currency=Decimal("100"),
@@ -120,7 +113,6 @@ def test_currency_default_fields(session: Session, test_user: User):
     )
     session.add(currency)
     session.commit()
-    session.refresh(currency)
 
     # Test default values
     assert currency.exchange_rate == Decimal("1.0")

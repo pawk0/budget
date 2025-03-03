@@ -87,7 +87,6 @@ def test_update_currency(client, test_user, session, update_data,
     )
     session.add(currency)
     session.flush()
-    session.refresh(currency)
 
     response = client.patch(f"/currencies/{currency.id}", json=update_data)
     assert response.status_code == expected_status
@@ -152,7 +151,6 @@ def test_currency_with_dependencies(client, test_user, session):
     )
     session.add(currency)
     session.flush()
-    session.refresh(currency)
 
     # Create linked bank account and its Account Group
     ag = AccountGroup(
@@ -161,7 +159,6 @@ def test_currency_with_dependencies(client, test_user, session):
     )
     session.add(ag)
     session.flush()
-    session.refresh(ag)
 
     account = BankAccount(
         name="Test Account",
@@ -171,7 +168,6 @@ def test_currency_with_dependencies(client, test_user, session):
     )
     session.add(account)
     session.commit()
-    session.refresh(account)
 
     # Attempt deletion
     response = client.delete(f"/currencies/{currency.id}")
