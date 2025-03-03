@@ -13,9 +13,6 @@ from ..utils import utcnow
 # TODO: Currency `note` field
 # TODO: Computed field price/unit (Price/liter or price/kg)
 
-# ---------------------------
-# Users & Related Entities
-# ---------------------------
 class User(SQLModel, table=True):
     __tablename__ = "users"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -130,10 +127,6 @@ class User(SQLModel, table=True):
     )
 
 
-# ---------------------------
-# Currencies
-# ---------------------------
-
 class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -166,10 +159,6 @@ class Currency(SQLModel, table=True):
     incomes: list["Income"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
     expenses: list["Expense"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
 
-
-# ---------------------------
-# Product Categories & Products
-# ---------------------------
 
 class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"
@@ -219,10 +208,6 @@ class Product(SQLModel, table=True):
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product", passive_deletes="all")
 
 
-# ---------------------------
-# Shops
-# ---------------------------
-
 class Shop(SQLModel, table=True):
     __tablename__ = "shops"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -241,10 +226,6 @@ class Shop(SQLModel, table=True):
     )
 
 
-# ---------------------------
-# Account Groups
-# ---------------------------
-
 class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -260,10 +241,6 @@ class AccountGroup(SQLModel, table=True):
     user: "User" = Relationship(back_populates="account_groups")
     bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group", passive_deletes="all")
 
-
-# ---------------------------
-# Bank Accounts
-# ---------------------------
 
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
@@ -309,10 +286,6 @@ class BankAccount(SQLModel, table=True):
         passive_deletes="all"
     )
 
-
-# ---------------------------
-# Incomes & Related Tables
-# ---------------------------
 
 class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"
@@ -393,10 +366,6 @@ class IncomeTag(SQLModel, table=True):
     tag: "Tag" = Relationship(back_populates="income_tags")
 
 
-# ---------------------------
-# Transfers & Related Tables
-# ---------------------------
-
 class Transfer(SQLModel, table=True):
     __tablename__ = "transfers"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -474,10 +443,6 @@ class TransferTag(SQLModel, table=True):
     transfer: "Transfer" = Relationship(back_populates="transfer_tags")
     tag: "Tag" = Relationship(back_populates="transfer_tags")
 
-
-# ---------------------------
-# Expenses & Expense Splits/Items/Tags
-# ---------------------------
 
 class Expense(SQLModel, table=True):
     __tablename__ = "expenses"
@@ -635,10 +600,6 @@ class ExpenseTag(SQLModel, table=True):
     tag: "Tag" = Relationship(back_populates="expense_tags")
 
 
-# ---------------------------
-# Tags
-# ---------------------------
-
 class Tag(SQLModel, table=True):
     __tablename__ = "tags"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -667,7 +628,3 @@ class Tag(SQLModel, table=True):
         cascade_delete=True,  # Delete associations when tag is deleted
         passive_deletes=False
     )
-
-# ---------------------------
-# End of Models
-# ---------------------------
