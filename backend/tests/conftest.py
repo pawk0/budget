@@ -10,7 +10,8 @@ from sqlmodel.pool import StaticPool
 from backend.app.main import app
 from backend.app.database import get_session as get_prod_session
 from backend.app.models import User, Currency
-from backend.app.security import get_password_hash, create_access_token
+from backend.app.security import create_access_token
+from .fixtures import test_user_factory
 
 
 def create_default_currency(user_id: int) -> Currency:
@@ -66,27 +67,6 @@ def client_fixture(session: Session, test_user: User):
     }
     yield client
     app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def test_user_factory(session: Session):
-    def create_user():
-        user = User(
-            login="testuser",
-            password_hash="testpass123",
-        )
-        session.add(user)
-        session.flush()
-        # Create default currency
-        default_currency = create_default_currency(user.id)
-        session.add(default_currency)
-        user.base_currency = default_currency
-
-        session.commit()
-
-        return user
-
-    return create_user
 
 
 @pytest.fixture
