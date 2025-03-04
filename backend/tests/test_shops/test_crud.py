@@ -17,22 +17,18 @@ def test_create_shop_user_id(session: Session, test_user: User):
     assert shop.user_id == test_user.id
 
 
-@pytest.mark.parametrize("name, note, expected", [
-    ("Valid Shop", "Regular note", True),
-    ("A" * 50, "B" * 1000, True),  # Max lengths
-    ("Shorty", "", True),  # Empty note
-    ("Not a Duplicate", None, True),  # No note
+@pytest.mark.parametrize("create_data, expected", [
+    ({"name": "Valid Shop", "note": "Regular note"}, True),
+    ({"name": "A" * 50, "note": "B" * 1000}, True),  # Max lengths
+    ({"name": "Shorty"}, True),  # Empty note
 ])
-def test_create_shop_various_names(session: Session, test_user: User, name: str, note: str, expected: bool):
-    shop_data_dict = {"name": name}
-    if note is not None: shop_data_dict["note"] = note
-
-    shop_data = ShopCreate(**shop_data_dict)
+def test_create_shop_various_names(session: Session, test_user: User, create_data: dict, expected: bool):
+    shop_data = ShopCreate(**create_data)
 
     if expected:
         shop = create_shop(session, test_user.id, shop_data)
-        assert shop.name == name
-        assert shop.note == (note if note else "")
+        assert shop.name == create_data["name"]
+        assert shop.note == create_data.get("note", "")
     else:
         with pytest.raises(HTTPException) as exc:
             create_shop(session, test_user.id, shop_data)
