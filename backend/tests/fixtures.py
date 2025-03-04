@@ -38,7 +38,7 @@ def test_user_factory(session: Session):
     ):
         # Create user and default currency
         user = User(
-            login="testuser",
+            login="testuserfactory",
             password_hash=get_password_hash("testpass123"),
         )
         session.add(user)
