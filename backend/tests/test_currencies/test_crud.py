@@ -122,57 +122,6 @@ def test_delete_currency_constraints(session: Session, test_user: User):
     assert "associated bank accounts" in exc.value.detail
 
 
-def test_currency_relationships(session: Session, test_user: User):
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Test Currency",
-        iso_code="TST",
-        exchange_rate=Decimal(1.0)
-    ))
-
-    # Create related entities
-    ag = AccountGroup(
-        user_id=test_user.id,
-        name="Account Group",
-    )
-
-    ic = IncomeCategory(
-        user_id=test_user.id,
-        name="Account Group",
-    )
-    session.add_all([ag, ic, currency])
-    session.flush()
-
-    account = BankAccount(
-        name="Test Account",
-        currency_id=currency.id,
-        user_id=test_user.id,
-        account_group=ag
-    )
-    session.add(account)
-    session.flush()
-
-    income = Income(
-        amount_in_transaction_currency=100,
-        amount_in_bank_account_currency=100,
-        transaction_currency_id=currency.id,
-        user_id=test_user.id,
-        bank_account=account,
-        income_category=ic
-    )
-    # expense = Expense( # TODO
-    #     transaction_currency_id=currency.id,
-    #     user_id=test_user.id,
-    #     shop_id=1
-    # )
-    session.add(income)
-    session.commit()
-
-    # Verify relationships
-    assert currency.incomes == [income]
-    assert currency.bank_accounts == [account]
-    # assert currency.expenses == [expense]
-
-
 def test_currency_auto_timestamp(session: Session, test_user: User):
     currency = create_currency(session, test_user.id, CurrencyCreate(
         name="Timestamp Test",

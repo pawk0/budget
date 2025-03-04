@@ -52,7 +52,7 @@ def test_account_group_relationships(session: Session, test_user: User):
         name="Test Account",
         user_id=test_user.id,
         bank_account_group_id=group.id,
-        currency_id=1  # Using User's default base currency
+        currency_id=test_user.base_currency_id
     )
 
     session.add(account)
@@ -75,7 +75,7 @@ def test_account_group_deletion_protection(session: Session, test_user: User):
         name="Test Account",
         user_id=test_user.id,
         bank_account_group_id=group.id,
-        currency_id=1  # Ensure this currency exists
+        currency_id=test_user.base_currency_id
     )
     session.add(account)
     session.commit()
