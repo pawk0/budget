@@ -7,8 +7,6 @@ from backend.tests.conftest import create_default_currency
 def test_user_model_creation(session: Session):
     user = User(login="testuser", password_hash="hash")
 
-    # Allow code duplication here
-    # noinspection DuplicatedCode
     session.add(user)
     session.flush()
     # Create default currency
