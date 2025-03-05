@@ -71,7 +71,8 @@ def add_income_tag(
     # Create association
     db_assoc = IncomeTag(
         income_id=tag_assoc.income_id,
-        tag_id=tag_assoc.tag_id
+        tag_id=tag_assoc.tag_id,
+        user_id=user_id,
     )
     session.add(db_assoc)
     return tag
@@ -185,7 +186,9 @@ def add_transfer_tag(
     # Create association
     db_assoc = TransferTag(
         transfer_id=tag_assoc.transfer_id,
-        tag_id=tag_assoc.tag_id
+        tag_id=tag_assoc.tag_id,
+        user_id=user_id,
+
     )
     session.add(db_assoc)
     return tag
@@ -300,7 +303,8 @@ def add_expense_tag(
     # Create association
     db_assoc = ExpenseTag(
         expense_id=tag_assoc.expense_id,
-        tag_id=tag_assoc.tag_id
+        tag_id=tag_assoc.tag_id,
+        user_id=user_id,
     )
     session.add(db_assoc)
     return tag

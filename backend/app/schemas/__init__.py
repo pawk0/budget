@@ -32,14 +32,16 @@ from .shop import (
     ShopUpdate
 )
 from .account import (
-    AccountGroupBase,
-    AccountGroupCreate,
-    AccountGroupResponse,
-    AccountGroupUpdate,
     BankAccountBase,
     BankAccountCreate,
     BankAccountResponse,
     BankAccountUpdate
+)
+from .account_group import (
+    AccountGroupBase,
+    AccountGroupCreate,
+    AccountGroupResponse,
+    AccountGroupUpdate,
 )
 from .income import (
     IncomeCategoryBase,

@@ -45,7 +45,7 @@ def test_create_user(client, session: Session, user_data, expected_status):
     "TestUser",  # Mixed case
 ])
 def test_create_duplicate_user(client, duplicate_login):
-    user = client.post("/users/", json={
+    client.post("/users/", json={
         "login": "testuser",
         "password": "anypassword"
     })
