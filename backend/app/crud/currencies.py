@@ -1,14 +1,18 @@
+from decimal import Decimal
+from typing import Sequence, Optional
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Currency, User
 from ..schemas import CurrencyCreate, CurrencyUpdate
+from ..utils import utcnow
 
 
-def validate_currency_data(
+def validate_currency_data_duplicates(
         session: Session,
         user_id: int,
-        currency_data,
-        currency_id: int = None
+        currency_data: CurrencyCreate | CurrencyUpdate,
+        currency_id: Optional[int] = None
 ) -> None:
     """
     Validate currency data to ensure no duplication of name or ISO code.
@@ -64,28 +68,29 @@ def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     return currency
 
 
-def get_currencies(session: Session, user_id: int) -> list[Currency]:
+def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     """Get all currencies for a user."""
     statement = select(Currency).where(
         Currency.user_id == user_id
     )
-    groups = session.exec(statement).all()
-    return groups
+    currencies = session.exec(statement).all()
+    return currencies
 
 
 def create_currency(
         session: Session,
-        user: User,
+        user_id: int,
         currency: CurrencyCreate
 ) -> Currency:
     """Create a new currency for a user."""
-    validate_currency_data(session, user.id, currency)
+    validate_currency_data_duplicates(session, user_id, currency)
 
     db_currency = Currency(
-        user_id=user.id,
+        user_id=user_id,
         name=currency.name,
         iso_code=currency.iso_code,
-        exchange_rate=currency.exchange_rate
+        exchange_rate=currency.exchange_rate,
+        is_custom=currency.is_custom,
     )
     session.add(db_currency)
     return db_currency
@@ -98,13 +103,43 @@ def update_currency(
         currency_update: CurrencyUpdate
 ) -> Currency:
     """Update a currency."""
-    db_currency = get_currency(session, user_id, currency_id)
-    validate_currency_data(session, user_id, currency_update, currency_id)
+    db_currency: Currency = get_currency(session, user_id, currency_id)
+    validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
+    update_data: dict = currency_update.model_dump(exclude_unset=True)
+
+    statement = select(User).where(
+        User.id == user_id,
+    )
+    user: User = session.exec(statement).first()
+    is_base: bool = user.base_currency_id == currency_id
+
+    if is_base:
+        # Prevent updating exchange rate of User's base currency
+        if "exchange_rate" in update_data and update_data["exchange_rate"] != Decimal("1.0"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Base currency exchange rate must remain 1.0"
+            )
+
+        # Prevent changing user's base currency to custom currency
+        if "is_custom" in update_data and update_data["is_custom"] == True:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Base currency cannot be changed to custom currency"
+            )
+
+    # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
+    if db_currency.is_custom == False and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Currency cannot be modified as it has linked transactions, accounts, or expenses."
+        )
 
     # Update fields
-    update_data = currency_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_currency, key, value)
+
+    db_currency.updated_at = utcnow()
 
     session.add(db_currency)
     return db_currency

@@ -1,4 +1,3 @@
-
 ---
 
 ### **1. `ExpenseItem.total_price` (Best Candidate for a Computed Field)**
@@ -80,11 +79,11 @@ class ExpenseItem(SQLModel, table=True):
 
 ### **Final Recommendations**
 
-| Field                      | Approach                          | Notes                                                                 |
-|----------------------------|-----------------------------------|-----------------------------------------------------------------------|
-| `ExpenseItem.total_price`  | **Computed Field** (`@property`) | Eliminates redundancy, ensures consistency.                          |
-| `Expense.total_amount`     | **Stored + Trigger**             | Use triggers to auto-update; balances performance and accuracy.      |
-| `Expense.amount_in_user_currency` | **Computed on Demand**    | Avoid storing due to volatile exchange rates.                        |
+| Field                             | Approach                         | Notes                                                           |
+|-----------------------------------|----------------------------------|-----------------------------------------------------------------|
+| `ExpenseItem.total_price`         | **Computed Field** (`@property`) | Eliminates redundancy, ensures consistency.                     |
+| `Expense.total_amount`            | **Stored + Trigger**             | Use triggers to auto-update; balances performance and accuracy. |
+| `Expense.amount_in_user_currency` | **Computed on Demand**           | Avoid storing due to volatile exchange rates.                   |
 
 ---
 

@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import ProductCategory
@@ -20,7 +22,7 @@ def get_product_category(session: Session, user_id: int, category_id: int) -> Pr
     return category
 
 
-def get_product_categories(session: Session, user_id: int) -> list[ProductCategory]:
+def get_product_categories(session: Session, user_id: int) -> Sequence[ProductCategory]:
     """Get all product categories for a user."""
     statement = select(ProductCategory).where(
         ProductCategory.user_id == user_id
@@ -49,7 +51,8 @@ def create_product_category(
 
     db_category = ProductCategory(
         user_id=user_id,
-        name=category.name
+        name=category.name,
+        note=category.note
     )
     session.add(db_category)
     return db_category

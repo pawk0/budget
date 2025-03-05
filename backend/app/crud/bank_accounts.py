@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import BankAccount, AccountGroup, Currency
@@ -20,7 +22,7 @@ def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAcc
     return account
 
 
-def get_bank_accounts(session: Session, user_id: int) -> list[BankAccount]:
+def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
     """Get all bank accounts for a user."""
     statement = select(BankAccount).where(
         BankAccount.user_id == user_id
@@ -32,13 +34,13 @@ def get_bank_accounts(session: Session, user_id: int) -> list[BankAccount]:
 def validate_account_data(
         session: Session,
         user_id: int,
-        account_group_id: int,
+        bank_account_group_id: int,
         currency_id: int
 ) -> None:
     """Validate account group and currency belong to user."""
     validate_group_statement = select(AccountGroup).where(
         AccountGroup.user_id == user_id,
-        AccountGroup.id == account_group_id
+        AccountGroup.id == bank_account_group_id
     )
     group = session.exec(validate_group_statement).first()
 
@@ -67,7 +69,7 @@ def create_bank_account(
 ) -> BankAccount:
     """Create a new bank account for a user."""
     # Validate account group and currency
-    validate_account_data(session, user_id, account.account_group_id, account.currency_id)
+    validate_account_data(session, user_id, account.bank_account_group_id, account.currency_id)
 
     # Check if account with same name exists
     statement = select(BankAccount).where(
@@ -100,11 +102,11 @@ def update_bank_account(
     db_account = get_bank_account(session, user_id, account_id)
 
     # Validate account group and currency if they're being updated
-    if account_update.account_group_id or account_update.currency_id:
+    if account_update.bank_account_group_id or account_update.currency_id:
         validate_account_data(
             session,
             user_id,
-            account_update.account_group_id or db_account.account_group_id,
+            account_update.bank_account_group_id or db_account.bank_account_group_id,
             account_update.currency_id or db_account.currency_id
         )
 

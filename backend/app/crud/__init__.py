@@ -1,94 +1,94 @@
 from .auth import authenticate_user
-from .user import (
+from .users import (
     get_user_by_login,
     get_user_by_id,
     create_user
 )
-from .currency import (
+from .currencies import (
     get_currency,
     get_currencies,
     create_currency,
     update_currency,
     delete_currency
 )
-from .account_group import (
+from .account_groups import (
     get_account_group,
     get_account_groups,
     create_account_group,
     update_account_group,
     delete_account_group
 )
-from .bank_account import (
+from .bank_accounts import (
     get_bank_account,
     get_bank_accounts,
     create_bank_account,
     update_bank_account,
     delete_bank_account
 )
-from .product_category import (
+from .product_categories import (
     get_product_category,
     get_product_categories,
     create_product_category,
     update_product_category,
     delete_product_category
 )
-from .product import (
+from .products import (
     get_product,
     get_products,
     create_product,
     update_product,
     delete_product
 )
-from .shop import (
+from .shops import (
     get_shop,
     get_shops,
     create_shop,
     update_shop,
     delete_shop
 )
-from .income_category import (
+from .income_categories import (
     get_income_category,
     get_income_categories,
     create_income_category,
     update_income_category,
     delete_income_category
 )
-from .income import (
+from .incomes import (
     get_income,
     get_incomes,
     create_income,
     update_income,
     delete_income
 )
-from .transfer import (
+from .transfers import (
     get_transfer,
     get_transfers,
     create_transfer,
     update_transfer,
     delete_transfer
 )
-from .expense import (
+from .expenses import (
     get_expense,
     get_expenses,
     create_expense,
     update_expense,
     delete_expense
 )
-from .expense_item import (
+from .expense_items import (
     get_expense_item,
     get_expense_items,
     create_expense_item,
     update_expense_item,
     delete_expense_item
 )
-from .expense_payment_split import (
+from .expense_payment_splits import (
     get_expense_payment_split,
     get_expense_payment_splits,
     create_expense_payment_split,
     update_expense_payment_split,
     delete_expense_payment_split
 )
-from .tag import (
+from .tags import (
     get_tag,
     get_tags,
     create_tag,
@@ -105,8 +105,4 @@ from .tag_associations import (
     get_expense_tags,
     add_expense_tag,
     remove_expense_tag,
-    add_income_tags_bulk,
-    add_transfer_tags_bulk,
-    add_expense_tags_bulk,
-    get_transactions_by_tag
 )

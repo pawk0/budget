@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import ExpenseItem, Expense, Product
@@ -20,7 +22,7 @@ def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseIte
     return item
 
 
-def get_expense_items(session: Session, user_id: int, expense_id: int) -> list[ExpenseItem]:
+def get_expense_items(session: Session, user_id: int, expense_id: int) -> Sequence[ExpenseItem]:
     """Get all expense items for a specific expense."""
     statement = select(ExpenseItem).where(
         ExpenseItem.user_id == user_id,

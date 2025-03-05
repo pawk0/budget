@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Tag
@@ -20,7 +22,7 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
     return tag
 
 
-def get_tags(session: Session, user_id: int) -> list[Tag]:
+def get_tags(session: Session, user_id: int) -> Sequence[Tag]:
     """Get all tags for a user."""
     statement = select(Tag).where(
         Tag.user_id == user_id
@@ -51,7 +53,8 @@ def create_tag(
 
     db_tag = Tag(
         user_id=user_id,
-        name=tag.name
+        name=tag.name,
+        note=tag.note
     )
     session.add(db_tag)
     return db_tag

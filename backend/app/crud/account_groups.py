@@ -1,3 +1,5 @@
+from typing import Sequence
+
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import AccountGroup
@@ -20,7 +22,7 @@ def get_account_group(session: Session, user_id: int, group_id: int) -> AccountG
     return group
 
 
-def get_account_groups(session: Session, user_id: int) -> list[AccountGroup]:
+def get_account_groups(session: Session, user_id: int) -> Sequence[AccountGroup]:
     """Get all account groups for a user."""
     statement = select(AccountGroup).where(
         AccountGroup.user_id == user_id,

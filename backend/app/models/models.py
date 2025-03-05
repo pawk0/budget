@@ -1,28 +1,37 @@
 from typing import Optional
 from datetime import datetime
-from decimal import Decimal
-from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import UniqueConstraint, Index, text
+from decimal import Decimal, ROUND_HALF_UP
 
-from backend.app.utils import utcnow
+from pydantic import computed_field
+from sqlmodel import SQLModel, Field, Relationship
+from sqlalchemy import UniqueConstraint, Index, text, Column, Integer, ForeignKey
+
+from ..utils import utcnow
 
 
 # TODO: indexes
+# TODO: Currency `note` field
+# TODO: Computed field price/unit (Price/liter or price/kg)
 
-
-# ---------------------------
-# Users & Related Entities
-# ---------------------------
 class User(SQLModel, table=True):
     __tablename__ = "users"
     id: Optional[int] = Field(default=None, primary_key=True)
-    login: str = Field(min_length=3, max_length=20, unique=True, nullable=False, description="User login")
+    login: str = Field(min_length=3, max_length=50, unique=True, nullable=False, description="User login")
     password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    base_currency_id: Optional[int] = Field(default=None, foreign_key="currencies.id", nullable=True,
-                                            ondelete="SET NULL", description="User's base currency")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                 description="User account creation date")
-
+    # allow SQLAlchemy to create the constraint after both tables exist and drop it appropriately.
+    base_currency_id: Optional[int] = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey(
+                "currencies.id",
+                name="fk_user_base_currency_id",
+                ondelete="SET NULL",
+                use_alter=True
+            ),
+            nullable=True
+        ),
+        description="User's base currency"
+    )
     # Relationships:
     base_currency: Optional["Currency"] = Relationship(  # only base currency
         sa_relationship_kwargs={
@@ -118,18 +127,18 @@ class User(SQLModel, table=True):
     )
 
 
-# ---------------------------
-# Currencies
-# ---------------------------
-
 class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=20, nullable=False, description="Currency name")
+    name: str = Field(min_length=3, max_length=30, nullable=False, description="Currency name")
     iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
-    exchange_rate: Decimal = Field(default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
-                                   description="Latest exchange rate to base currency")
+    is_custom: bool = Field(default=False, nullable=False, description="Flag used to differentiate custom currencies")
+    exchange_rate: Decimal = Field(
+        default=Decimal("1.0"), max_digits=15, decimal_places=8, nullable=False,
+        description="Latest Mid-market rate representing the amount of Base User currency per Currency"
+                    "(EURPLN, USDPLN etc.)"
+    )
     updated_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Exchange rate last updated at")
 
@@ -151,15 +160,12 @@ class Currency(SQLModel, table=True):
     expenses: list["Expense"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
 
 
-# ---------------------------
-# Product Categories & Products
-# ---------------------------
-
 class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_product_category_user_name"),
@@ -174,7 +180,7 @@ class Product(SQLModel, table=True):
     __tablename__ = "products"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=50, nullable=False, description="Product name")
+    name: str = Field(min_length=3, max_length=100, nullable=False, description="Product name")
     barcode: Optional[str] = Field(min_length=3, max_length=50, nullable=True, default=None,
                                    description="Product barcode")
     product_category_id: int = Field(foreign_key="product_categories.id", nullable=False, ondelete="RESTRICT",
@@ -182,6 +188,7 @@ class Product(SQLModel, table=True):
     package_size: Decimal = Field(default=Decimal("1.0"), max_digits=10, decimal_places=4, nullable=False,
                                   description="Size of a single unit (e.g., 1.5 liters/kg per item)")
     unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         # A product is unique per user if it has the same name, package size and unit
@@ -201,15 +208,12 @@ class Product(SQLModel, table=True):
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product", passive_deletes="all")
 
 
-# ---------------------------
-# Shops
-# ---------------------------
-
 class Shop(SQLModel, table=True):
     __tablename__ = "shops"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Shop name")
+    name: str = Field(min_length=3, max_length=50, nullable=False, description="Shop name")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_shop_user_name"),
@@ -222,16 +226,12 @@ class Shop(SQLModel, table=True):
     )
 
 
-# ---------------------------
-# Account Groups
-# ---------------------------
-
 class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
-    note: Optional[str] = Field(default=None, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),
@@ -242,21 +242,17 @@ class AccountGroup(SQLModel, table=True):
     bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group", passive_deletes="all")
 
 
-# ---------------------------
-# Bank Accounts
-# ---------------------------
-
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
-                                  description="Associated account group")
+    bank_account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
+                                       description="Associated account group")
     currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                              description="Currency of the bank account")
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
-    note: Optional[str] = Field(default=None, description="Additional notes")
-    include_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    is_included_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
     created_at: datetime = Field(default_factory=utcnow, nullable=False,
                                  description="Account creation date")
@@ -291,15 +287,12 @@ class BankAccount(SQLModel, table=True):
     )
 
 
-# ---------------------------
-# Incomes & Related Tables
-# ---------------------------
-
 class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),
@@ -323,13 +316,11 @@ class Income(SQLModel, table=True):
                                          description="Currency of the income")
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Income amount in currency of the income")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                             description="Income amount in user base currency")
     amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                      description="Income amount in bank account currency")
     income_date: datetime = Field(default_factory=utcnow, nullable=False,
                                   description="Date the income was received")
-    note: Optional[str] = Field(default=None, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:
     user: "User" = Relationship(back_populates="incomes")
@@ -341,6 +332,18 @@ class Income(SQLModel, table=True):
         cascade_delete=True,  # Delete tag associations when income is deleted
         passive_deletes=False
     )
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
+        if self.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        if self.bank_account.currency_id == self.user.base_currency_id:
+            return self.amount_in_bank_account_currency
+
+        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate  # amount / EURPLN rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class IncomeTag(SQLModel, table=True):
@@ -363,10 +366,6 @@ class IncomeTag(SQLModel, table=True):
     tag: "Tag" = Relationship(back_populates="income_tags")
 
 
-# ---------------------------
-# Transfers & Related Tables
-# ---------------------------
-
 class Transfer(SQLModel, table=True):
     __tablename__ = "transfers"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -375,15 +374,13 @@ class Transfer(SQLModel, table=True):
         foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Source bank account")
     to_account_id: int = Field(
         foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Destination bank account")
-    amount_from: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                 description="Amount deducted from source account (in source account currency)")
-    amount_to: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                               description="Amount credited to destination account (in destination account currency)")
-    amount_user_base: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                      description="Amount in user's base currency")
+    amount_in_source_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                               description="Amount deducted from source account (in source account currency)")
+    amount_in_destination_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                                    description="Amount credited to destination account (in destination account currency)")
     transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
                                     description="Transfer creation timestamp")
-    note: Optional[str] = Field(default=None, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:
     user: "User" = Relationship(back_populates="transfers")
@@ -407,6 +404,25 @@ class Transfer(SQLModel, table=True):
         passive_deletes=False
     )
 
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
+        currency_from_id = self.from_account.currency.id
+        currency_to_id = self.to_account.currency.id
+        currency_user_id = self.user.base_currency_id
+
+        if currency_from_id == currency_user_id == currency_to_id:
+            return self.amount_in_source_currency
+
+        if currency_from_id == currency_user_id != currency_to_id:
+            return self.amount_in_source_currency
+
+        if currency_to_id == currency_user_id != currency_from_id:
+            return self.amount_in_destination_currency
+
+        value = self.amount_in_source_currency / self.from_account.currency.exchange_rate  # amount / EURPLN rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
 
 class TransferTag(SQLModel, table=True):
     __tablename__ = "transfer_tags"
@@ -428,10 +444,6 @@ class TransferTag(SQLModel, table=True):
     tag: "Tag" = Relationship(back_populates="transfer_tags")
 
 
-# ---------------------------
-# Expenses & Expense Splits/Items/Tags
-# ---------------------------
-
 class Expense(SQLModel, table=True):
     __tablename__ = "expenses"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -440,13 +452,9 @@ class Expense(SQLModel, table=True):
                          description="Shop where the expense occurred")
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
                                          description="Currency of the expense")
-    total_amount: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                  description="Total amount in transaction currency (e.g., USD)")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                             description="Total amount in user's base currency (e.g., EUR)")
     expense_date: datetime = Field(default_factory=utcnow, nullable=False,
                                    description="Date of the expense")
-    note: Optional[str] = Field(default=None, description="Additional notes")
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships
     user: "User" = Relationship(back_populates="expenses")
@@ -468,6 +476,36 @@ class Expense(SQLModel, table=True):
         passive_deletes=False
     )
 
+    @computed_field
+    @property
+    def amount_in_transaction_currency(self) -> Decimal:
+        """
+        Compute the total amount in transaction currency for this expense.
+        This is calculated by summing the amounts from the associated payment splits.
+        If no splits are found, it falls back to summing the total price from expense items.
+        They are expected to be equal when both exist.
+        """
+        if len(self.expense_payment_splits) > 0:
+            total = sum(
+                (split.amount_in_transaction_currency for split in self.expense_payment_splits),
+                Decimal("0.00")
+            )
+        else:
+            total = sum(
+                (item.total_price for item in self.expense_items),
+                Decimal("0.00")
+            )
+        return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:
+        if self.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
 
 class ExpensePaymentSplit(SQLModel, table=True):
     __tablename__ = "expense_payment_splits"
@@ -477,15 +515,26 @@ class ExpensePaymentSplit(SQLModel, table=True):
     bank_account_id: int = Field(foreign_key="bank_accounts.id", ondelete="RESTRICT", nullable=False)
     amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Split amount in transaction currency")
-    amount_in_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                description="Split amount in bank account's currency")
-    amount_in_user_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                             description="Split amount in user's base currency")
+    amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
+                                                     description="Split amount in bank account's currency")
 
     # Relationships
     user: "User" = Relationship(back_populates="expense_payment_splits")
     expense: "Expense" = Relationship(back_populates="expense_payment_splits")
     bank_account: "BankAccount" = Relationship(back_populates="expense_payment_splits")
+
+    @computed_field
+    @property
+    def amount_in_user_currency(self) -> Decimal:  # Split amount in user's base currency
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.amount_in_transaction_currency
+
+        if self.bank_account.currency_id == self.user.base_currency_id:
+            return self.amount_in_bank_account_currency
+
+        # amount / EURPLN rate
+        value = self.amount_in_transaction_currency / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
 class ExpenseItem(SQLModel, table=True):
@@ -512,6 +561,24 @@ class ExpenseItem(SQLModel, table=True):
     expense: "Expense" = Relationship(back_populates="expense_items")
     product: "Product" = Relationship(back_populates="expense_items")
 
+    @computed_field
+    @property
+    def unit_price_in_user_currency(self) -> Decimal:
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.unit_price
+
+        value = self.unit_price / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+    @computed_field
+    @property
+    def total_price_in_user_currency(self) -> Decimal:
+        if self.expense.transaction_currency_id == self.user.base_currency_id:
+            return self.total_price
+
+        value = self.total_price / self.expense.transaction_currency.exchange_rate
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
 
 class ExpenseTag(SQLModel, table=True):
     __tablename__ = "expense_tags"
@@ -533,16 +600,12 @@ class ExpenseTag(SQLModel, table=True):
     tag: "Tag" = Relationship(back_populates="expense_tags")
 
 
-# ---------------------------
-# Tags
-# ---------------------------
-
 class Tag(SQLModel, table=True):
     __tablename__ = "tags"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False)
+    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
         UniqueConstraint("user_id", "name", name="uq_tag_user_name"),
@@ -565,7 +628,3 @@ class Tag(SQLModel, table=True):
         cascade_delete=True,  # Delete associations when tag is deleted
         passive_deletes=False
     )
-
-# ---------------------------
-# End of Models
-# ---------------------------

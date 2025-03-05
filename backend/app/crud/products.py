@@ -1,7 +1,6 @@
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Sequence
 
-from sqlalchemy import or_, and_
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 
@@ -26,7 +25,7 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
     return product
 
 
-def get_products(session: Session, user_id: int) -> list[Product]:
+def get_products(session: Session, user_id: int) -> Sequence[Product]:
     """Get all products for a user."""
     statement = select(Product).where(
         Product.user_id == user_id
@@ -38,7 +37,7 @@ def check_product_exists(
         session: Session,
         user_id: int,
         name: str,
-        barcode: Optional[str],  # Now accepts None
+        barcode: Optional[str],
         package_size: Decimal,
         unit: str,
         exclude_product_id: Optional[int] = None
@@ -51,34 +50,36 @@ def check_product_exists(
     """
 
     # Condition for name uniqueness
-    name_condition = and_(
-        Product.user_id == user_id,
-        Product.name == name,
-        Product.package_size == package_size,
-        Product.unit == unit
+    name_condition = (
+            (Product.user_id == user_id) &
+            (Product.name == name) &
+            (Product.package_size == package_size) &
+            (Product.unit == unit)
     )
 
     # Condition for barcode uniqueness
     if barcode is not None:
-        barcode_condition = and_(
-            Product.user_id == user_id,
-            Product.barcode == barcode,
-            Product.package_size == package_size,
-            Product.unit == unit
+        barcode_condition = (
+                (Product.user_id == user_id) &
+                (Product.barcode == barcode) &
+                (Product.package_size == package_size) &
+                (Product.unit == unit)
         )
     else:
-        barcode_condition = and_(
-            Product.user_id == user_id,
-            Product.barcode.is_(None),  # not sure if is_ is going to be working
-            Product.package_size == package_size,
-            Product.unit == unit
+
+        # `(Product.barcode == None)` == `(Product.barcode.is_(None))`
+        # Python `is` operator cannot be overloaded by sqlalchemy.
+        # noinspection PyComparisonWithNone
+        barcode_condition = (
+                (Product.user_id == user_id) &
+                (Product.barcode == None) &
+                (Product.package_size == package_size) &
+                (Product.unit == unit)
         )
 
+    # noinspection PyRedundantParentheses
     query = select(Product).where(
-        or_(
-            name_condition,
-            barcode_condition
-        )
+        ((name_condition) | (barcode_condition))
     )
 
     if exclude_product_id:

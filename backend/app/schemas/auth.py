@@ -1,5 +1,6 @@
-from .base import BaseSchema
+from . import BaseSchema
+
 
 class Token(BaseSchema):
     access_token: str
-    token_type: str 
+    token_type: str
