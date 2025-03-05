@@ -44,14 +44,16 @@ from .account_group import (
     AccountGroupUpdate,
 )
 from .income import (
-    IncomeCategoryBase,
-    IncomeCategoryCreate,
-    IncomeCategoryResponse,
-    IncomeCategoryUpdate,
     IncomeBase,
     IncomeCreate,
     IncomeResponse,
     IncomeUpdate
+)
+from .income_category import (
+    IncomeCategoryBase,
+    IncomeCategoryCreate,
+    IncomeCategoryResponse,
+    IncomeCategoryUpdate,
 )
 from .transfer import (
     TransferBase,
