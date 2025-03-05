@@ -20,6 +20,7 @@ def test_user_factory(session: Session):
 
     def create_user(
             *,
+            with_nonbase_currency=True,
             with_product_category=False,
             with_product=False,
             with_shop=False,
@@ -56,6 +57,18 @@ def test_user_factory(session: Session):
         user.base_currency = default_currency
         session.flush()
 
+        if with_nonbase_currency:
+            nonbase_currency = Currency(
+                user_id=user.id,
+                name="Euro",
+                iso_code="EUR",
+                exchange_rate=Decimal("4.15"),
+                is_custom=False,
+            )
+            session.add(nonbase_currency)
+            session.flush()
+            session.refresh(nonbase_currency)
+
         # Helper function to get or create AccountGroup
         def get_or_create_account_group() -> AccountGroup:
             query = select(AccountGroup).where(AccountGroup.user_id == user.id)
@@ -77,8 +90,8 @@ def test_user_factory(session: Session):
                 bank_account = BankAccount(
                     user_id=user.id,
                     bank_account_group_id=get_or_create_account_group().id,
-                    currency_id=user.base_currency.id,
-                    name="Test Bank Account" if check_existing else f"Test Factory Bank Account{get_unique_counter()}",
+                    currency_id=nonbase_currency.id if with_nonbase_currency else user.base_currency.id,
+                    name="Test Factory Bank Account" if check_existing else f"Test Factory Bank Account{get_unique_counter()}",
                     note="Test account note",
                     is_included_in_total=True,
                     is_visible=True
@@ -146,7 +159,7 @@ def test_user_factory(session: Session):
                     user_id=user.id,
                     bank_account_id=get_or_create_bank_account().id,
                     income_category_id=get_or_create_income_category().id,
-                    transaction_currency_id=user.base_currency.id,
+                    transaction_currency_id=nonbase_currency.id if with_nonbase_currency else user.base_currency.id,
                     amount_in_transaction_currency=Decimal("100.00"),
                     amount_in_bank_account_currency=Decimal("100.00"),
                     income_date=utcnow(),
@@ -193,7 +206,7 @@ def test_user_factory(session: Session):
                 expense = Expense(
                     user_id=user.id,
                     shop_id=get_or_create_shop().id,
-                    transaction_currency_id=user.base_currency.id,
+                    transaction_currency_id=nonbase_currency.id if with_nonbase_currency else user.base_currency.id,
                     expense_date=utcnow(),
                     note="Test expense note"
                 )
