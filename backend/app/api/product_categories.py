@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
-from ..crud import product_category as product_category_crud
+from ..crud import product_categories as product_category_crud
 from ..utils import transactional_session
 
 router = APIRouter(

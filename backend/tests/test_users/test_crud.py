@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from decimal import Decimal, ROUND_HALF_UP
 from fastapi import HTTPException
 from backend.app.models import User, Currency
-from backend.app.crud.user import (
+from backend.app.crud.users import (
     create_user,
     update_user,
     get_user_by_login,

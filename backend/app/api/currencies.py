@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
-from ..crud import currency as currency_crud
+from ..crud import currencies as currency_crud
 from ..utils import transactional_session
 
 router = APIRouter(

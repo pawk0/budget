@@ -11,7 +11,7 @@ from ..schemas import (
     TaggedTransactions
 )
 from ..crud import (
-    tag as tag_crud,
+    tags as tag_crud,
     tag_associations as tag_assoc_crud
 )
 

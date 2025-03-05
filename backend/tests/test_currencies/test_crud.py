@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlmodel import Session
 from fastapi import HTTPException
 from backend.app.models import User, BankAccount, Income, AccountGroup, IncomeCategory
-from backend.app.crud.currency import (
+from backend.app.crud.currencies import (
     create_currency,
     update_currency,
     delete_currency,

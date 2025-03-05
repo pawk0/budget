@@ -3,7 +3,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import IncomeCategoryCreate, IncomeCategoryResponse, IncomeCategoryUpdate
-from ..crud import income_category as income_category_crud
+from ..crud import income_categories as income_category_crud
 from ..utils import transactional_session
 
 router = APIRouter(

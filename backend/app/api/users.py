@@ -6,7 +6,7 @@ from ..database import get_session
 from ..schemas import UserCreate, UserResponse, UserUpdate
 from ..models import User
 from ..security import get_current_user
-from ..crud import user as user_crud
+from ..crud import users as user_crud
 from ..utils import transactional_session
 
 router = APIRouter(

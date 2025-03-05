@@ -3,7 +3,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import ProductCreate, ProductResponse, ProductUpdate
-from ..crud import product as product_crud
+from ..crud import products as product_crud
 from ..utils import transactional_session
 
 router = APIRouter(

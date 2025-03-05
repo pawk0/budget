@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
-from ..crud import bank_account as bank_account_crud
+from ..crud import bank_accounts as bank_account_crud
 from ..utils import transactional_session
 
 router = APIRouter(

@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import IncomeCreate, IncomeResponse, IncomeUpdate
-from ..crud import income as income_crud
+from ..crud import incomes as income_crud
 from ..utils import transactional_session
 
 router = APIRouter(

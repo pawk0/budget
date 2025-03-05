@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import TransferCreate, TransferResponse, TransferUpdate
-from ..crud import transfer as transfer_crud
+from ..crud import transfers as transfer_crud
 from ..utils import transactional_session
 
 router = APIRouter(

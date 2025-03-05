@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
-from ..crud import account_group as account_group_crud
+from ..crud import account_groups as account_group_crud
 from ..utils import transactional_session
 
 router = APIRouter(

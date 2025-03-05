@@ -1,6 +1,6 @@
 import pytest
 from sqlmodel import Session
-from backend.app.crud.shop import (
+from backend.app.crud.shops import (
     get_shop, get_shops, create_shop,
     update_shop, delete_shop
 )

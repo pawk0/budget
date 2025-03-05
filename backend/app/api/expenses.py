@@ -9,9 +9,9 @@ from ..schemas import (
     ExpensePaymentSplitCreate, ExpensePaymentSplitResponse, ExpensePaymentSplitUpdate
 )
 from ..crud import (
-    expense as expense_crud,
-    expense_item as expense_item_crud,
-    expense_payment_split as expense_payment_split_crud
+    expenses as expense_crud,
+    expense_items as expense_item_crud,
+    expense_payment_splits as expense_payment_split_crud
 )
 from ..utils import transactional_session
 

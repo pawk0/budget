@@ -2,7 +2,7 @@ from datetime import timedelta
 from sqlmodel import Session
 from fastapi import HTTPException, status
 from ..security import verify_password, create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
-from . import user as user_crud
+from . import users as user_crud
 
 
 def authenticate_user(session: Session, username: str, password: str) -> dict:

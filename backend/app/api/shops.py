@@ -4,7 +4,7 @@ from sqlmodel import Session
 from ..database import get_session
 from ..dependencies import get_valid_user_id
 from ..schemas import ShopCreate, ShopResponse, ShopUpdate
-from ..crud import shop as shop_crud
+from ..crud import shops as shop_crud
 from ..utils import transactional_session
 
 router = APIRouter(
