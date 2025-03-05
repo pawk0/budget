@@ -10,8 +10,11 @@ from sqlmodel.pool import StaticPool
 from backend.app.main import app
 from backend.app.database import get_session as get_prod_session
 from backend.app.models import User, Currency
-from backend.app.security import create_access_token
-from .fixtures import test_user_factory
+from backend.app.security import get_password_hash, create_access_token
+
+# Configurable test credentials
+TEST_USER_LOGIN = "testuser"
+TEST_USER_PASSWORD = "testpass123"
 
 
 def create_default_currency(user_id: int) -> Currency:
@@ -70,5 +73,21 @@ def client_fixture(session: Session, test_user: User):
 
 
 @pytest.fixture
-def test_user(session: Session, test_user_factory):
-    return test_user_factory()
+def test_user(session: Session):
+    # Always create new user since we have fresh DB per test
+    user = User(
+        login=TEST_USER_LOGIN,
+        password_hash=get_password_hash(TEST_USER_PASSWORD)
+    )
+    session.add(user)
+    session.flush()
+    # Create default currency
+    default_currency = create_default_currency(user.id)
+    session.add(default_currency)
+    user.base_currency = default_currency
+
+    session.commit()
+    session.refresh(user)
+    session.refresh(default_currency)
+
+    return user
