@@ -31,7 +31,7 @@ from .shop import (
     ShopResponse,
     ShopUpdate
 )
-from .account import (
+from .bank_account import (
     BankAccountBase,
     BankAccountCreate,
     BankAccountResponse,
