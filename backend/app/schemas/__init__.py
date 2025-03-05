@@ -85,11 +85,6 @@ from .tag import (
     IncomeTagResponse,
     TransferTagResponse,
     ExpenseTagResponse,
-    BulkTagCreate,
-    BulkIncomeTagCreate,
-    BulkTransferTagCreate,
-    BulkExpenseTagCreate,
-    TaggedTransactions
 )
 from .auth import Token
 
@@ -189,13 +184,6 @@ __all__ = [
     "IncomeTagResponse",
     "TransferTagResponse",
     "ExpenseTagResponse",
-
-    # Tag Association Bulk Operation Schemas
-    "BulkTagCreate",
-    "BulkIncomeTagCreate",
-    "BulkTransferTagCreate",
-    "BulkExpenseTagCreate",
-    "TaggedTransactions",
 
     # Authentication Schemas
     "Token",

@@ -105,8 +105,4 @@ from .tag_associations import (
     get_expense_tags,
     add_expense_tag,
     remove_expense_tag,
-    add_income_tags_bulk,
-    add_transfer_tags_bulk,
-    add_expense_tags_bulk,
-    get_transactions_by_tag
 )

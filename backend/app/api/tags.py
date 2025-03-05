@@ -7,8 +7,6 @@ from ..utils import transactional_session
 from ..schemas import (
     TagCreate, TagResponse, TagUpdate,
     IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
-    BulkIncomeTagCreate, BulkTransferTagCreate, BulkExpenseTagCreate,
-    TaggedTransactions
 )
 from ..crud import (
     tags as tag_crud,
@@ -186,54 +184,3 @@ def remove_expense_tag(
     """Remove a tag from an expense."""
     with transactional_session(session, error_message="Failed to remove Expense Tag"):
         tag_assoc_crud.remove_expense_tag(session, user_id, expense_id, tag_id)
-
-
-# Get transactions by tag
-@router.get("/{tag_id}/transactions", response_model=TaggedTransactions)
-def get_transactions_by_tag(
-        tag_id: int,
-        user_id: int = Depends(get_valid_user_id),
-        session: Session = Depends(get_session)
-):
-    """Get all transactions associated with a specific tag."""
-    return tag_assoc_crud.get_transactions_by_tag(session, user_id, tag_id)
-
-
-# Bulk tag operations
-@router.post("/income/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-def add_income_tags_bulk(
-        bulk_tag_assoc: BulkIncomeTagCreate,
-        user_id: int = Depends(get_valid_user_id),
-        session: Session = Depends(get_session)
-):
-    """Add multiple tags to an income."""
-    with transactional_session(session, error_message="Failed to bulk add Income Tags"):
-        db_item = tag_assoc_crud.add_income_tags_bulk(session, user_id, bulk_tag_assoc)
-    session.refresh(db_item)
-    return db_item
-
-
-@router.post("/transfer/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-def add_transfer_tags_bulk(
-        bulk_tag_assoc: BulkTransferTagCreate,
-        user_id: int = Depends(get_valid_user_id),
-        session: Session = Depends(get_session)
-):
-    """Add multiple tags to a transfer."""
-    with transactional_session(session, error_message="Failed to bulk add Transfer Tags"):
-        db_item = tag_assoc_crud.add_transfer_tags_bulk(session, user_id, bulk_tag_assoc)
-    session.refresh(db_item)
-    return db_item
-
-
-@router.post("/expense/bulk", response_model=list[TagResponse], status_code=status.HTTP_201_CREATED)
-def add_expense_tags_bulk(
-        bulk_tag_assoc: BulkExpenseTagCreate,
-        user_id: int = Depends(get_valid_user_id),
-        session: Session = Depends(get_session)
-):
-    """Add multiple tags to an expense."""
-    with transactional_session(session, error_message="Failed to bulk add Expense Tags"):
-        db_item = tag_assoc_crud.add_expense_tags_bulk(session, user_id, bulk_tag_assoc)
-    session.refresh(db_item)
-    return db_item
