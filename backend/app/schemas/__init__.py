@@ -16,14 +16,16 @@ from .currency import (
     CurrencyUpdate
 )
 from .product import (
-    ProductCategoryBase,
-    ProductCategoryCreate,
-    ProductCategoryResponse,
-    ProductCategoryUpdate,
     ProductBase,
     ProductCreate,
     ProductResponse,
     ProductUpdate
+)
+from .product_category import (
+    ProductCategoryBase,
+    ProductCategoryCreate,
+    ProductCategoryResponse,
+    ProductCategoryUpdate,
 )
 from .shop import (
     ShopBase,
