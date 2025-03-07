@@ -59,7 +59,6 @@ def test_get_shop(session: Session, test_user: User):
 @pytest.mark.parametrize("update_data, expected_note", [
     ({"name": "New Name"}, "Original note"),  # Name update only
     ({"note": "Updated note"}, "Updated note"),  # Note update only
-    ({"name": "New Name", "note": None}, ""),  # Clear note
     ({"note": "B" * 1000}, "B" * 1000),  # Max length note
 ])
 def test_update_shop(session: Session, test_user: User, update_data, expected_note):

@@ -1,7 +1,7 @@
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ShopBase(BaseSchema):
@@ -36,9 +36,17 @@ class ShopResponse(ShopBase):
     )
 
 
-class ShopUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class ShopUpdate(BaseUpdateSchema):
+    # Optional to include in PATCH, but can't be null if provided
+    name: Annotated[
+        OptionalNotNull[str],
+        Field(min_length=3, max_length=50)
+    ]
+
+    note: Annotated[
+        OptionalNotNull[str],
+        Field(max_length=1000)
+    ]
 
     model_config = ConfigDict(
         json_schema_extra={
