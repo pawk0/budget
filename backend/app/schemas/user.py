@@ -1,7 +1,7 @@
-from typing import Optional, Annotated
+from typing import Annotated
 from pydantic import ConfigDict, StringConstraints
 
-from . import BaseSchema
+from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
 
 LOGIN_PATTERN = r"^[a-zA-Z0-9][a-zA-Z0-9_]*$"
 LOGIN_CONSTRAINTS = StringConstraints(
@@ -49,10 +49,10 @@ class UserResponse(UserBase):
     )
 
 
-class UserUpdate(BaseSchema):
-    login: Annotated[Optional[str], LOGIN_CONSTRAINTS] = None
-    password: Annotated[Optional[str], PASSWORD_CONSTRAINTS] = None
-    base_currency_id: Optional[int] = None
+class UserUpdate(BaseUpdateSchema):
+    login: Annotated[OptionalNotNull[str], LOGIN_CONSTRAINTS]
+    password: Annotated[OptionalNotNull[str], PASSWORD_CONSTRAINTS]
+    base_currency_id: OptionalNotNull[int]
 
     model_config = ConfigDict(
         json_schema_extra={

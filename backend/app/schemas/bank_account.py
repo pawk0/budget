@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+
 
 class BankAccountBase(BaseSchema):
     bank_account_group_id: int
@@ -50,14 +51,14 @@ class BankAccountResponse(BankAccountBase):
     )
 
 
-class BankAccountUpdate(BaseSchema):
-    bank_account_group_id: Optional[int] = None
-    currency_id: Optional[int] = None
-    name: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class BankAccountUpdate(BaseUpdateSchema):
+    bank_account_group_id: OptionalNotNull[int]
+    currency_id: OptionalNotNull[int]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
-    is_included_in_total: Optional[bool] = None
-    is_visible: Optional[bool] = None
+    is_included_in_total: OptionalNotNull[bool]
+    is_visible: OptionalNotNull[bool]
 
     model_config = ConfigDict(
         json_schema_extra={
