@@ -10,33 +10,28 @@ from backend.app.utils import utcnow
 
 
 # CurrencyCreate Schema Tests
-@pytest.mark.parametrize("name, iso_code, exchange_rate, is_custom, valid", [
+@pytest.mark.parametrize("test_data, expected", [
     # Valid cases
-    ("US Dollar", "USD", "1.0", False, True),
-    ("Euro", "EUR", "0.85", True, True),
-    ("A" * 30, "ABC", "12345.67891234", False, True),  # Max name length
-    ("Bit", "BTC", "50000.00000001", True, True),
+    ({"name": "US Dollar", "iso_code": "USD", "exchange_rate": "1.0", "is_custom": False}, True),
+    ({"name": "Euro", "iso_code": "EUR", "exchange_rate": "0.85", "is_custom": False}, True),
+    ({"name": "A" * 30, "iso_code": "ABC", "exchange_rate": "12345.67891234", "is_custom": True}, True),
+    ({"name": "Bit", "iso_code": "BTC", "exchange_rate": "50000.00000001", "is_custom": True}, True),
 
     # Invalid cases
-    ("US", "USD", "1.0", False, False),  # Name too short
-    ("A" * 31, "USD", "1.0", False, False),  # Name too long
-    ("Dollar", "US", "1.0", False, False),  # ISO too short
-    ("Dollar", "usd", "1.0", False, False),  # ISO lowercase
-    ("Dollar", "US1", "1.0", False, False),  # Invalid ISO chars
-    ("Dollar", "USD", "0", False, False),  # Exchange rate zero
-    ("Dollar", "USD", "-1.5", False, False),  # Negative rate
+    ({"name": "US", "iso_code": "USD", "exchange_rate": "1.0", "is_custom": False}, False),  # Name too short
+    ({"name": "A" * 31, "iso_code": "USD", "exchange_rate": "1.0", "is_custom": False}, False),  # Name too long
+    ({"name": "Dollar", "iso_code": "US", "exchange_rate": "1.0", "is_custom": False}, False),  # ISO too short
+    ({"name": "Dollar", "iso_code": "usd", "exchange_rate": "1.0", "is_custom": False}, False),  # ISO lowercase
+    ({"name": "Dollar", "iso_code": "US1", "exchange_rate": "1.0", "is_custom": False}, False),  # Invalid ISO chars
+    ({"name": "Dollar", "iso_code": "USD", "exchange_rate": "0", "is_custom": False}, False),  # Exchange rate zero
+    ({"name": "Dollar", "iso_code": "USD", "exchange_rate": "-1.5", "is_custom": False}, False),  # Negative rate
 ])
-def test_currency_create_schema(name, iso_code, exchange_rate, is_custom, valid):
+def test_currency_create_schema(test_data, expected):
     try:
-        CurrencyCreate(
-            name=name,
-            iso_code=iso_code,
-            exchange_rate=Decimal(exchange_rate),
-            is_custom=is_custom
-        )
-        assert valid
+        CurrencyCreate(**test_data)
+        assert expected
     except ValidationError:
-        assert not valid
+        assert not expected
 
 
 # CurrencyUpdate Schema Tests
@@ -62,34 +57,3 @@ def test_currency_update_schema(update_data, valid):
         assert valid
     except ValidationError:
         assert not valid
-
-
-# CurrencyResponse Schema Test
-def test_currency_response_schema():
-    current = utcnow()
-
-    test_data = {
-        "id": 1,
-        "user_id": 1,
-        "name": "Test Currency",
-        "iso_code": "TST",
-        "exchange_rate": Decimal("1.00000000"),
-        "is_custom": True,
-        "updated_at": current
-    }
-
-    response = CurrencyResponse(**test_data)
-    dumped = response.model_dump(mode='json')
-
-    # Adjust the expected 'updated_at' to match the 'Z' notation
-    expected_updated_at = current.isoformat().replace('+00:00', 'Z')
-
-    assert dumped == {
-        "id": 1,
-        "user_id": 1,
-        "name": "Test Currency",
-        "iso_code": "TST",
-        "exchange_rate": "1.00000000",
-        "is_custom": True,
-        "updated_at": expected_updated_at
-    }

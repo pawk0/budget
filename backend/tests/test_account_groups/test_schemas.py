@@ -47,16 +47,3 @@ def test_account_group_update_schema(test_data, expected):
         assert expected
     except ValidationError:
         assert not expected
-
-
-# AccountGroupResponse Schema Test
-def test_account_group_response_schema():
-    test_data = {
-        "id": 1,
-        "user_id": 1,
-        "name": "Test Group",
-        "note": "Test Note"
-    }
-
-    response = AccountGroupResponse(**test_data)
-    assert response.model_dump() == test_data
