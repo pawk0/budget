@@ -38,7 +38,7 @@ def test_shop_create_schema(name, note, valid):
     ({"name": "A" * 51}, False),  # Name too long
     ({"note": "C" * 1001}, False),  # Note too long
     ({}, True),  # Empty update allowed
-    ({"name": None, "note": None}, True),  # Null values allowed
+    ({"name": None, "note": None}, False),  # Null values not allowed
 ])
 def test_shop_update_schema(update_data, valid):
     if valid:

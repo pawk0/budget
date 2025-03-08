@@ -3,12 +3,12 @@ from decimal import Decimal
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
 
 
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] #TODO: to_upper
+    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]  # TODO: to_upper
     exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
     is_custom: bool = False
 
@@ -46,11 +46,11 @@ class CurrencyResponse(CurrencyBase):
     )
 
 
-class CurrencyUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    iso_code: Annotated[Optional[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")] = None
-    exchange_rate: Annotated[Optional[Decimal], Field(max_digits=15, decimal_places=8, gt=0)] = None
-    is_custom: Optional[bool] = None
+class CurrencyUpdate(BaseUpdateSchema):
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
+    iso_code: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
+    exchange_rate: Annotated[OptionalNotNull[Decimal], Field(max_digits=15, decimal_places=8, gt=0)]
+    is_custom: OptionalNotNull[bool]
 
     model_config = ConfigDict(
         json_schema_extra={

@@ -92,9 +92,6 @@ def update_shop(
     # Update fields
     update_data = shop_update.model_dump(exclude_unset=True)
 
-    if "note" in update_data and update_data["note"] is None:
-        update_data["note"] = ""
-
     for key, value in update_data.items():
         setattr(db_shop, key, value)
 

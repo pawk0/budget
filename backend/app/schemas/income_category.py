@@ -1,7 +1,7 @@
-from typing import Optional, Annotated
+from typing import Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
 
 
 class IncomeCategoryBase(BaseSchema):
@@ -36,9 +36,9 @@ class IncomeCategoryResponse(IncomeCategoryBase):
     )
 
 
-class IncomeCategoryUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=3, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class IncomeCategoryUpdate(BaseUpdateSchema):
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
         json_schema_extra={

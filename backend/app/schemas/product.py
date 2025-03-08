@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ProductBase(BaseSchema):
@@ -49,13 +49,13 @@ class ProductResponse(ProductBase):
     )
 
 
-class ProductUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=3, max_length=100)] = None
+class ProductUpdate(BaseUpdateSchema):
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)]
     barcode: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
-    product_category_id: Optional[int] = None
-    package_size: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4, gt=0)] = None
-    unit: Annotated[Optional[str], Field(max_length=10)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+    product_category_id: OptionalNotNull[int]
+    package_size: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4, gt=0)]
+    unit: Annotated[OptionalNotNull[str], Field(max_length=10)]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
         json_schema_extra={

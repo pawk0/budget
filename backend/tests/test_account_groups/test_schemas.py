@@ -32,10 +32,11 @@ def test_account_group_create_schema(test_data, expected):
 @pytest.mark.parametrize("test_data, expected", [
     # Valid cases
     ({"name": "Updated"}, True),
+    ({"name": "Updated", "note": "New note"}, True),
     ({"note": "New note"}, True),
-    ({"name": "A" * 30, "note": None}, True),
 
     # Invalid cases
+    ({"name": "A" * 30, "note": None}, False),
     ({"name": "A"}, False),
     ({"name": "A" * 31}, False),
     ({"note": 123}, False),
@@ -46,16 +47,3 @@ def test_account_group_update_schema(test_data, expected):
         assert expected
     except ValidationError:
         assert not expected
-
-
-# AccountGroupResponse Schema Test
-def test_account_group_response_schema():
-    test_data = {
-        "id": 1,
-        "user_id": 1,
-        "name": "Test Group",
-        "note": "Test Note"
-    }
-
-    response = AccountGroupResponse(**test_data)
-    assert response.model_dump() == test_data

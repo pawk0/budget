@@ -45,11 +45,11 @@ def test_get_single_shop(client, test_user):
     ({"name": "New Name"}, status.HTTP_200_OK),
     ({"note": "Updated note"}, status.HTTP_200_OK),
     ({"name": "New Name", "note": "New note"}, status.HTTP_200_OK),
-    ({"note": None}, status.HTTP_200_OK),  # Converted to empty string
     ({"note": "B" * 1000}, status.HTTP_200_OK),
     ({"invalid_field": "value"}, status.HTTP_200_OK),  # Extra field, must be omitted
 
     # Negative test cases
+    ({"note": None}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # null
     ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Name too short
     ({"name": "A" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Name too long
     ({"note": "C" * 1001}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Note too long

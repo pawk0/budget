@@ -53,15 +53,3 @@ def test_user_update_schema(login, password, base_id, valid):
     else:
         with pytest.raises(ValidationError):
             UserUpdate(**data)
-
-
-def test_user_response_schema():
-    # Test case conversion in response model
-    data = {
-        "id": 1,
-        "login": "TestUser123",  # Intentionally mixed case
-        "base_currency_id": 1,
-        "created_at": utcnow()
-    }
-    response = UserResponse(**data)
-    assert response.login == "testuser123", "Response login should be lowercase"

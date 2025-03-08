@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Optional, Annotated
+from typing import Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
+from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull
 
 
 class IncomeBase(BaseSchema):
@@ -54,14 +54,14 @@ class IncomeResponse(IncomeBase):
     )
 
 
-class IncomeUpdate(BaseSchema):
-    bank_account_id: Optional[int] = None
-    income_category_id: Optional[int] = None
-    transaction_currency_id: Optional[int] = None
-    amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
-    amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
-    income_date: Optional[datetime] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class IncomeUpdate(BaseUpdateSchema):
+    bank_account_id: OptionalNotNull[int]
+    income_category_id: OptionalNotNull[int]
+    transaction_currency_id: OptionalNotNull[int]
+    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
+    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
+    income_date: OptionalNotNull[datetime]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
         json_schema_extra={

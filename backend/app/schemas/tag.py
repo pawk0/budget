@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Optional, Annotated
+from typing import Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 # Tag Schemas
@@ -38,9 +38,9 @@ class TagResponse(TagBase):
     )
 
 
-class TagUpdate(BaseSchema):
-    name: Annotated[Optional[str], Field(min_length=1, max_length=30)] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class TagUpdate(BaseUpdateSchema):
+    name: Annotated[OptionalNotNull[str], Field(min_length=1, max_length=30)]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -52,6 +52,7 @@ class TagUpdate(BaseSchema):
     )
 
 
+# TODO: Consider if tag assoc update is needed.
 # Tag Association Base
 class TagAssociationBase(BaseSchema):
     tag_id: int

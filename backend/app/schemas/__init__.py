@@ -1,7 +1,9 @@
 from .base import (
     BaseSchema,
     MONETARY_FIELD,
-    OPTIONAL_MONETARY_FIELD
+    OPTIONAL_MONETARY_FIELD,
+    BaseUpdateSchema,
+    OptionalNotNull
 )
 from .user import (
     UserBase,

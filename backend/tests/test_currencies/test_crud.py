@@ -136,6 +136,7 @@ def test_currency_auto_timestamp(session: Session, test_user: User):
     updated = update_currency(session, test_user.id, currency.id,
                               CurrencyUpdate(name="Updated"))
     session.commit()
+    session.refresh(updated)
     assert updated.updated_at > original_update
 
 

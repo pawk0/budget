@@ -1,9 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, Annotated
+from typing import Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema, MONETARY_FIELD, OPTIONAL_MONETARY_FIELD
+from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull
 
 
 # Expense Schemas
@@ -49,11 +49,11 @@ class ExpenseResponse(ExpenseBase):
     )
 
 
-class ExpenseUpdate(BaseSchema):
-    shop_id: Optional[int] = None
-    transaction_currency_id: Optional[int] = None
-    expense_date: Optional[datetime] = None
-    note: Annotated[Optional[str], Field(max_length=1000)] = None
+class ExpenseUpdate(BaseUpdateSchema):
+    shop_id: OptionalNotNull[int]
+    transaction_currency_id: OptionalNotNull[int]
+    expense_date: OptionalNotNull[datetime]
+    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -105,9 +105,9 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
     )
 
 
-class ExpensePaymentSplitUpdate(BaseSchema):
-    amount_in_transaction_currency: OPTIONAL_MONETARY_FIELD = None
-    amount_in_bank_account_currency: OPTIONAL_MONETARY_FIELD = None
+class ExpensePaymentSplitUpdate(BaseUpdateSchema):
+    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
+    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -165,11 +165,11 @@ class ExpenseItemResponse(ExpenseItemBase):
     )
 
 
-class ExpenseItemUpdate(BaseSchema):
-    product_id: Optional[int] = None
-    quantity: Annotated[Optional[Decimal], Field(max_digits=10, decimal_places=4)] = None
-    unit_price: OPTIONAL_MONETARY_FIELD = None
-    total_price: OPTIONAL_MONETARY_FIELD = None
+class ExpenseItemUpdate(BaseUpdateSchema):
+    product_id: OptionalNotNull[int]
+    quantity: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4)]
+    unit_price: OptionalNotNull[MONETARY_FIELD]
+    total_price: OptionalNotNull[MONETARY_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={
