@@ -370,10 +370,16 @@ const App = {
     async loadProductsData() {
         console.log('Loading products page data');
         
-        // Show loading indicator
+        // Show loading indicators
         const productsList = document.querySelector('.products-list');
+        const categoriesList = document.querySelector('.categories-list');
+        
         if (productsList) {
             productsList.innerHTML = '<div class="loading-indicator">Loading products...</div>';
+        }
+        
+        if (categoriesList) {
+            categoriesList.innerHTML = '<div class="loading-indicator">Loading categories...</div>';
         }
         
         try {
@@ -383,6 +389,9 @@ const App = {
             
             // Populate category filter and product form category select
             this.populateCategorySelects();
+            
+            // Render categories
+            this.renderCategories();
             
             // Fetch products
             const products = await api.getProducts();
@@ -395,6 +404,10 @@ const App = {
             
             if (productsList) {
                 productsList.innerHTML = `<div class="error-message">Error loading products: ${error.message}</div>`;
+            }
+            
+            if (categoriesList) {
+                categoriesList.innerHTML = `<div class="error-message">Error loading categories: ${error.message}</div>`;
             }
         }
     },
@@ -437,6 +450,62 @@ const App = {
                 productCategory.appendChild(option);
             }
         }
+    },
+    
+    // Render categories
+    renderCategories() {
+        const categoriesList = document.querySelector('.categories-list');
+        
+        if (!categoriesList) return;
+        
+        // Clear categories list
+        categoriesList.innerHTML = '';
+        
+        // Check if there are categories
+        if (this.data.productCategories.length === 0) {
+            categoriesList.innerHTML = '<div class="empty-state">No categories found. Add your first category to get started.</div>';
+            return;
+        }
+        
+        // Render each category
+        this.data.productCategories.forEach(category => {
+            const categoryCard = this.createCategoryCard(category);
+            categoriesList.appendChild(categoryCard);
+        });
+    },
+    
+    // Create category card
+    createCategoryCard(category) {
+        // Create card element
+        const card = document.createElement('div');
+        card.className = 'category-card';
+        card.dataset.id = category.id;
+        
+        // Create card content
+        card.innerHTML = `
+            <div class="category-header">
+                <h4 class="category-title">${category.name}</h4>
+                <div class="category-actions">
+                    <button class="action-btn edit" title="Edit Category">✏️</button>
+                    <button class="action-btn delete" title="Delete Category">🗑️</button>
+                </div>
+            </div>
+            ${category.note ? `<div class="category-note">${category.note}</div>` : ''}
+        `;
+        
+        // Add event listeners
+        const editBtn = card.querySelector('.edit');
+        const deleteBtn = card.querySelector('.delete');
+        
+        editBtn.addEventListener('click', () => {
+            this.editCategory(category.id);
+        });
+        
+        deleteBtn.addEventListener('click', () => {
+            this.deleteCategory(category.id);
+        });
+        
+        return card;
     },
     
     // Render products
@@ -729,6 +798,9 @@ const App = {
             // Update category selects
             this.populateCategorySelects();
             
+            // Render categories
+            this.renderCategories();
+            
             // Render products (to update category names)
             this.renderProducts();
         } catch (error) {
@@ -826,6 +898,9 @@ const App = {
                 
                 // Update category selects
                 this.populateCategorySelects();
+                
+                // Render categories
+                this.renderCategories();
             }
             
             // Close modal

@@ -120,20 +120,31 @@
             
             <!-- Product Categories Section -->
             <div class="categories-section">
-                <h3>Categories</h3>
+                <div class="section-header">
+                    <h3>Categories</h3>
+                    <button id="add-category-btn" class="btn secondary-btn">Add Category</button>
+                </div>
+                
+                <div class="categories-list">
+                    <!-- Categories will be loaded dynamically -->
+                    <div class="loading-indicator">Loading categories...</div>
+                </div>
+                
                 <div class="categories-container">
                     <select id="category-filter" class="filter-select">
                         <option value="all">All Categories</option>
                         <!-- Categories will be loaded dynamically -->
                     </select>
-                    <button id="add-category-btn" class="btn secondary-btn">Add Category</button>
                 </div>
             </div>
             
             <!-- Products List -->
             <div class="products-container">
-                <div class="search-bar">
-                    <input type="text" id="product-search" placeholder="Search products...">
+                <div class="section-header">
+                    <h3>Products</h3>
+                    <div class="search-bar">
+                        <input type="text" id="product-search" placeholder="Search products...">
+                    </div>
                 </div>
                 <div class="products-list">
                     <!-- Products will be loaded dynamically -->
