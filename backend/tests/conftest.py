@@ -91,3 +91,5 @@ def test_user(session: Session):
     session.refresh(default_currency)
 
     return user
+
+# todo update tests for new api prefix
