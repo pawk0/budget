@@ -3,9 +3,9 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session
 
-from ..database import get_session
-from ..schemas import Token
-from ..crud import auth as auth_crud
+from backend.app.database import get_session
+from backend.app.schemas import Token
+from backend.app.crud import auth as auth_crud
 
 router = APIRouter(tags=["authentication"])
 

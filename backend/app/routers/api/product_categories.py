@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
-from ..crud import product_categories as product_category_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
+from backend.app.crud import product_categories as product_category_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/product-categories",

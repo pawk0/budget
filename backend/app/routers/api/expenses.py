@@ -1,19 +1,19 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import (
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import (
     ExpenseCreate, ExpenseResponse, ExpenseUpdate,
     ExpenseItemCreate, ExpenseItemResponse, ExpenseItemUpdate,
     ExpensePaymentSplitCreate, ExpensePaymentSplitResponse, ExpensePaymentSplitUpdate
 )
-from ..crud import (
+from backend.app.crud import (
     expenses as expense_crud,
     expense_items as expense_item_crud,
     expense_payment_splits as expense_payment_split_crud
 )
-from ..utils import transactional_session
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/expenses",

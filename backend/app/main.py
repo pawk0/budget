@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 import asyncio
 
-from . import api
+from .routers import api_router
 from .database import create_db_and_tables
 
 
@@ -40,4 +40,4 @@ def redirect_to_new():
     return RedirectResponse(url="/api/token", status_code=308)
 
 
-app.include_router(api.router)
+app.include_router(api_router)
