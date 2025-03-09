@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget App</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Load configuration first -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js" defer></script>
+    <script src="js/app.js" defer></script>
+</head>
+<body>
+<header>
+    <div class="container">
+        <h1>Budget App</h1>
+        <nav id="main-nav">
+            <ul>
+                <li><a href="#" data-page="home" class="active">Home</a></li>
+                <li class="auth-required hidden"><a href="#" data-page="dashboard">Dashboard</a></li>
+                <li class="auth-required hidden"><a href="#" data-page="transactions">Transactions</a></li>
+                <li class="auth-required hidden"><a href="#" data-page="accounts">Accounts</a></li>
+                <li class="auth-required hidden"><a href="#" id="logout-btn">Logout</a></li>
+                <li class="auth-not-required"><a href="#" data-page="login">Login</a></li>
+                <li class="auth-not-required"><a href="#" data-page="register">Register</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <!-- Home Page -->
+        <section id="home-page" class="page active">
+            <h2>Welcome to Budget App</h2>
+            <p>Your personal finance management solution</p>
+            <div class="features">
+                <div class="feature">
+                    <h3>Track Expenses</h3>
+                    <p>Keep track of all your expenses in one place</p>
+                </div>
+                <div class="feature">
+                    <h3>Manage Income</h3>
+                    <p>Record and categorize your income sources</p>
+                </div>
+                <div class="feature">
+                    <h3>Multiple Currencies</h3>
+                    <p>Support for multiple currencies and exchange rates</p>
+                </div>
+                <div class="feature">
+                    <h3>Account Management</h3>
+                    <p>Manage multiple bank accounts and track transfers</p>
+                </div>
+            </div>
+            <div class="cta auth-not-required">
+                <a href="#" class="btn primary-btn" data-page="register">Get Started</a>
+                <a href="#" class="btn secondary-btn" data-page="login">Login</a>
+            </div>
+            <div class="debug-note">
+                <p><strong>Developer Note:</strong> If you're experiencing issues with API connectivity, please open your browser's developer console (F12) to see detailed logs.</p>
+            </div>
+        </section>
+
+        <!-- Login Page -->
+        <section id="login-page" class="page">
+            <h2>Login</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" name="password" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn primary-btn">Login</button>
+                </div>
+                <p class="form-footer">Don't have an account? <a href="#" data-page="register">Register</a></p>
+            </form>
+            <div id="login-error" class="error-message hidden"></div>
+            <div class="api-config-note">
+                <p>If you're having trouble connecting to the backend, make sure the API URL is correctly configured in the console.</p>
+            </div>
+        </section>
+
+        <!-- Register Page -->
+        <section id="register-page" class="page">
+            <h2>Register</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="register-username">Username</label>
+                    <input type="text" id="register-username" name="login" required>
+                    <small>3-50 characters, alphanumeric with underscores (must start with a letter or number)</small>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Password</label>
+                    <input type="password" id="register-password" name="password" required>
+                    <small>Minimum 5 characters</small>
+                </div>
+                <div class="form-group">
+                    <label for="register-confirm-password">Confirm Password</label>
+                    <input type="password" id="register-confirm-password" name="confirm-password" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn primary-btn">Register</button>
+                </div>
+                <p class="form-footer">Already have an account? <a href="#" data-page="login">Login</a></p>
+            </form>
+            <div id="register-error" class="error-message hidden"></div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="container">
+        <p>&copy; 2025 Budget App. All rights reserved.</p>
+    </div>
+</footer>
+</body>
+</html> 
