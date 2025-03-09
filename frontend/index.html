@@ -20,6 +20,7 @@
                 <li class="auth-required hidden"><a href="#" data-page="dashboard">Dashboard</a></li>
                 <li class="auth-required hidden"><a href="#" data-page="transactions">Transactions</a></li>
                 <li class="auth-required hidden"><a href="#" data-page="accounts">Accounts</a></li>
+                <li class="auth-required hidden"><a href="#" data-page="products">Products</a></li>
                 <li class="auth-required hidden"><a href="#" id="logout-btn">Logout</a></li>
                 <li class="auth-not-required"><a href="#" data-page="login">Login</a></li>
                 <li class="auth-not-required"><a href="#" data-page="register">Register</a></li>
@@ -108,6 +109,131 @@
                 <p class="form-footer">Already have an account? <a href="#" data-page="login">Login</a></p>
             </form>
             <div id="register-error" class="error-message hidden"></div>
+        </section>
+
+        <!-- Products Page -->
+        <section id="products-page" class="page">
+            <div class="page-header">
+                <h2>Products</h2>
+                <button id="add-product-btn" class="btn primary-btn">Add Product</button>
+            </div>
+            
+            <!-- Product Categories Section -->
+            <div class="categories-section">
+                <h3>Categories</h3>
+                <div class="categories-container">
+                    <select id="category-filter" class="filter-select">
+                        <option value="all">All Categories</option>
+                        <!-- Categories will be loaded dynamically -->
+                    </select>
+                    <button id="add-category-btn" class="btn secondary-btn">Add Category</button>
+                </div>
+            </div>
+            
+            <!-- Products List -->
+            <div class="products-container">
+                <div class="search-bar">
+                    <input type="text" id="product-search" placeholder="Search products...">
+                </div>
+                <div class="products-list">
+                    <!-- Products will be loaded dynamically -->
+                    <div class="loading-indicator">Loading products...</div>
+                </div>
+                <div id="products-empty" class="empty-state hidden">
+                    <p>No products found. Add your first product to get started.</p>
+                </div>
+            </div>
+            
+            <!-- Product Form Modal -->
+            <div id="product-modal" class="modal hidden">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 id="product-modal-title">Add Product</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <form id="product-form">
+                        <input type="hidden" id="product-id">
+                        <div class="form-group">
+                            <label for="product-name">Product Name</label>
+                            <input type="text" id="product-name" name="name" required>
+                            <small>3-100 characters</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-category">Category</label>
+                            <select id="product-category" name="product_category_id" required>
+                                <!-- Categories will be loaded dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-barcode">Barcode (Optional)</label>
+                            <input type="text" id="product-barcode" name="barcode">
+                            <small>3-50 characters if provided</small>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="product-package-size">Package Size</label>
+                                <input type="number" id="product-package-size" name="package_size" step="0.001" min="0.001" value="1.0">
+                            </div>
+                            <div class="form-group">
+                                <label for="product-unit">Unit</label>
+                                <input type="text" id="product-unit" name="unit" required>
+                                <small>e.g., kg, L, pcs</small>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-note">Note (Optional)</label>
+                            <textarea id="product-note" name="note" rows="3"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn secondary-btn cancel-modal">Cancel</button>
+                            <button type="submit" class="btn primary-btn">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Category Form Modal -->
+            <div id="category-modal" class="modal hidden">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 id="category-modal-title">Add Category</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <form id="category-form">
+                        <input type="hidden" id="category-id">
+                        <div class="form-group">
+                            <label for="category-name">Category Name</label>
+                            <input type="text" id="category-name" name="name" required>
+                            <small>3-30 characters</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="category-note">Note (Optional)</label>
+                            <textarea id="category-note" name="note" rows="3"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn secondary-btn cancel-modal">Cancel</button>
+                            <button type="submit" class="btn primary-btn">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Confirmation Modal -->
+            <div id="confirm-modal" class="modal hidden">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>Confirm Delete</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="confirm-message">Are you sure you want to delete this item?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn secondary-btn cancel-modal">Cancel</button>
+                        <button id="confirm-delete-btn" class="btn danger-btn">Delete</button>
+                    </div>
+                </div>
+            </div>
         </section>
     </div>
 </main>

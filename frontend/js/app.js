@@ -12,6 +12,16 @@ const App = {
     // Current active page
     currentPage: 'home',
     
+    // Data storage
+    data: {
+        products: [],
+        productCategories: [],
+        currentProduct: null,
+        currentCategory: null,
+        deleteTarget: null,
+        deleteType: null
+    },
+    
     // Initialize the application
     init() {
         console.log('Initializing Budget App...');
@@ -80,6 +90,77 @@ const App = {
                 e.preventDefault();
                 console.log('Register form submitted');
                 this.handleRegister();
+            });
+        }
+        
+        // Products page event listeners
+        this.setupProductsEventListeners();
+    },
+    
+    // Setup event listeners for the products page
+    setupProductsEventListeners() {
+        // Add product button
+        const addProductBtn = document.getElementById('add-product-btn');
+        if (addProductBtn) {
+            addProductBtn.addEventListener('click', () => {
+                this.showProductModal();
+            });
+        }
+        
+        // Add category button
+        const addCategoryBtn = document.getElementById('add-category-btn');
+        if (addCategoryBtn) {
+            addCategoryBtn.addEventListener('click', () => {
+                this.showCategoryModal();
+            });
+        }
+        
+        // Category filter
+        const categoryFilter = document.getElementById('category-filter');
+        if (categoryFilter) {
+            categoryFilter.addEventListener('change', () => {
+                this.filterProducts();
+            });
+        }
+        
+        // Product search
+        const productSearch = document.getElementById('product-search');
+        if (productSearch) {
+            productSearch.addEventListener('input', () => {
+                this.filterProducts();
+            });
+        }
+        
+        // Product form
+        const productForm = document.getElementById('product-form');
+        if (productForm) {
+            productForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.saveProduct();
+            });
+        }
+        
+        // Category form
+        const categoryForm = document.getElementById('category-form');
+        if (categoryForm) {
+            categoryForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.saveCategory();
+            });
+        }
+        
+        // Close modal buttons
+        document.querySelectorAll('.close-modal, .cancel-modal').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.closeAllModals();
+            });
+        });
+        
+        // Confirm delete button
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.addEventListener('click', () => {
+                this.confirmDelete();
             });
         }
     },
@@ -173,8 +254,21 @@ const App = {
                     link.classList.remove('active');
                 }
             });
+            
+            // Load page-specific data
+            this.loadPageData(page);
         } else {
             console.warn(`Page not found: ${page}`);
+        }
+    },
+    
+    // Load page-specific data
+    loadPageData(page) {
+        switch (page) {
+            case 'products':
+                this.loadProductsData();
+                break;
+            // Add other pages as needed
         }
     },
     
@@ -270,5 +364,475 @@ const App = {
         this.navigateTo('home');
         
         console.log('Logout complete');
+    },
+    
+    // Load products page data
+    async loadProductsData() {
+        console.log('Loading products page data');
+        
+        // Show loading indicator
+        const productsList = document.querySelector('.products-list');
+        if (productsList) {
+            productsList.innerHTML = '<div class="loading-indicator">Loading products...</div>';
+        }
+        
+        try {
+            // Fetch product categories
+            const categories = await api.getProductCategories();
+            this.data.productCategories = categories;
+            
+            // Populate category filter and product form category select
+            this.populateCategorySelects();
+            
+            // Fetch products
+            const products = await api.getProducts();
+            this.data.products = products;
+            
+            // Render products
+            this.renderProducts();
+        } catch (error) {
+            console.error('Error loading products data:', error);
+            
+            if (productsList) {
+                productsList.innerHTML = `<div class="error-message">Error loading products: ${error.message}</div>`;
+            }
+        }
+    },
+    
+    // Populate category selects
+    populateCategorySelects() {
+        // Populate category filter
+        const categoryFilter = document.getElementById('category-filter');
+        if (categoryFilter) {
+            // Keep the "All Categories" option
+            categoryFilter.innerHTML = '<option value="all">All Categories</option>';
+            
+            // Add categories
+            this.data.productCategories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = category.name;
+                categoryFilter.appendChild(option);
+            });
+        }
+        
+        // Populate product form category select
+        const productCategory = document.getElementById('product-category');
+        if (productCategory) {
+            productCategory.innerHTML = '';
+            
+            // Add categories
+            this.data.productCategories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = category.name;
+                productCategory.appendChild(option);
+            });
+            
+            // Add empty option if no categories
+            if (this.data.productCategories.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No categories available';
+                productCategory.appendChild(option);
+            }
+        }
+    },
+    
+    // Render products
+    renderProducts() {
+        const productsList = document.querySelector('.products-list');
+        const emptyState = document.getElementById('products-empty');
+        
+        if (!productsList) return;
+        
+        // Clear products list
+        productsList.innerHTML = '';
+        
+        // Check if there are products
+        if (this.data.products.length === 0) {
+            productsList.innerHTML = '';
+            emptyState.classList.remove('hidden');
+            return;
+        }
+        
+        // Hide empty state
+        emptyState.classList.add('hidden');
+        
+        // Render each product
+        this.data.products.forEach(product => {
+            const productCard = this.createProductCard(product);
+            productsList.appendChild(productCard);
+        });
+    },
+    
+    // Create product card
+    createProductCard(product) {
+        // Create card element
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.dataset.id = product.id;
+        
+        // Find category name
+        const category = this.data.productCategories.find(c => c.id === product.product_category_id);
+        const categoryName = category ? category.name : 'Unknown Category';
+        
+        // Create card content
+        card.innerHTML = `
+            <div class="product-header">
+                <h4 class="product-title">${product.name}</h4>
+                <div class="product-actions">
+                    <button class="action-btn edit" title="Edit Product">✏️</button>
+                    <button class="action-btn delete" title="Delete Product">🗑️</button>
+                </div>
+            </div>
+            <div class="product-details">
+                <div class="product-detail">
+                    <span class="detail-label">Category:</span>
+                    <span class="detail-value">${categoryName}</span>
+                </div>
+                <div class="product-detail">
+                    <span class="detail-label">Package:</span>
+                    <span class="detail-value">${product.package_size} ${product.unit}</span>
+                </div>
+                ${product.barcode ? `
+                <div class="product-detail">
+                    <span class="detail-label">Barcode:</span>
+                    <span class="detail-value">${product.barcode}</span>
+                </div>
+                ` : ''}
+            </div>
+            ${product.note ? `<div class="product-note">${product.note}</div>` : ''}
+        `;
+        
+        // Add event listeners
+        const editBtn = card.querySelector('.edit');
+        const deleteBtn = card.querySelector('.delete');
+        
+        editBtn.addEventListener('click', () => {
+            this.editProduct(product.id);
+        });
+        
+        deleteBtn.addEventListener('click', () => {
+            this.deleteProduct(product.id);
+        });
+        
+        return card;
+    },
+    
+    // Filter products
+    filterProducts() {
+        const categoryFilter = document.getElementById('category-filter');
+        const searchInput = document.getElementById('product-search');
+        
+        if (!categoryFilter || !searchInput) return;
+        
+        const categoryId = categoryFilter.value;
+        const searchTerm = searchInput.value.toLowerCase();
+        
+        // Get all product cards
+        const productCards = document.querySelectorAll('.product-card');
+        
+        // Filter products
+        productCards.forEach(card => {
+            const productId = parseInt(card.dataset.id);
+            const product = this.data.products.find(p => p.id === productId);
+            
+            if (!product) return;
+            
+            // Check if product matches category filter
+            const categoryMatch = categoryId === 'all' || product.product_category_id === parseInt(categoryId);
+            
+            // Check if product matches search term
+            const searchMatch = product.name.toLowerCase().includes(searchTerm) || 
+                               (product.barcode && product.barcode.toLowerCase().includes(searchTerm)) ||
+                               (product.note && product.note.toLowerCase().includes(searchTerm));
+            
+            // Show or hide product card
+            if (categoryMatch && searchMatch) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    },
+    
+    // Show product modal for adding a new product
+    showProductModal(productId = null) {
+        // Get modal elements
+        const modal = document.getElementById('product-modal');
+        const modalTitle = document.getElementById('product-modal-title');
+        const form = document.getElementById('product-form');
+        const idInput = document.getElementById('product-id');
+        
+        // Clear form
+        form.reset();
+        
+        // Set modal title and product ID
+        if (productId) {
+            modalTitle.textContent = 'Edit Product';
+            idInput.value = productId;
+            
+            // Find product
+            const product = this.data.products.find(p => p.id === productId);
+            if (product) {
+                // Populate form
+                document.getElementById('product-name').value = product.name;
+                document.getElementById('product-category').value = product.product_category_id;
+                document.getElementById('product-barcode').value = product.barcode || '';
+                document.getElementById('product-package-size').value = product.package_size;
+                document.getElementById('product-unit').value = product.unit;
+                document.getElementById('product-note').value = product.note || '';
+                
+                // Store current product
+                this.data.currentProduct = product;
+            }
+        } else {
+            modalTitle.textContent = 'Add Product';
+            idInput.value = '';
+            this.data.currentProduct = null;
+        }
+        
+        // Show modal
+        modal.classList.remove('hidden');
+    },
+    
+    // Show category modal for adding a new category
+    showCategoryModal(categoryId = null) {
+        // Get modal elements
+        const modal = document.getElementById('category-modal');
+        const modalTitle = document.getElementById('category-modal-title');
+        const form = document.getElementById('category-form');
+        const idInput = document.getElementById('category-id');
+        
+        // Clear form
+        form.reset();
+        
+        // Set modal title and category ID
+        if (categoryId) {
+            modalTitle.textContent = 'Edit Category';
+            idInput.value = categoryId;
+            
+            // Find category
+            const category = this.data.productCategories.find(c => c.id === categoryId);
+            if (category) {
+                // Populate form
+                document.getElementById('category-name').value = category.name;
+                document.getElementById('category-note').value = category.note || '';
+                
+                // Store current category
+                this.data.currentCategory = category;
+            }
+        } else {
+            modalTitle.textContent = 'Add Category';
+            idInput.value = '';
+            this.data.currentCategory = null;
+        }
+        
+        // Show modal
+        modal.classList.remove('hidden');
+    },
+    
+    // Close all modals
+    closeAllModals() {
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.classList.add('hidden');
+        });
+    },
+    
+    // Save product
+    async saveProduct() {
+        // Get form data
+        const form = document.getElementById('product-form');
+        const productId = document.getElementById('product-id').value;
+        
+        // Create product data object
+        const productData = {
+            name: document.getElementById('product-name').value,
+            product_category_id: parseInt(document.getElementById('product-category').value),
+            barcode: document.getElementById('product-barcode').value || null,
+            package_size: document.getElementById('product-package-size').value,
+            unit: document.getElementById('product-unit').value,
+            note: document.getElementById('product-note').value || ''
+        };
+        
+        try {
+            let savedProduct;
+            
+            if (productId) {
+                // Update existing product
+                savedProduct = await api.updateProduct(parseInt(productId), productData);
+                console.log('Product updated:', savedProduct);
+                
+                // Update product in data
+                const index = this.data.products.findIndex(p => p.id === parseInt(productId));
+                if (index !== -1) {
+                    this.data.products[index] = savedProduct;
+                }
+            } else {
+                // Create new product
+                savedProduct = await api.createProduct(productData);
+                console.log('Product created:', savedProduct);
+                
+                // Add product to data
+                this.data.products.push(savedProduct);
+            }
+            
+            // Close modal
+            this.closeAllModals();
+            
+            // Render products
+            this.renderProducts();
+        } catch (error) {
+            console.error('Error saving product:', error);
+            alert(`Error saving product: ${error.message}`);
+        }
+    },
+    
+    // Save category
+    async saveCategory() {
+        // Get form data
+        const form = document.getElementById('category-form');
+        const categoryId = document.getElementById('category-id').value;
+        
+        // Create category data object
+        const categoryData = {
+            name: document.getElementById('category-name').value,
+            note: document.getElementById('category-note').value || ''
+        };
+        
+        try {
+            let savedCategory;
+            
+            if (categoryId) {
+                // Update existing category
+                savedCategory = await api.updateProductCategory(parseInt(categoryId), categoryData);
+                console.log('Category updated:', savedCategory);
+                
+                // Update category in data
+                const index = this.data.productCategories.findIndex(c => c.id === parseInt(categoryId));
+                if (index !== -1) {
+                    this.data.productCategories[index] = savedCategory;
+                }
+            } else {
+                // Create new category
+                savedCategory = await api.createProductCategory(categoryData);
+                console.log('Category created:', savedCategory);
+                
+                // Add category to data
+                this.data.productCategories.push(savedCategory);
+            }
+            
+            // Close modal
+            this.closeAllModals();
+            
+            // Update category selects
+            this.populateCategorySelects();
+            
+            // Render products (to update category names)
+            this.renderProducts();
+        } catch (error) {
+            console.error('Error saving category:', error);
+            alert(`Error saving category: ${error.message}`);
+        }
+    },
+    
+    // Edit product
+    editProduct(productId) {
+        console.log(`Editing product ${productId}`);
+        this.showProductModal(productId);
+    },
+    
+    // Delete product
+    deleteProduct(productId) {
+        console.log(`Deleting product ${productId}`);
+        
+        // Find product
+        const product = this.data.products.find(p => p.id === productId);
+        if (!product) return;
+        
+        // Set delete target
+        this.data.deleteTarget = productId;
+        this.data.deleteType = 'product';
+        
+        // Show confirmation modal
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmMessage = document.getElementById('confirm-message');
+        
+        confirmMessage.textContent = `Are you sure you want to delete the product "${product.name}"?`;
+        confirmModal.classList.remove('hidden');
+    },
+    
+    // Edit category
+    editCategory(categoryId) {
+        console.log(`Editing category ${categoryId}`);
+        this.showCategoryModal(categoryId);
+    },
+    
+    // Delete category
+    deleteCategory(categoryId) {
+        console.log(`Deleting category ${categoryId}`);
+        
+        // Find category
+        const category = this.data.productCategories.find(c => c.id === categoryId);
+        if (!category) return;
+        
+        // Check if category is used by any products
+        const productsUsingCategory = this.data.products.filter(p => p.product_category_id === categoryId);
+        if (productsUsingCategory.length > 0) {
+            alert(`Cannot delete category "${category.name}" because it is used by ${productsUsingCategory.length} product(s).`);
+            return;
+        }
+        
+        // Set delete target
+        this.data.deleteTarget = categoryId;
+        this.data.deleteType = 'category';
+        
+        // Show confirmation modal
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmMessage = document.getElementById('confirm-message');
+        
+        confirmMessage.textContent = `Are you sure you want to delete the category "${category.name}"?`;
+        confirmModal.classList.remove('hidden');
+    },
+    
+    // Confirm delete
+    async confirmDelete() {
+        const { deleteTarget, deleteType } = this.data;
+        
+        if (!deleteTarget || !deleteType) {
+            this.closeAllModals();
+            return;
+        }
+        
+        try {
+            if (deleteType === 'product') {
+                // Delete product
+                await api.deleteProduct(deleteTarget);
+                console.log(`Product ${deleteTarget} deleted`);
+                
+                // Remove product from data
+                this.data.products = this.data.products.filter(p => p.id !== deleteTarget);
+                
+                // Render products
+                this.renderProducts();
+            } else if (deleteType === 'category') {
+                // Delete category
+                await api.deleteProductCategory(deleteTarget);
+                console.log(`Category ${deleteTarget} deleted`);
+                
+                // Remove category from data
+                this.data.productCategories = this.data.productCategories.filter(c => c.id !== deleteTarget);
+                
+                // Update category selects
+                this.populateCategorySelects();
+            }
+            
+            // Close modal
+            this.closeAllModals();
+        } catch (error) {
+            console.error(`Error deleting ${deleteType}:`, error);
+            alert(`Error deleting ${deleteType}: ${error.message}`);
+        }
     }
 }; 

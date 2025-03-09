@@ -302,6 +302,242 @@ class ApiService {
             throw error;
         }
     }
+
+    /**
+     * Get all product categories
+     * @returns {Promise} - Promise with product categories data
+     */
+    async getProductCategories() {
+        try {
+            if (this.debug) {
+                console.log('Fetching product categories');
+                console.log(`API endpoint: ${this.baseUrl}/product-categories/`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/product-categories/`, {
+                method: 'GET',
+                headers: this.getHeaders()
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error('Error fetching product categories:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new product category
+     * @param {Object} categoryData - Category data
+     * @returns {Promise} - Promise with created category data
+     */
+    async createProductCategory(categoryData) {
+        try {
+            if (this.debug) {
+                console.log('Creating product category:', categoryData);
+                console.log(`API endpoint: ${this.baseUrl}/product-categories/`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/product-categories/`, {
+                method: 'POST',
+                headers: this.getHeaders(),
+                body: JSON.stringify(categoryData)
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error('Error creating product category:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Update a product category
+     * @param {number} categoryId - Category ID
+     * @param {Object} categoryData - Category data to update
+     * @returns {Promise} - Promise with updated category data
+     */
+    async updateProductCategory(categoryId, categoryData) {
+        try {
+            if (this.debug) {
+                console.log(`Updating product category ${categoryId}:`, categoryData);
+                console.log(`API endpoint: ${this.baseUrl}/product-categories/${categoryId}`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/product-categories/${categoryId}`, {
+                method: 'PATCH',
+                headers: this.getHeaders(),
+                body: JSON.stringify(categoryData)
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error updating product category ${categoryId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Delete a product category
+     * @param {number} categoryId - Category ID
+     * @returns {Promise} - Promise with delete response
+     */
+    async deleteProductCategory(categoryId) {
+        try {
+            if (this.debug) {
+                console.log(`Deleting product category ${categoryId}`);
+                console.log(`API endpoint: ${this.baseUrl}/product-categories/${categoryId}`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/product-categories/${categoryId}`, {
+                method: 'DELETE',
+                headers: this.getHeaders()
+            });
+            
+            // For successful DELETE (204 No Content), there's no JSON to parse
+            if (response.status === 204) {
+                if (this.debug) {
+                    console.log(`Product category ${categoryId} deleted successfully`);
+                }
+                return { success: true };
+            }
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error deleting product category ${categoryId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get all products
+     * @returns {Promise} - Promise with products data
+     */
+    async getProducts() {
+        try {
+            if (this.debug) {
+                console.log('Fetching products');
+                console.log(`API endpoint: ${this.baseUrl}/products/`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/products/`, {
+                method: 'GET',
+                headers: this.getHeaders()
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error('Error fetching products:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get a specific product
+     * @param {number} productId - Product ID
+     * @returns {Promise} - Promise with product data
+     */
+    async getProduct(productId) {
+        try {
+            if (this.debug) {
+                console.log(`Fetching product ${productId}`);
+                console.log(`API endpoint: ${this.baseUrl}/products/${productId}`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/products/${productId}`, {
+                method: 'GET',
+                headers: this.getHeaders()
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error fetching product ${productId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new product
+     * @param {Object} productData - Product data
+     * @returns {Promise} - Promise with created product data
+     */
+    async createProduct(productData) {
+        try {
+            if (this.debug) {
+                console.log('Creating product:', productData);
+                console.log(`API endpoint: ${this.baseUrl}/products/`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/products/`, {
+                method: 'POST',
+                headers: this.getHeaders(),
+                body: JSON.stringify(productData)
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error('Error creating product:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Update a product
+     * @param {number} productId - Product ID
+     * @param {Object} productData - Product data to update
+     * @returns {Promise} - Promise with updated product data
+     */
+    async updateProduct(productId, productData) {
+        try {
+            if (this.debug) {
+                console.log(`Updating product ${productId}:`, productData);
+                console.log(`API endpoint: ${this.baseUrl}/products/${productId}`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/products/${productId}`, {
+                method: 'PATCH',
+                headers: this.getHeaders(),
+                body: JSON.stringify(productData)
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error updating product ${productId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Delete a product
+     * @param {number} productId - Product ID
+     * @returns {Promise} - Promise with delete response
+     */
+    async deleteProduct(productId) {
+        try {
+            if (this.debug) {
+                console.log(`Deleting product ${productId}`);
+                console.log(`API endpoint: ${this.baseUrl}/products/${productId}`);
+            }
+            
+            const response = await fetch(`${this.baseUrl}/products/${productId}`, {
+                method: 'DELETE',
+                headers: this.getHeaders()
+            });
+            
+            // For successful DELETE (204 No Content), there's no JSON to parse
+            if (response.status === 204) {
+                if (this.debug) {
+                    console.log(`Product ${productId} deleted successfully`);
+                }
+                return { success: true };
+            }
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error deleting product ${productId}:`, error);
+            throw error;
+        }
+    }
 }
 
 // Create and export API service instance
