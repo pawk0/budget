@@ -65,22 +65,15 @@ def check_product_exists(
                 (Product.package_size == package_size) &
                 (Product.unit == unit)
         )
+
+        # noinspection PyRedundantParentheses
+        query = select(Product).where(
+            ((name_condition) | (barcode_condition))
+        )
     else:
 
-        # `(Product.barcode == None)` == `(Product.barcode.is_(None))`
-        # Python `is` operator cannot be overloaded by sqlalchemy.
-        # noinspection PyComparisonWithNone
-        barcode_condition = (
-                (Product.user_id == user_id) &
-                (Product.barcode == None) &
-                (Product.package_size == package_size) &
-                (Product.unit == unit)
-        )
+        query = select(Product).where(name_condition)
 
-    # noinspection PyRedundantParentheses
-    query = select(Product).where(
-        ((name_condition) | (barcode_condition))
-    )
 
     if exclude_product_id:
         query = query.where(Product.id != exclude_product_id)
@@ -99,14 +92,14 @@ def create_product(
     get_product_category(session, user_id, product.product_category_id)
 
     # Explicitly handle None barcode
-    barcode = product.barcode if product.barcode != "" else None
+    barcode = product.barcode
 
     # Check if product with same identifying characteristics exists
     if check_product_exists(
             session,
             user_id,
             product.name,
-            barcode,  # Pass None if empty string
+            barcode,
             product.package_size,
             product.unit
     ):
@@ -117,7 +110,7 @@ def create_product(
 
     db_product = Product(
         user_id=user_id,
-        barcode=barcode,  # Pass None if empty string
+        barcode=barcode,
         **product.model_dump(exclude={"barcode"})
     )
     session.add(db_product)
@@ -144,10 +137,6 @@ def update_product(
     barcode = update_data.get('barcode', db_product.barcode)
     package_size = update_data.get('package_size', db_product.package_size)
     unit = update_data.get('unit', db_product.unit)
-
-    # Convert empty string to None for barcode
-    if 'barcode' in update_data and barcode == "":
-        barcode = None
 
     # Check for duplicates with NULL handling
     if check_product_exists(
