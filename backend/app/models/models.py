@@ -286,6 +286,22 @@ class BankAccount(SQLModel, table=True):
         passive_deletes="all"
     )
 
+    @computed_field
+    @property
+    def balance(self) -> Decimal:  # TODO: Tests balance
+        balance = Decimal(0)
+
+        for income in self.incomes:
+            balance += income.amount_in_bank_account_currency
+        for expense_split in self.expense_payment_splits:
+            balance -= expense_split.amount_in_bank_account_currency
+        for transfer_from in self.transfers_from:
+            balance -= transfer_from.amount_in_source_currency
+        for transfer_to in self.transfers_to:
+            balance += transfer_to.amount_in_destination_currency
+
+        return balance.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
 
 class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"

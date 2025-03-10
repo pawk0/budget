@@ -256,9 +256,9 @@ function createAccountCard(app, account) {
     
     // Format balance safely
     const balance = account.balance !== undefined && account.balance !== null 
-        ? account.balance.toFixed(2) 
+        ? parseFloat(account.balance).toFixed(2)
         : '0.00';
-    
+
     card.innerHTML = `
         <div class="card-header">
             <h4>💰 ${dom.escapeHtml(account.name)}</h4>
