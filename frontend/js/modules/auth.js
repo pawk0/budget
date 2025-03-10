@@ -188,8 +188,8 @@ export async function handleRegister(app) {
         console.log('Registration successful');
         
         // Show success message
-        alert('Registration successful! Please login.');
-        
+        dom.showNotification(`Registration successful, ${login}! Please login.`, 'success');
+
         // Navigate to login page
         app.navigateTo('login');
     } catch (error) {
