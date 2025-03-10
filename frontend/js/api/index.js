@@ -21,6 +21,7 @@ class ApiService {
         this.register = this.auth.register.bind(this.auth);
         this.getCurrentUser = this.auth.getCurrentUser.bind(this.auth);
         this.updateCurrentUser = this.auth.updateCurrentUser.bind(this.auth);
+        this.setBaseCurrency = this.auth.setBaseCurrency.bind(this.auth);
         
         // For backward compatibility, expose methods from products service directly
         this.getProductCategories = this.products.getProductCategories.bind(this.products);
@@ -35,6 +36,10 @@ class ApiService {
         
         // For backward compatibility, expose methods from finances service directly
         this.getCurrencies = this.finances.getCurrencies.bind(this.finances);
+        this.getCurrency = this.finances.getCurrency.bind(this.finances);
+        this.createCurrency = this.finances.createCurrency.bind(this.finances);
+        this.updateCurrency = this.finances.updateCurrency.bind(this.finances);
+        this.deleteCurrency = this.finances.deleteCurrency.bind(this.finances);
         this.getAccountGroups = this.finances.getAccountGroups.bind(this.finances);
         this.getBankAccounts = this.finances.getBankAccounts.bind(this.finances);
     }

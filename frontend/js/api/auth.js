@@ -129,6 +129,35 @@ class AuthApiService extends BaseApiService {
             throw error;
         }
     }
+
+    /**
+     * Set base currency for current user
+     * @param {number} currencyId - Currency ID to set as base
+     * @returns {Promise} - Promise with updated user data
+     */
+    async setBaseCurrency(currencyId) {
+        try {
+            if (this.debug) {
+                console.log(`Setting base currency to ${currencyId}`);
+                console.log(`API endpoint: ${this.baseUrl}/users/me`);
+            }
+            
+            const userData = {
+                base_currency_id: currencyId
+            };
+            
+            const response = await fetch(`${this.baseUrl}/users/me`, {
+                method: 'PATCH',
+                headers: this.getHeaders(),
+                body: JSON.stringify(userData)
+            });
+            
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error setting base currency to ${currencyId}:`, error);
+            throw error;
+        }
+    }
 }
 
 export default AuthApiService; 

@@ -7,6 +7,7 @@ import api from './api/index.js';
 import * as dom from './utils/dom.js';
 import * as authModule from './modules/auth.js';
 import * as productsModule from './modules/products.js';
+import * as currenciesModule from './modules/currencies.js';
 
 // Main application object
 const App = {
@@ -18,8 +19,10 @@ const App = {
         user: null,
         products: [],
         productCategories: [],
+        currencies: [],
         currentProduct: null,
         currentCategory: null,
+        currentCurrency: null,
         deleteTarget: null,
         deleteType: null
     },
@@ -63,6 +66,9 @@ const App = {
         
         // Initialize products module
         productsModule.init(this);
+        
+        // Initialize currencies module
+        currenciesModule.init(this);
     },
     
     // Setup navigation
@@ -136,6 +142,9 @@ const App = {
         switch (page) {
             case 'products':
                 productsModule.loadData(this);
+                break;
+            case 'currencies':
+                currenciesModule.loadData(this);
                 break;
             // Add other pages as needed
         }
