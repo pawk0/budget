@@ -154,7 +154,7 @@ function createCurrencyCard(app, currency) {
         <div class="currency-header">
             <h4 class="currency-title">${currency.name} (${currency.iso_code})</h4>
             <div class="currency-actions">
-                ${!isBaseCurrency ? '<button class="action-btn set-base" title="Set as Base Currency">🔄</button>' : ''}
+                ${!isBaseCurrency ? '<button class="action-btn set-base" title="Set as Base Currency">🏠</button>' : ''}
                 <button class="action-btn edit" title="Edit Currency">✏️</button>
                 ${!isBaseCurrency ? '<button class="action-btn delete" title="Delete Currency">🗑️</button>' : ''}
             </div>

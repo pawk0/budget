@@ -44,6 +44,34 @@ const App = {
         this.handleInitialNavigation();
         
         console.log('App initialization complete');
+        
+        // Check authentication status
+        this.checkAuthStatus();
+    },
+    
+    // Check authentication status
+    checkAuthStatus() {
+        const isAuthenticated = api.isAuthenticated();
+        console.log('Initial authentication check:', isAuthenticated ? 'User is authenticated' : 'User is not authenticated');
+        
+        if (isAuthenticated) {
+            // If authenticated, fetch user data
+            this.fetchUserData();
+        }
+    },
+    
+    // Fetch user data
+    async fetchUserData() {
+        try {
+            const userData = await api.getCurrentUser();
+            console.log('User data loaded:', userData);
+            this.data.user = userData;
+        } catch (error) {
+            console.error('Failed to load user data:', error);
+            // If we can't load user data, we're probably not authenticated
+            api.clearToken();
+            authModule.updateAuthUI(false);
+        }
     },
     
     // Check and potentially update the API base URL
@@ -106,6 +134,15 @@ const App = {
     // Navigate to a page
     navigateTo(page) {
         console.log(`Navigating to page: ${page}`);
+        
+        // Check if user is authenticated for protected pages
+        const protectedPages = ['products', 'currencies', 'accounts', 'transactions', 'dashboard'];
+        if (protectedPages.includes(page) && !api.isAuthenticated()) {
+            console.warn(`Attempted to access protected page ${page} without authentication`);
+            alert('Please log in to access this page');
+            this.navigateTo('login');
+            return;
+        }
         
         // Update URL hash
         window.location.hash = page;

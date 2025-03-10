@@ -38,10 +38,20 @@ class AuthApiService extends BaseApiService {
             const data = await this.handleResponse(response);
             
             if (this.debug) {
-                console.log('Login successful, token received');
+                console.log('Login successful, token received:', data);
+                console.log('Token value:', data.access_token);
             }
             
+            // Store the token
             this.setToken(data.access_token);
+            
+            // Verify token was stored
+            if (this.debug) {
+                const storedToken = localStorage.getItem(this.tokenKey);
+                console.log('Verified token in localStorage:', storedToken ? 'Token exists' : 'No token found');
+                console.log('Current instance token:', this.token ? 'Token exists' : 'No token found');
+            }
+            
             return data;
         } catch (error) {
             console.error('Login error:', error);
@@ -87,6 +97,7 @@ class AuthApiService extends BaseApiService {
             if (this.debug) {
                 console.log('Fetching current user data');
                 console.log(`API endpoint: ${this.baseUrl}/users/me`);
+                console.log('Using token:', this.token ? 'Token exists' : 'No token found');
             }
             
             const response = await fetch(`${this.baseUrl}/users/me`, {

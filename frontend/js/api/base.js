@@ -17,6 +17,10 @@ class BaseApiService {
         
         // Get token from localStorage
         this.token = localStorage.getItem(this.tokenKey) || null;
+        
+        if (this.debug) {
+            console.log('Token retrieved from localStorage:', this.token ? 'Token exists' : 'No token found');
+        }
     }
 
     /**
@@ -28,7 +32,7 @@ class BaseApiService {
         localStorage.setItem(this.tokenKey, token);
         
         if (this.debug) {
-            console.log('Token set and stored in localStorage');
+            console.log('Token set and stored in localStorage:', token ? token.substring(0, 10) + '...' : 'null');
         }
     }
 
@@ -49,7 +53,14 @@ class BaseApiService {
      * @returns {boolean} - True if authenticated
      */
     isAuthenticated() {
-        return !!this.token;
+        const hasToken = !!this.token;
+        if (this.debug) {
+            console.log('Authentication check:', hasToken ? 'Authenticated' : 'Not authenticated');
+            if (hasToken) {
+                console.log('Current token:', this.token.substring(0, 10) + '...');
+            }
+        }
+        return hasToken;
     }
 
     /**
@@ -70,6 +81,11 @@ class BaseApiService {
         
         if (this.debug) {
             console.log('Request headers:', headers);
+            if (this.token) {
+                console.log('Using token for request:', this.token.substring(0, 10) + '...');
+            } else {
+                console.log('No token available for request');
+            }
         }
         
         return headers;

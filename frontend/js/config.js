@@ -23,7 +23,7 @@ const AppConfig = {
     // Authentication Configuration
     auth: {
         // Name of the localStorage key for storing the JWT token
-        tokenKey: 'token',
+        tokenKey: 'budget_app_token',
         
         // Token expiration handling
         // Set to true to automatically redirect to login when token expires

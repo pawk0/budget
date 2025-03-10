@@ -125,12 +125,16 @@ export async function handleLogin(app) {
     try {
         // Attempt to login
         console.log('Sending login request to API...');
-        await api.login(username, password);
+        const loginResponse = await api.login(username, password);
         
-        console.log('Login successful');
+        console.log('Login successful, response:', loginResponse);
+        
+        // Verify authentication state
+        const isAuthenticated = api.isAuthenticated();
+        console.log('Authentication state after login:', isAuthenticated ? 'Authenticated' : 'Not authenticated');
         
         // Update UI for authenticated user
-        updateAuthUI(true);
+        updateAuthUI(isAuthenticated);
         
         // Fetch user data
         await fetchUserData(app);

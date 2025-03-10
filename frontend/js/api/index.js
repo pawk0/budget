@@ -9,9 +9,43 @@ import FinancesApiService from './finances.js';
 
 class ApiService {
     constructor() {
+        // Create auth service first
         this.auth = new AuthApiService();
+        
+        // Share the token with other services
+        const sharedToken = this.auth.token;
+        
+        // Create other services with the same token
         this.products = new ProductsApiService();
         this.finances = new FinancesApiService();
+        
+        // Ensure all services use the same token
+        this.products.token = sharedToken;
+        this.finances.token = sharedToken;
+        
+        // Override setToken to update token across all services
+        const originalSetToken = this.auth.setToken.bind(this.auth);
+        this.auth.setToken = (token) => {
+            originalSetToken(token);
+            this.products.token = token;
+            this.finances.token = token;
+            
+            if (this.auth.debug) {
+                console.log('Token updated across all API services');
+            }
+        };
+        
+        // Override clearToken to clear token across all services
+        const originalClearToken = this.auth.clearToken.bind(this.auth);
+        this.auth.clearToken = () => {
+            originalClearToken();
+            this.products.token = null;
+            this.finances.token = null;
+            
+            if (this.auth.debug) {
+                console.log('Token cleared across all API services');
+            }
+        };
         
         // For backward compatibility, expose methods from auth service directly
         this.setToken = this.auth.setToken.bind(this.auth);
