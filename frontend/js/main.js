@@ -8,6 +8,7 @@ import * as dom from './utils/dom.js';
 import * as authModule from './modules/auth.js';
 import * as productsModule from './modules/products.js';
 import * as currenciesModule from './modules/currencies.js';
+import * as accountsModule from './modules/accounts.js';
 
 // Main application object
 const App = {
@@ -20,9 +21,13 @@ const App = {
         products: [],
         productCategories: [],
         currencies: [],
+        accountGroups: [],
+        bankAccounts: [],
         currentProduct: null,
         currentCategory: null,
         currentCurrency: null,
+        currentAccountGroup: null,
+        currentAccount: null,
         deleteTarget: null,
         deleteType: null
     },
@@ -97,6 +102,9 @@ const App = {
         
         // Initialize currencies module
         currenciesModule.init(this);
+        
+        // Initialize accounts module
+        accountsModule.init(this);
     },
     
     // Setup navigation
@@ -182,6 +190,9 @@ const App = {
                 break;
             case 'currencies':
                 currenciesModule.loadData(this);
+                break;
+            case 'accounts':
+                accountsModule.loadData(this);
                 break;
             // Add other pages as needed
         }

@@ -74,8 +74,20 @@ class ApiService {
         this.createCurrency = this.finances.createCurrency.bind(this.finances);
         this.updateCurrency = this.finances.updateCurrency.bind(this.finances);
         this.deleteCurrency = this.finances.deleteCurrency.bind(this.finances);
+        
+        // Account groups methods
         this.getAccountGroups = this.finances.getAccountGroups.bind(this.finances);
+        this.getAccountGroup = this.finances.getAccountGroup.bind(this.finances);
+        this.createAccountGroup = this.finances.createAccountGroup.bind(this.finances);
+        this.updateAccountGroup = this.finances.updateAccountGroup.bind(this.finances);
+        this.deleteAccountGroup = this.finances.deleteAccountGroup.bind(this.finances);
+        
+        // Bank accounts methods
         this.getBankAccounts = this.finances.getBankAccounts.bind(this.finances);
+        this.getBankAccount = this.finances.getBankAccount.bind(this.finances);
+        this.createBankAccount = this.finances.createBankAccount.bind(this.finances);
+        this.updateBankAccount = this.finances.updateBankAccount.bind(this.finances);
+        this.deleteBankAccount = this.finances.deleteBankAccount.bind(this.finances);
     }
 }
 
