@@ -417,8 +417,7 @@ class Transfer(SQLModel, table=True):
                                                description="Amount deducted from source account (in source account currency)")
     amount_in_destination_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                                     description="Amount credited to destination account (in destination account currency)")
-    transfer_date: datetime = Field(default_factory=utcnow, nullable=False,
-                                    description="Transfer creation timestamp")
+    transfer_date: datetime = Field(default_factory=utcnow, nullable=False, description="Transfer creation timestamp")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:

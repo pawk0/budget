@@ -1,5 +1,6 @@
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated, TypeVar, Optional, Any
+from typing import Annotated, TypeVar, Any
 from pydantic import Field, BaseModel, ConfigDict, model_validator
 from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
@@ -22,6 +23,17 @@ OptionalNotNull = Annotated[
         json_schema_extra={"nullable": False}
     )
 ]
+
+
+# TODO: use this validator in other datetime field schemas (now is used only in transfers)
+def datetime_utc_validator(value: datetime | str) -> datetime:
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str):
+        dt: datetime = datetime.fromisoformat(value)
+        return datetime_utc_validator(dt)
+    return value
 
 
 class BaseUpdateSchema(BaseModel):

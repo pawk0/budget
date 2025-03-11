@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, AwareDatetime, BeforeValidator
 
-from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull
+from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
 
 
 class TransferBase(BaseSchema):
@@ -10,7 +10,7 @@ class TransferBase(BaseSchema):
     to_account_id: int
     amount_in_source_currency: MONETARY_FIELD
     amount_in_destination_currency: MONETARY_FIELD
-    transfer_date: datetime
+    transfer_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
     note: Annotated[str, Field(max_length=1000)] = ""
 
 
@@ -56,7 +56,7 @@ class TransferUpdate(BaseUpdateSchema):
     to_account_id: OptionalNotNull[int]
     amount_in_source_currency: OptionalNotNull[MONETARY_FIELD]
     amount_in_destination_currency: OptionalNotNull[MONETARY_FIELD]
-    transfer_date: OptionalNotNull[datetime]
+    transfer_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
@@ -64,7 +64,6 @@ class TransferUpdate(BaseUpdateSchema):
             "example": {
                 "amount_in_source_currency": "1200.00",
                 "amount_in_destination_currency": "276.00",
-                "amount_in_user_currency": "1200.00",
                 "note": "Updated transfer amount"
             }
         }
