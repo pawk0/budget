@@ -9,6 +9,7 @@ import * as authModule from './modules/auth.js';
 import * as productsModule from './modules/products.js';
 import * as currenciesModule from './modules/currencies.js';
 import * as accountsModule from './modules/accounts.js';
+import * as shopsModule from './modules/shops.js';
 
 // Main application object
 const App = {
@@ -23,11 +24,13 @@ const App = {
         currencies: [],
         accountGroups: [],
         bankAccounts: [],
+        shops: [],
         currentProduct: null,
         currentCategory: null,
         currentCurrency: null,
         currentAccountGroup: null,
         currentAccount: null,
+        currentShop: null,
         deleteTarget: null,
         deleteType: null
     },
@@ -105,6 +108,9 @@ const App = {
         
         // Initialize accounts module
         accountsModule.init(this);
+        
+        // Initialize shops module
+        shopsModule.init(this);
     },
     
     // Setup navigation
@@ -183,18 +189,24 @@ const App = {
     },
     
     // Load page-specific data
-    loadPageData(page) {
-        switch (page) {
-            case 'products':
-                productsModule.loadData(this);
-                break;
-            case 'currencies':
-                currenciesModule.loadData(this);
-                break;
-            case 'accounts':
-                accountsModule.loadData(this);
-                break;
-            // Add other pages as needed
+    async loadPageData(page) {
+        try {
+            switch (page) {
+                case 'products':
+                    await productsModule.loadData(this);
+                    break;
+                case 'currencies':
+                    await currenciesModule.loadData(this);
+                    break;
+                case 'accounts':
+                    await accountsModule.loadData(this);
+                    break;
+                case 'shops':
+                    await shopsModule.loadData(this);
+                    break;
+            }
+        } catch (error) {
+            console.error(`Error loading data for page ${page}:`, error);
         }
     }
 };

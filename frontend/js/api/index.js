@@ -68,6 +68,13 @@ class ApiService {
         this.updateProduct = this.products.updateProduct.bind(this.products);
         this.deleteProduct = this.products.deleteProduct.bind(this.products);
         
+        // Shop methods
+        this.getShops = this.products.getShops.bind(this.products);
+        this.getShop = this.products.getShop.bind(this.products);
+        this.createShop = this.products.createShop.bind(this.products);
+        this.updateShop = this.products.updateShop.bind(this.products);
+        this.deleteShop = this.products.deleteShop.bind(this.products);
+        
         // For backward compatibility, expose methods from finances service directly
         this.getCurrencies = this.finances.getCurrencies.bind(this.finances);
         this.getCurrency = this.finances.getCurrency.bind(this.finances);
