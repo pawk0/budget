@@ -34,6 +34,7 @@ class BankAccountResponse(BankAccountBase):
     user_id: int
     created_at: datetime
     balance: MONETARY_FIELD
+    balance_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -48,6 +49,7 @@ class BankAccountResponse(BankAccountBase):
                 "is_visible": True,
                 "created_at": "2024-02-16T10:00:00Z",
                 "balance": "50.15",
+                "balance_in_user_currency": "50.15",
             }
         }
     )

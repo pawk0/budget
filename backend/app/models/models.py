@@ -302,6 +302,17 @@ class BankAccount(SQLModel, table=True):
 
         return balance.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
+    @computed_field
+    @property
+    def balance_in_user_currency(self) -> Decimal:  # TODO: Tests
+        balance = self.balance
+
+        if self.currency_id != self.user.base_currency_id:
+            value = balance * self.currency.exchange_rate
+            return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+        return balance
+
 
 class IncomeCategory(SQLModel, table=True):
     __tablename__ = "income_categories"
