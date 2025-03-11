@@ -320,8 +320,11 @@ function showTransferModal(app) {
     dom.getById('transfer-id').value = '';
 
     // Set default date to today
-    const today = new Date().toISOString().split('T')[0];
-    dom.getById('transfer-date').value = today;
+    const now = new Date();
+    const localISOTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+    dom.getById('transfer-date').value = localISOTime;
 
     // Populate account selects
     populateAccountSelects(app);
@@ -533,10 +536,11 @@ async function editTransfer(app, transferId) {
         dom.getById('transfer-source-amount').value = transfer.amount_in_source_currency;
         dom.getById('transfer-dest-amount').value = transfer.amount_in_destination_currency;
 
-        // Format date for input
-        const transferDate = new Date(transfer.transfer_date);
-        // Format as YYYY-MM-DDThh:mm (required format for datetime-local input)
-        const formattedDate = transferDate.toISOString().slice(0, 16);
+
+        const utcDate = new Date(transfer.transfer_date);
+        const localDate = new Date(utcDate.getTime() - (utcDate.getTimezoneOffset() * 60000));
+        const formattedDate = localDate.toISOString().slice(0, 16);
+
         dom.getById('transfer-date').value = formattedDate;
 
         dom.getById('transfer-note').value = transfer.note || '';
