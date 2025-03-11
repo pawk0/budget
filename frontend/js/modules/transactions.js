@@ -185,6 +185,11 @@ function createTransferCard(app, transfer) {
         month: 'short',
         day: 'numeric'
     });
+    const formattedTime = transferDate.toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+    const formattedDateTime = `${formattedDate} at ${formattedTime}`;
 
     // Source account name and currency
     const sourceAccountName = sourceAccount ? sourceAccount.name : 'Unknown Account';
@@ -196,7 +201,7 @@ function createTransferCard(app, transfer) {
 
     card.innerHTML = `
         <div class="card-header">
-            <h4>🔄 Transfer on ${dom.escapeHtml(formattedDate)}</h4>
+            <h4>🔄 Transfer on ${dom.escapeHtml(formattedDateTime)}</h4>
             <div class="card-actions">
                 <button class="btn icon-btn edit-transfer-btn" data-id="${transfer.id}" title="Edit Transfer">
                     ✏️
@@ -530,7 +535,8 @@ async function editTransfer(app, transferId) {
 
         // Format date for input
         const transferDate = new Date(transfer.transfer_date);
-        const formattedDate = transferDate.toISOString().split('T')[0];
+        // Format as YYYY-MM-DDThh:mm (required format for datetime-local input)
+        const formattedDate = transferDate.toISOString().slice(0, 16);
         dom.getById('transfer-date').value = formattedDate;
 
         dom.getById('transfer-note').value = transfer.note || '';

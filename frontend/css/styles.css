@@ -1105,4 +1105,20 @@ footer {
     font-size: 0.9rem;
     color: #0d47a1;
     border-left: 3px solid #2196F3;
+}
+
+/* Datetime input styling */
+input[type="datetime-local"] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+input[type="datetime-local"]:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
 } 
