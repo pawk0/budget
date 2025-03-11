@@ -1,13 +1,12 @@
 /**
- * Transactions Module
- * Handles transfers, incomes, and expenses
+ * Transfers Module
  */
 
 import api from '../api/index.js';
 import * as dom from '../utils/dom.js';
 
 /**
- * Initialize transactions module
+ * Initialize transfers module
  * @param {Object} app - Main application object
  */
 export function init(app) {
@@ -54,7 +53,7 @@ export async function loadTransfersData(app) {
 }
 
 /**
- * Setup transactions event listeners
+ * Setup transfers event listeners
  * @param {Object} app - Main application object
  */
 function setupEventListeners(app) {
