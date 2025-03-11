@@ -10,6 +10,7 @@ import * as productsModule from './modules/products.js';
 import * as currenciesModule from './modules/currencies.js';
 import * as accountsModule from './modules/accounts.js';
 import * as shopsModule from './modules/shops.js';
+import * as transactionsModule from './modules/transactions.js';
 
 // Main application object
 const App = {
@@ -25,12 +26,14 @@ const App = {
         accountGroups: [],
         bankAccounts: [],
         shops: [],
+        transfers: [],
         currentProduct: null,
         currentCategory: null,
         currentCurrency: null,
         currentAccountGroup: null,
         currentAccount: null,
         currentShop: null,
+        currentTransfer: null,
         deleteTarget: null,
         deleteType: null
     },
@@ -111,6 +114,9 @@ const App = {
         
         // Initialize shops module
         shopsModule.init(this);
+        
+        // Initialize transactions module
+        transactionsModule.init(this);
     },
     
     // Setup navigation
@@ -203,6 +209,9 @@ const App = {
                     break;
                 case 'shops':
                     await shopsModule.loadData(this);
+                    break;
+                case 'transfers':
+                    await transactionsModule.loadTransfersData(this);
                     break;
             }
         } catch (error) {

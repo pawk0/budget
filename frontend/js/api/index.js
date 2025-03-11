@@ -6,6 +6,7 @@
 import AuthApiService from './auth.js';
 import ProductsApiService from './products.js';
 import FinancesApiService from './finances.js';
+import TransactionsApiService from './transactions.js';
 
 class ApiService {
     constructor() {
@@ -18,10 +19,12 @@ class ApiService {
         // Create other services with the same token
         this.products = new ProductsApiService();
         this.finances = new FinancesApiService();
+        this.transactions = new TransactionsApiService();
         
         // Ensure all services use the same token
         this.products.token = sharedToken;
         this.finances.token = sharedToken;
+        this.transactions.token = sharedToken;
         
         // Override setToken to update token across all services
         const originalSetToken = this.auth.setToken.bind(this.auth);
@@ -29,6 +32,7 @@ class ApiService {
             originalSetToken(token);
             this.products.token = token;
             this.finances.token = token;
+            this.transactions.token = token;
             
             if (this.auth.debug) {
                 console.log('Token updated across all API services');
@@ -41,6 +45,7 @@ class ApiService {
             originalClearToken();
             this.products.token = null;
             this.finances.token = null;
+            this.transactions.token = null;
             
             if (this.auth.debug) {
                 console.log('Token cleared across all API services');
@@ -95,6 +100,16 @@ class ApiService {
         this.createBankAccount = this.finances.createBankAccount.bind(this.finances);
         this.updateBankAccount = this.finances.updateBankAccount.bind(this.finances);
         this.deleteBankAccount = this.finances.deleteBankAccount.bind(this.finances);
+        
+        // Transfer methods
+        this.getTransfers = this.transactions.getTransfers.bind(this.transactions);
+        this.getTransfer = this.transactions.getTransfer.bind(this.transactions);
+        this.createTransfer = this.transactions.createTransfer.bind(this.transactions);
+        this.updateTransfer = this.transactions.updateTransfer.bind(this.transactions);
+        this.deleteTransfer = this.transactions.deleteTransfer.bind(this.transactions);
+        this.getTransferTags = this.transactions.getTransferTags.bind(this.transactions);
+        this.addTransferTag = this.transactions.addTransferTag.bind(this.transactions);
+        this.removeTransferTag = this.transactions.removeTransferTag.bind(this.transactions);
     }
 }
 
