@@ -241,6 +241,18 @@ class AccountGroup(SQLModel, table=True):
     user: "User" = Relationship(back_populates="account_groups")
     bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group", passive_deletes="all")
 
+    # @computed_field
+    # @property
+    # def total_balance_in_user_currency(self) -> Decimal:  # TODO: Tests
+    #     balance = Decimal(0)
+    #
+    #     for account in self.bank_accounts:
+    #         # TODO: consider if bank accounts with is_included_in_total=false should be included
+    #         if account.is_included_in_total:
+    #             balance += account.balance_in_user_currency
+    #
+    #     return balance
+
 
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"

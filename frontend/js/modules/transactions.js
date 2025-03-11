@@ -22,31 +22,31 @@ export async function loadTransfersData(app) {
     try {
         // Show loading indicator
         const transfersList = dom.get('.transfers-list');
-        
+
         if (transfersList) {
             dom.empty(transfersList);
             transfersList.innerHTML = '<div class="loading-indicator">Loading transfers...</div>';
         }
-        
+
         // Load transfers
         const transfers = await api.getTransfers();
         app.data.transfers = transfers || [];
-        
+
         // Load bank accounts if not already loaded
         if (!app.data.bankAccounts || app.data.bankAccounts.length === 0) {
             const bankAccounts = await api.getBankAccounts();
             app.data.bankAccounts = bankAccounts || [];
         }
-        
+
         // Load currencies if not already loaded
         if (!app.data.currencies || app.data.currencies.length === 0) {
             const currencies = await api.getCurrencies();
             app.data.currencies = currencies || [];
         }
-        
+
         // Render transfers
         renderTransfers(app);
-        
+
     } catch (error) {
         console.error('Error loading transfers data:', error);
         dom.showNotification('Error loading transfers data. Please try again.', 'error');
@@ -65,7 +65,7 @@ function setupEventListeners(app) {
             showTransferModal(app);
         });
     }
-    
+
     // Transfer search
     const transferSearch = dom.getById('transfer-search');
     if (transferSearch) {
@@ -73,7 +73,7 @@ function setupEventListeners(app) {
             filterTransfers(app);
         });
     }
-    
+
     // Transfer form
     const transferForm = dom.getById('transfer-form');
     if (transferForm) {
@@ -82,14 +82,14 @@ function setupEventListeners(app) {
             saveTransfer(app);
         });
     }
-    
+
     // Close modal buttons
     dom.getAll('.close-modal, .cancel-modal').forEach(btn => {
         dom.on(btn, 'click', () => {
             closeAllModals();
         });
     });
-    
+
     // Confirm delete button
     const confirmDeleteBtn = dom.getById('transfer-confirm-delete-btn');
     if (confirmDeleteBtn) {
@@ -97,7 +97,7 @@ function setupEventListeners(app) {
             confirmDelete(app);
         });
     }
-    
+
     // From account select - update currency info
     const fromAccountSelect = dom.getById('transfer-from-account');
     if (fromAccountSelect) {
@@ -105,7 +105,7 @@ function setupEventListeners(app) {
             updateCurrencyInfo(app);
         });
     }
-    
+
     // To account select - update currency info
     const toAccountSelect = dom.getById('transfer-to-account');
     if (toAccountSelect) {
@@ -113,7 +113,7 @@ function setupEventListeners(app) {
             updateCurrencyInfo(app);
         });
     }
-    
+
     // Source amount input - calculate destination amount
     const sourceAmountInput = dom.getById('transfer-source-amount');
     if (sourceAmountInput) {
@@ -130,26 +130,26 @@ function setupEventListeners(app) {
 function renderTransfers(app) {
     const transfersList = dom.get('.transfers-list');
     const emptyState = dom.getById('transfers-empty');
-    
+
     if (!transfersList) return;
-    
+
     // Clear transfers list
     dom.empty(transfersList);
-    
+
     // Check if there are transfers
     if (!app.data.transfers || app.data.transfers.length === 0) {
         dom.show(emptyState);
         return;
     }
-    
+
     // Hide empty state
     dom.hide(emptyState);
-    
+
     // Sort transfers by date (newest first)
     const sortedTransfers = [...app.data.transfers].sort((a, b) => {
         return new Date(b.transfer_date) - new Date(a.transfer_date);
     });
-    
+
     // Render each transfer
     sortedTransfers.forEach(transfer => {
         const transferCard = createTransferCard(app, transfer);
@@ -167,17 +167,17 @@ function createTransferCard(app, transfer) {
     const card = document.createElement('div');
     card.className = 'card transfer-card';
     card.dataset.id = transfer.id;
-    
+
     // Find source and destination accounts
     const sourceAccount = app.data.bankAccounts.find(a => a.id === transfer.from_account_id);
     const destAccount = app.data.bankAccounts.find(a => a.id === transfer.to_account_id);
-    
+
     // Find currencies
-    const sourceCurrency = sourceAccount ? 
+    const sourceCurrency = sourceAccount ?
         app.data.currencies.find(c => c.id === sourceAccount.currency_id) : null;
-    const destCurrency = destAccount ? 
+    const destCurrency = destAccount ?
         app.data.currencies.find(c => c.id === destAccount.currency_id) : null;
-    
+
     // Format date
     const transferDate = new Date(transfer.transfer_date);
     const formattedDate = transferDate.toLocaleDateString(undefined, {
@@ -185,15 +185,15 @@ function createTransferCard(app, transfer) {
         month: 'short',
         day: 'numeric'
     });
-    
+
     // Source account name and currency
     const sourceAccountName = sourceAccount ? sourceAccount.name : 'Unknown Account';
     const sourceIsoCode = sourceCurrency ? sourceCurrency.iso_code : 'Unknown';
-    
+
     // Destination account name and currency
     const destAccountName = destAccount ? destAccount.name : 'Unknown Account';
     const destIsoCode = destCurrency ? destCurrency.iso_code : 'Unknown';
-    
+
     card.innerHTML = `
         <div class="card-header">
             <h4>🔄 Transfer on ${dom.escapeHtml(formattedDate)}</h4>
@@ -225,18 +225,18 @@ function createTransferCard(app, transfer) {
             </div>
         </div>
     `;
-    
+
     // Add event listeners
     const editBtn = card.querySelector('.edit-transfer-btn');
     dom.on(editBtn, 'click', () => {
         editTransfer(app, transfer.id);
     });
-    
+
     const deleteBtn = card.querySelector('.delete-transfer-btn');
     dom.on(deleteBtn, 'click', () => {
         showDeleteConfirmation(app, transfer.id);
     });
-    
+
     return card;
 }
 
@@ -247,54 +247,54 @@ function createTransferCard(app, transfer) {
 function filterTransfers(app) {
     const searchInput = dom.getById('transfer-search');
     const searchTerm = searchInput.value.toLowerCase().trim();
-    
+
     const transfersList = dom.get('.transfers-list');
     const emptyState = dom.getById('transfers-empty');
-    
+
     if (!transfersList) return;
-    
+
     // Clear transfers list
     dom.empty(transfersList);
-    
+
     // Find accounts that match the search term
-    const matchingAccounts = app.data.bankAccounts.filter(account => 
+    const matchingAccounts = app.data.bankAccounts.filter(account =>
         account.name.toLowerCase().includes(searchTerm)
     );
-    
+
     // Filter transfers
     const filteredTransfers = app.data.transfers.filter(transfer => {
         // Check if transfer note contains search term
         const noteMatch = transfer.note && transfer.note.toLowerCase().includes(searchTerm);
-        
+
         // Check if transfer involves matching accounts
-        const accountMatch = matchingAccounts.some(account => 
+        const accountMatch = matchingAccounts.some(account =>
             account.id === transfer.from_account_id || account.id === transfer.to_account_id
         );
-        
+
         // Check if transfer date contains search term
         const dateMatch = new Date(transfer.transfer_date)
             .toLocaleDateString()
             .toLowerCase()
             .includes(searchTerm);
-        
+
         return noteMatch || accountMatch || dateMatch;
     });
-    
+
     // Sort filtered transfers by date (newest first)
     const sortedTransfers = [...filteredTransfers].sort((a, b) => {
         return new Date(b.transfer_date) - new Date(a.transfer_date);
     });
-    
+
     // Check if there are filtered transfers
     if (sortedTransfers.length === 0) {
         emptyState.innerHTML = '<p>No transfers match your search. Try a different term or add a new transfer.</p>';
         dom.show(emptyState);
         return;
     }
-    
+
     // Hide empty state
     dom.hide(emptyState);
-    
+
     // Render filtered transfers
     sortedTransfers.forEach(transfer => {
         const transferCard = createTransferCard(app, transfer);
@@ -310,23 +310,23 @@ function showTransferModal(app) {
     // Reset form
     const transferForm = dom.getById('transfer-form');
     transferForm.reset();
-    
+
     // Clear hidden ID field
     dom.getById('transfer-id').value = '';
-    
+
     // Set default date to today
     const today = new Date().toISOString().split('T')[0];
     dom.getById('transfer-date').value = today;
-    
+
     // Populate account selects
     populateAccountSelects(app);
-    
+
     // Set modal title
     dom.getById('transfer-modal-title').textContent = 'Add Transfer';
-    
+
     // Show modal
     dom.show(dom.getById('transfer-modal'));
-    
+
     // Update currency info
     updateCurrencyInfo(app);
 }
@@ -338,14 +338,14 @@ function showTransferModal(app) {
 function populateAccountSelects(app) {
     const fromAccountSelect = dom.getById('transfer-from-account');
     const toAccountSelect = dom.getById('transfer-to-account');
-    
+
     // Clear existing options
     fromAccountSelect.innerHTML = '<option value="">Select source account</option>';
     toAccountSelect.innerHTML = '<option value="">Select destination account</option>';
-    
+
     // Group accounts by account group
     const accountsByGroup = {};
-    
+
     app.data.bankAccounts.forEach(account => {
         const groupId = account.bank_account_group_id;
         if (!accountsByGroup[groupId]) {
@@ -353,41 +353,41 @@ function populateAccountSelects(app) {
         }
         accountsByGroup[groupId].push(account);
     });
-    
+
     // Add options for each group
     Object.keys(accountsByGroup).forEach(groupId => {
         const group = app.data.accountGroups.find(g => g.id === parseInt(groupId));
         const groupName = group ? group.name : 'Other Accounts';
-        
+
         // Create optgroup
         const fromOptgroup = document.createElement('optgroup');
         fromOptgroup.label = groupName;
-        
+
         const toOptgroup = document.createElement('optgroup');
         toOptgroup.label = groupName;
-        
+
         // Add accounts to optgroup
-        accountsByGroup[groupId].forEach(account => {
+        accountsByGroup[groupId].filter(account => account.is_visible).forEach(account => {
             // Find currency
             const currency = app.data.currencies.find(c => c.id === account.currency_id);
             const currencyCode = currency ? currency.iso_code : '';
-            
+
             // Create option
             const fromOption = document.createElement('option');
             fromOption.value = account.id;
             fromOption.textContent = `${account.name} (${currencyCode})`;
             fromOption.dataset.currencyId = account.currency_id;
-            
+
             const toOption = document.createElement('option');
             toOption.value = account.id;
             toOption.textContent = `${account.name} (${currencyCode})`;
             toOption.dataset.currencyId = account.currency_id;
-            
+
             // Add to optgroup
             fromOptgroup.appendChild(fromOption);
             toOptgroup.appendChild(toOption);
         });
-        
+
         // Add optgroup to select
         fromAccountSelect.appendChild(fromOptgroup);
         toAccountSelect.appendChild(toOptgroup);
@@ -403,50 +403,50 @@ function updateCurrencyInfo(app) {
     const toAccountSelect = dom.getById('transfer-to-account');
     const sourceCurrencyLabel = dom.getById('source-currency-label');
     const destCurrencyLabel = dom.getById('dest-currency-label');
-    
+
     // Get selected accounts
     const fromAccountId = parseInt(fromAccountSelect.value);
     const toAccountId = parseInt(toAccountSelect.value);
-    
+
     // Find accounts
     const fromAccount = app.data.bankAccounts.find(a => a.id === fromAccountId);
     const toAccount = app.data.bankAccounts.find(a => a.id === toAccountId);
-    
+
     // Find currencies
-    const fromCurrency = fromAccount ? 
+    const fromCurrency = fromAccount ?
         app.data.currencies.find(c => c.id === fromAccount.currency_id) : null;
-    const toCurrency = toAccount ? 
+    const toCurrency = toAccount ?
         app.data.currencies.find(c => c.id === toAccount.currency_id) : null;
-    
+
     // Update currency labels
     if (fromCurrency) {
         sourceCurrencyLabel.textContent = fromCurrency.iso_code;
     } else {
         sourceCurrencyLabel.textContent = '';
     }
-    
+
     if (toCurrency) {
         destCurrencyLabel.textContent = toCurrency.iso_code;
     } else {
         destCurrencyLabel.textContent = '';
     }
-    
+
     // If both accounts are selected and have different currencies, show exchange rate info
     const exchangeRateInfo = dom.getById('exchange-rate-info');
-    
+
     if (fromCurrency && toCurrency && fromCurrency.id !== toCurrency.id) {
         // Calculate exchange rate
         const fromRate = parseFloat(fromCurrency.exchange_rate);
         const toRate = parseFloat(toCurrency.exchange_rate);
         const exchangeRate = fromRate / toRate;
-        
+
         // Show exchange rate info
         exchangeRateInfo.textContent = `Exchange rate: 1 ${fromCurrency.iso_code} = ${exchangeRate.toFixed(4)} ${toCurrency.iso_code}`;
         dom.show(exchangeRateInfo);
     } else {
         dom.hide(exchangeRateInfo);
     }
-    
+
     // Calculate destination amount if source amount is entered
     calculateDestinationAmount(app);
 }
@@ -460,46 +460,46 @@ function calculateDestinationAmount(app) {
     const destAmountInput = dom.getById('transfer-dest-amount');
     const fromAccountSelect = dom.getById('transfer-from-account');
     const toAccountSelect = dom.getById('transfer-to-account');
-    
+
     // Get source amount
     const sourceAmount = parseFloat(sourceAmountInput.value);
-    
+
     // If source amount is not a valid number, clear destination amount
     if (isNaN(sourceAmount)) {
         destAmountInput.value = '';
         return;
     }
-    
+
     // Get selected accounts
     const fromAccountId = parseInt(fromAccountSelect.value);
     const toAccountId = parseInt(toAccountSelect.value);
-    
+
     // Find accounts
     const fromAccount = app.data.bankAccounts.find(a => a.id === fromAccountId);
     const toAccount = app.data.bankAccounts.find(a => a.id === toAccountId);
-    
+
     // If either account is not selected, clear destination amount
     if (!fromAccount || !toAccount) {
         destAmountInput.value = '';
         return;
     }
-    
+
     // Find currencies
     const fromCurrency = app.data.currencies.find(c => c.id === fromAccount.currency_id);
     const toCurrency = app.data.currencies.find(c => c.id === toAccount.currency_id);
-    
+
     // If either currency is not found, clear destination amount
     if (!fromCurrency || !toCurrency) {
         destAmountInput.value = '';
         return;
     }
-    
+
     // Calculate destination amount
     const fromRate = parseFloat(fromCurrency.exchange_rate);
     const toRate = parseFloat(toCurrency.exchange_rate);
     const exchangeRate = fromRate / toRate;
     const destAmount = sourceAmount * exchangeRate;
-    
+
     // Update destination amount
     destAmountInput.value = destAmount.toFixed(2);
 }
@@ -517,33 +517,33 @@ async function editTransfer(app, transferId) {
             dom.showNotification('Transfer not found.', 'error');
             return;
         }
-        
+
         // Populate account selects
         populateAccountSelects(app);
-        
+
         // Set form values
         dom.getById('transfer-id').value = transfer.id;
         dom.getById('transfer-from-account').value = transfer.from_account_id;
         dom.getById('transfer-to-account').value = transfer.to_account_id;
         dom.getById('transfer-source-amount').value = transfer.amount_in_source_currency;
         dom.getById('transfer-dest-amount').value = transfer.amount_in_destination_currency;
-        
+
         // Format date for input
         const transferDate = new Date(transfer.transfer_date);
         const formattedDate = transferDate.toISOString().split('T')[0];
         dom.getById('transfer-date').value = formattedDate;
-        
+
         dom.getById('transfer-note').value = transfer.note || '';
-        
+
         // Set modal title
         dom.getById('transfer-modal-title').textContent = 'Edit Transfer';
-        
+
         // Show modal
         dom.show(dom.getById('transfer-modal'));
-        
+
         // Update currency info
         updateCurrencyInfo(app);
-        
+
     } catch (error) {
         console.error('Error editing transfer:', error);
         dom.showNotification('Error editing transfer. Please try again.', 'error');
@@ -564,38 +564,38 @@ async function saveTransfer(app) {
         const destAmount = dom.getById('transfer-dest-amount').value;
         const transferDate = dom.getById('transfer-date').value;
         const note = dom.getById('transfer-note').value;
-        
+
         // Validate form
         if (!fromAccountId) {
             dom.showNotification('Please select a source account.', 'error');
             return;
         }
-        
+
         if (!toAccountId) {
             dom.showNotification('Please select a destination account.', 'error');
             return;
         }
-        
+
         if (fromAccountId === toAccountId) {
             dom.showNotification('Source and destination accounts cannot be the same.', 'error');
             return;
         }
-        
+
         if (!sourceAmount || isNaN(parseFloat(sourceAmount)) || parseFloat(sourceAmount) <= 0) {
             dom.showNotification('Please enter a valid source amount.', 'error');
             return;
         }
-        
+
         if (!destAmount || isNaN(parseFloat(destAmount)) || parseFloat(destAmount) <= 0) {
             dom.showNotification('Please enter a valid destination amount.', 'error');
             return;
         }
-        
+
         if (!transferDate) {
             dom.showNotification('Please select a transfer date.', 'error');
             return;
         }
-        
+
         // Prepare transfer data
         const transferData = {
             from_account_id: fromAccountId,
@@ -605,9 +605,9 @@ async function saveTransfer(app) {
             transfer_date: new Date(transferDate).toISOString(),
             note
         };
-        
+
         let transfer;
-        
+
         // Create or update transfer
         if (transferId) {
             // Update existing transfer
@@ -618,13 +618,13 @@ async function saveTransfer(app) {
             transfer = await api.createTransfer(transferData);
             dom.showNotification('Transfer created successfully.', 'success');
         }
-        
+
         // Close modal
         closeAllModals();
-        
+
         // Reload transfers data
         await loadTransfersData(app);
-        
+
     } catch (error) {
         console.error('Error saving transfer:', error);
         dom.showNotification('Error saving transfer. Please try again.', 'error');
@@ -640,7 +640,7 @@ function showDeleteConfirmation(app, transferId) {
     // Set transfer ID as data attribute
     const confirmModal = dom.getById('transfer-confirm-modal');
     confirmModal.dataset.id = transferId;
-    
+
     // Show modal
     dom.show(confirmModal);
 }
@@ -654,19 +654,19 @@ async function confirmDelete(app) {
         // Get transfer ID from data attribute
         const confirmModal = dom.getById('transfer-confirm-modal');
         const transferId = parseInt(confirmModal.dataset.id);
-        
+
         // Delete transfer
         await api.deleteTransfer(transferId);
-        
+
         // Close modal
         closeAllModals();
-        
+
         // Show success message
         dom.showNotification('Transfer deleted successfully.', 'success');
-        
+
         // Reload transfers data
         await loadTransfersData(app);
-        
+
     } catch (error) {
         console.error('Error deleting transfer:', error);
         dom.showNotification('Error deleting transfer. Please try again.', 'error');
