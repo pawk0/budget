@@ -10,8 +10,8 @@ import AccountsApiService from './accounts.js';
 import CurrenciesApiService from './currencies.js';
 import TransfersApiService from './transfers.js';
 import IncomesApiService from './incomes.js';
-// import ExpensesApiService from './expenses.js';
-// import TagsApiService from './tags.js';
+import ExpensesApiService from './expenses.js';
+import TagsApiService from './tags.js';
 
 class ApiService {
     constructor() {
@@ -28,8 +28,8 @@ class ApiService {
         this.currencies = new CurrenciesApiService();
         this.transfers = new TransfersApiService();
         this.incomes = new IncomesApiService();
-        // this.expenses = new ExpensesApiService();
-        // this.tags = new TagsApiService();
+        this.expenses = new ExpensesApiService();
+        this.tags = new TagsApiService();
 
         // Ensure all services use the same token
         this.products.token = sharedToken;
@@ -38,8 +38,8 @@ class ApiService {
         this.currencies.token = sharedToken;
         this.transfers.token = sharedToken;
         this.incomes.token = sharedToken;
-        // this.expenses.token = sharedToken;
-        // this.tags.token = sharedToken;
+        this.expenses.token = sharedToken;
+        this.tags.token = sharedToken;
 
         // Override setToken to update token across all services
         const originalSetToken = this.auth.setToken.bind(this.auth);
@@ -51,8 +51,8 @@ class ApiService {
             this.currencies.token = token;
             this.transfers.token = token;
             this.incomes.token = token;
-            // this.expenses.token = token;
-            // this.tags.token = token;
+            this.expenses.token = token;
+            this.tags.token = token;
 
             if (this.auth.debug) {
                 console.log('Token updated across all API services');
@@ -69,8 +69,8 @@ class ApiService {
             this.currencies.token = null;
             this.transfers.token = null;
             this.incomes.token = null;
-            // this.expenses.token = null;
-            // this.tags.token = null;
+            this.expenses.token = null;
+            this.tags.token = null;
 
             if (this.auth.debug) {
                 console.log('Token cleared across all API services');
@@ -135,10 +135,6 @@ class ApiService {
         this.updateTransfer = this.transfers.updateTransfer.bind(this.transfers);
         this.deleteTransfer = this.transfers.deleteTransfer.bind(this.transfers);
 
-        this.getTransferTags = this.transfers.getTransferTags.bind(this.transfers);
-        this.addTransferTag = this.transfers.addTransferTag.bind(this.transfers);
-        this.removeTransferTag = this.transfers.removeTransferTag.bind(this.transfers);
-
         // Income methods
         this.getIncomeCategories = this.incomes.getIncomeCategories.bind(this.incomes);
         this.getIncomeCategory = this.incomes.getIncomeCategory.bind(this.incomes);
@@ -151,10 +147,6 @@ class ApiService {
         this.createIncome = this.incomes.createIncome.bind(this.incomes);
         this.updateIncome = this.incomes.updateIncome.bind(this.incomes);
         this.deleteIncome = this.incomes.deleteIncome.bind(this.incomes);
-
-        this.getIncomeTags = this.incomes.getIncomeTags.bind(this.incomes);
-        this.addIncomeTag = this.incomes.addIncomeTag.bind(this.incomes);
-        this.removeIncomeTag = this.incomes.removeIncomeTag.bind(this.incomes);
 
         // TODO: Expense methods
         // this.getExpense = this.expenses.getExpense.bind(this.expenses)
@@ -175,16 +167,25 @@ class ApiService {
         // this.updateExpensePaymentSplits = this.expenses.updateExpensePaymentSplits.bind(this.expenses)
         // this.deleteExpensePaymentSplits = this.expenses.deleteExpensePaymentSplits.bind(this.expenses)
 
-        // this.getExpenseTags = this.incomes.getExpenseTags.bind(this.expenses);
-        // this.addExpenseTag = this.incomes.addExpenseTag.bind(this.expenses);
-        // this.removeExpenseTag = this.incomes.removeExpenseTag.bind(this.expenses);
 
-        // TODO: Tags methods, consider if tag assoc methods should be here or in transactions (probably should be here)
-        // this.getTag = this.tags.getTag.bind(this.tags)
-        // this.getTags = this.tags.getTags.bind(this.tags)
-        // this.createTag = this.tags.createTag.bind(this.tags)
-        // this.updateTag = this.tags.updateTag.bind(this.tags)
-        // this.deleteTag = this.tags.deleteTag.bind(this.tags)
+        // TODO: Consider if tag assoc get one is needed (getIncomeTag etc.)
+        this.getTag = this.tags.getTag.bind(this.tags)
+        this.getTags = this.tags.getTags.bind(this.tags)
+        this.createTag = this.tags.createTag.bind(this.tags)
+        this.updateTag = this.tags.updateTag.bind(this.tags)
+        this.deleteTag = this.tags.deleteTag.bind(this.tags)
+
+        this.getTransferTags = this.tags.getTransferTags.bind(this.tags);
+        this.addTransferTag = this.tags.addTransferTag.bind(this.tags);
+        this.removeTransferTag = this.tags.removeTransferTag.bind(this.tags);
+
+        this.getIncomeTags = this.tags.getIncomeTags.bind(this.tags);
+        this.addIncomeTag = this.tags.addIncomeTag.bind(this.tags);
+        this.removeIncomeTag = this.tags.removeIncomeTag.bind(this.tags);
+
+        this.getExpenseTags = this.tags.getExpenseTags.bind(this.tags);
+        this.addExpenseTag = this.tags.addExpenseTag.bind(this.tags);
+        this.removeExpenseTag = this.tags.removeExpenseTag.bind(this.tags);
     }
 }
 
