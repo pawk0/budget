@@ -68,10 +68,10 @@ class AuthApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Registering new user:', userData.login);
-                console.log(`API endpoint: ${this.baseUrl}/users/`);
+                console.log(`API endpoint: ${this.baseUrl}/users`);
             }
             
-            const response = await fetch(`${this.baseUrl}/users/`, {
+            const response = await fetch(`${this.baseUrl}/users`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(userData)

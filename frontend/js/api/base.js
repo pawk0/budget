@@ -6,9 +6,9 @@
 class BaseApiService {
     constructor() {
         // Get base URL from configuration
-        this.baseUrl = window.AppConfig ? window.AppConfig.api.baseUrl : '/api';
-        this.debug = window.AppConfig ? window.AppConfig.api.debug : true;
-        this.tokenKey = window.AppConfig ? window.AppConfig.auth.tokenKey : 'token';
+        this.baseUrl = window.AppConfig.api.baseUrl;
+        this.debug = window.AppConfig.api.debug;
+        this.tokenKey = window.AppConfig.auth.tokenKey;
         
         // Log the API configuration
         if (this.debug) {

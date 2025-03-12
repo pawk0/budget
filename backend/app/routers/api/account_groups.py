@@ -23,7 +23,7 @@ def get_account_group(
     return account_group_crud.get_account_group(session, user_id, group_id)
 
 
-@router.get("/", response_model=list[AccountGroupResponse])
+@router.get("", response_model=list[AccountGroupResponse])
 def get_account_groups(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -32,7 +32,7 @@ def get_account_groups(
     return account_group_crud.get_account_groups(session, user_id)
 
 
-@router.post("/", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
 def create_account_group(
         group: AccountGroupCreate,
         user_id: int = Depends(get_valid_user_id),

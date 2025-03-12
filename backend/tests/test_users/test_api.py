@@ -20,7 +20,7 @@ from backend.app.models import User, Currency
     ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_user(client, session: Session, user_data, expected_status):
-    response = client.post("/api/users/", json=user_data)
+    response = client.post("/api/users", json=user_data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_201_CREATED:
@@ -45,7 +45,7 @@ def test_create_user(client, session: Session, user_data, expected_status):
     "TestUser",  # Mixed case
 ])
 def test_create_duplicate_user(client, duplicate_login):
-    client.post("/api/users/", json={
+    client.post("/api/users", json={
         "login": "testuser",
         "password": "anypassword"
     })
@@ -168,7 +168,7 @@ def test_user_response_structure(client, test_user):
 def test_user_response_case_consistency(client, session):
     # Create new user with mixed case login
     create_response = client.post(
-        "/api/users/",
+        "/api/users",
         json={"login": "MixedCaseUser", "password": "password"}
     )
     assert create_response.status_code == status.HTTP_201_CREATED

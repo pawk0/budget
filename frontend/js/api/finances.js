@@ -1,6 +1,6 @@
 /**
  * Finances API Service
- * Handles currencies and accounts operations
+ * Handles currencies, accounts and account groups operations
  */
 
 import BaseApiService from './base.js';
@@ -14,10 +14,10 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Fetching currencies');
-                console.log(`API endpoint: ${this.baseUrl}/currencies/`);
+                console.log(`API endpoint: ${this.baseUrl}/currencies`);
             }
             
-            const response = await fetch(`${this.baseUrl}/currencies/`, {
+            const response = await fetch(`${this.baseUrl}/currencies`, {
                 method: 'GET',
                 headers: this.getHeaders()
             });
@@ -62,10 +62,10 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Creating currency:', currencyData);
-                console.log(`API endpoint: ${this.baseUrl}/currencies/`);
+                console.log(`API endpoint: ${this.baseUrl}/currencies`);
             }
             
-            const response = await fetch(`${this.baseUrl}/currencies/`, {
+            const response = await fetch(`${this.baseUrl}/currencies`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(currencyData)
@@ -136,10 +136,10 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Fetching account groups');
-                console.log(`API endpoint: ${this.baseUrl}/account-groups/`);
+                console.log(`API endpoint: ${this.baseUrl}/account-groups`);
             }
             
-            const response = await fetch(`${this.baseUrl}/account-groups/`, {
+            const response = await fetch(`${this.baseUrl}/account-groups`, {
                 method: 'GET',
                 headers: this.getHeaders()
             });
@@ -184,11 +184,11 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Creating account group');
-                console.log(`API endpoint: ${this.baseUrl}/account-groups/`);
+                console.log(`API endpoint: ${this.baseUrl}/account-groups`);
                 console.log('Data:', groupData);
             }
             
-            const response = await fetch(`${this.baseUrl}/account-groups/`, {
+            const response = await fetch(`${this.baseUrl}/account-groups`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(groupData)
@@ -260,10 +260,10 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Fetching bank accounts');
-                console.log(`API endpoint: ${this.baseUrl}/bank-accounts/`);
+                console.log(`API endpoint: ${this.baseUrl}/bank-accounts`);
             }
             
-            const response = await fetch(`${this.baseUrl}/bank-accounts/`, {
+            const response = await fetch(`${this.baseUrl}/bank-accounts`, {
                 method: 'GET',
                 headers: this.getHeaders()
             });
@@ -308,11 +308,11 @@ class FinancesApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Creating bank account');
-                console.log(`API endpoint: ${this.baseUrl}/bank-accounts/`);
+                console.log(`API endpoint: ${this.baseUrl}/bank-accounts`);
                 console.log('Data:', accountData);
             }
             
-            const response = await fetch(`${this.baseUrl}/bank-accounts/`, {
+            const response = await fetch(`${this.baseUrl}/bank-accounts`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(accountData)

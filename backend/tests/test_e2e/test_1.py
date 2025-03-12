@@ -3,7 +3,7 @@ from fastapi import status
 
 def test_e2e_create_resources(client, test_user):
     # Create USD Currency
-    response = client.post("/api/currencies/", json={
+    response = client.post("/api/currencies", json={
         "name": "Dollar",
         "iso_code": "USD",
         "exchange_rate": "1.0"
@@ -12,7 +12,7 @@ def test_e2e_create_resources(client, test_user):
     usd_id = response.json()["id"]
 
     # Create EUR Currency
-    response = client.post("/api/currencies/", json={
+    response = client.post("/api/currencies", json={
         "name": "Euro",
         "iso_code": "EUR",
         "exchange_rate": "0.85"
@@ -21,12 +21,12 @@ def test_e2e_create_resources(client, test_user):
     eur_id = response.json()["id"]
 
     # Create Account Group
-    response = client.post("/api/account-groups/", json={"name": "Main Accounts"})
+    response = client.post("/api/account-groups", json={"name": "Main Accounts"})
     assert response.status_code == status.HTTP_201_CREATED
     account_group_id = response.json()["id"]
 
     # Create Bank Accounts
-    response = client.post("/api/bank-accounts/", json={
+    response = client.post("/api/bank-accounts", json={
         "bank_account_group_id": account_group_id,
         "currency_id": usd_id,
         "name": "USD Account"
@@ -34,7 +34,7 @@ def test_e2e_create_resources(client, test_user):
     assert response.status_code == status.HTTP_201_CREATED
     bank_account_usd_id = response.json()["id"]
 
-    response = client.post("/api/bank-accounts/", json={
+    response = client.post("/api/bank-accounts", json={
         "bank_account_group_id": account_group_id,
         "currency_id": eur_id,
         "name": "EUR Account"
@@ -43,12 +43,12 @@ def test_e2e_create_resources(client, test_user):
     bank_account_eur_id = response.json()["id"]
 
     # Create Product Category
-    response = client.post("/api/product-categories/", json={"name": "Groceries"})
+    response = client.post("/api/product-categories", json={"name": "Groceries"})
     assert response.status_code == status.HTTP_201_CREATED
     product_category_id = response.json()["id"]
 
     # Create Product
-    response = client.post("/api/products/", json={
+    response = client.post("/api/products", json={
         "name": "Milk",
         "barcode": "123456789",
         "product_category_id": product_category_id,
@@ -58,17 +58,17 @@ def test_e2e_create_resources(client, test_user):
     product_id = response.json()["id"]
 
     # Create Shop
-    response = client.post("/api/shops/", json={"name": "Supermarket"})
+    response = client.post("/api/shops", json={"name": "Supermarket"})
     assert response.status_code == status.HTTP_201_CREATED
     shop_id = response.json()["id"]
 
     # Create Income Category
-    response = client.post("/api/income-categories/", json={"name": "Salary"})
+    response = client.post("/api/income-categories", json={"name": "Salary"})
     assert response.status_code == status.HTTP_201_CREATED
     income_category_id = response.json()["id"]
 
     # Create Income
-    response = client.post("/api/incomes/", json={
+    response = client.post("/api/incomes", json={
         "bank_account_id": bank_account_usd_id,
         "income_category_id": income_category_id,
         "transaction_currency_id": usd_id,
@@ -80,7 +80,7 @@ def test_e2e_create_resources(client, test_user):
     income_id = response.json()["id"]
 
     # Create Transfer
-    response = client.post("/api/transfers/", json={
+    response = client.post("/api/transfers", json={
         "from_account_id": bank_account_usd_id,
         "to_account_id": bank_account_eur_id,
         "amount_in_source_currency": "1000.00",
@@ -91,7 +91,7 @@ def test_e2e_create_resources(client, test_user):
     transfer_id = response.json()["id"]
 
     # Create Expense
-    response = client.post("/api/expenses/", json={
+    response = client.post("/api/expenses", json={
         "shop_id": shop_id,
         "transaction_currency_id": usd_id,
         "expense_date": "2024-02-16T10:00:00Z"

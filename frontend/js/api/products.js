@@ -1,6 +1,6 @@
 /**
  * Products API Service
- * Handles products and product categories operations
+ * Handles shops, products and product categories operations
  */
 
 import BaseApiService from './base.js';
@@ -14,10 +14,10 @@ class ProductsApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Fetching product categories');
-                console.log(`API endpoint: ${this.baseUrl}/product-categories/`);
+                console.log(`API endpoint: ${this.baseUrl}/product-categories`);
             }
             
-            const response = await fetch(`${this.baseUrl}/product-categories/`, {
+            const response = await fetch(`${this.baseUrl}/product-categories`, {
                 method: 'GET',
                 headers: this.getHeaders()
             });
@@ -38,10 +38,10 @@ class ProductsApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Creating product category:', categoryData);
-                console.log(`API endpoint: ${this.baseUrl}/product-categories/`);
+                console.log(`API endpoint: ${this.baseUrl}/product-categories`);
             }
             
-            const response = await fetch(`${this.baseUrl}/product-categories/`, {
+            const response = await fetch(`${this.baseUrl}/product-categories`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(categoryData)
@@ -112,10 +112,10 @@ class ProductsApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Fetching products');
-                console.log(`API endpoint: ${this.baseUrl}/products/`);
+                console.log(`API endpoint: ${this.baseUrl}/products`);
             }
             
-            const response = await fetch(`${this.baseUrl}/products/`, {
+            const response = await fetch(`${this.baseUrl}/products`, {
                 method: 'GET',
                 headers: this.getHeaders()
             });
@@ -160,10 +160,10 @@ class ProductsApiService extends BaseApiService {
         try {
             if (this.debug) {
                 console.log('Creating product:', productData);
-                console.log(`API endpoint: ${this.baseUrl}/products/`);
+                console.log(`API endpoint: ${this.baseUrl}/products`);
             }
             
-            const response = await fetch(`${this.baseUrl}/products/`, {
+            const response = await fetch(`${this.baseUrl}/products`, {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(productData)

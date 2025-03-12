@@ -33,7 +33,7 @@ from backend.app.models import Currency, BankAccount, AccountGroup
     ({"name": "Test", "iso_code": "usd"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_currency(client, test_user, currency_data, expected_status):
-    response = client.post("/api/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_201_CREATED:
@@ -55,11 +55,11 @@ def test_create_duplicate_currency(client, test_user):
     }
 
     # First creation
-    response = client.post("/api/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == status.HTTP_201_CREATED
 
     # Second creation
-    response = client.post("/api/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "already exists" in response.json()["detail"]
 
@@ -119,7 +119,7 @@ def test_delete_currency(client, test_user, session):
         "iso_code": "DEL",
         "exchange_rate": "1.00000000"
     }
-    response = client.post("/api/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     currency_id = response.json()["id"]
 
     # Delete currency
@@ -176,7 +176,7 @@ def test_currency_with_dependencies(client, test_user, session):
 
 
 def test_get_currencies(client, test_user):
-    response = client.get("/api/currencies/")
+    response = client.get("/api/currencies")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
 
@@ -194,7 +194,7 @@ def test_get_currencies(client, test_user):
 
 def test_get_single_currency(client, test_user):
     # Get existing currency
-    response = client.get("/api/currencies/")
+    response = client.get("/api/currencies")
     currency_id = response.json()[0]["id"]
 
     response = client.get(f"/api/currencies/{currency_id}")
@@ -214,9 +214,9 @@ def test_currency_authentication(client):
     client.headers = {}
 
     endpoints = [
-        ("GET", "/api/currencies/"),
+        ("GET", "/api/currencies"),
         ("GET", "/api/currencies/1"),
-        ("POST", "/api/currencies/"),
+        ("POST", "/api/currencies"),
         ("PATCH", "/api/currencies/1"),
         ("DELETE", "/api/currencies/1")
     ]
