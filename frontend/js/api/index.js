@@ -5,6 +5,7 @@
 
 import AuthApiService from './auth.js';
 import ProductsApiService from './products.js';
+import ShopsApiService from './shops.js';
 import FinancesApiService from './finances.js';
 import TransfersApiService from './transfers.js';
 
@@ -18,11 +19,13 @@ class ApiService {
 
         // Create other services with the same token
         this.products = new ProductsApiService();
+        this.shops = new ShopsApiService();
         this.finances = new FinancesApiService();
         this.transfers = new TransfersApiService();
 
         // Ensure all services use the same token
         this.products.token = sharedToken;
+        this.shops.token = sharedToken;
         this.finances.token = sharedToken;
         this.transfers.token = sharedToken;
 
@@ -31,6 +34,7 @@ class ApiService {
         this.auth.setToken = (token) => {
             originalSetToken(token);
             this.products.token = token;
+            this.shops.token = token;
             this.finances.token = token;
             this.transfers.token = token;
 
@@ -44,6 +48,7 @@ class ApiService {
         this.auth.clearToken = () => {
             originalClearToken();
             this.products.token = null;
+            this.shops.token = null;
             this.finances.token = null;
             this.transfers.token = null;
 
@@ -74,11 +79,11 @@ class ApiService {
         this.deleteProduct = this.products.deleteProduct.bind(this.products);
 
         // Shop methods
-        this.getShops = this.products.getShops.bind(this.products);
-        this.getShop = this.products.getShop.bind(this.products);
-        this.createShop = this.products.createShop.bind(this.products);
-        this.updateShop = this.products.updateShop.bind(this.products);
-        this.deleteShop = this.products.deleteShop.bind(this.products);
+        this.getShops = this.shops.getShops.bind(this.products);
+        this.getShop = this.shops.getShop.bind(this.products);
+        this.createShop = this.shops.createShop.bind(this.products);
+        this.updateShop = this.shops.updateShop.bind(this.products);
+        this.deleteShop = this.shops.deleteShop.bind(this.products);
 
         // For backward compatibility, expose methods from finances service directly
         this.getCurrencies = this.finances.getCurrencies.bind(this.finances);
