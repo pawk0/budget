@@ -145,6 +145,10 @@ class ApiService {
         this.getIncomeTags = this.incomes.getIncomeTags.bind(this.incomes);
         this.addIncomeTag = this.incomes.addIncomeTag.bind(this.incomes);
         this.removeIncomeTag = this.incomes.removeIncomeTag.bind(this.incomes);
+
+        // TODO: Expense methods
+
+        // TODO: Tags methods, consider if tag assoc methods shoud be here or in transactions
     }
 }
 
