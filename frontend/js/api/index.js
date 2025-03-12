@@ -7,6 +7,7 @@ import AuthApiService from './auth.js';
 import ProductsApiService from './products.js';
 import ShopsApiService from './shops.js';
 import FinancesApiService from './finances.js';
+import CurrenciesApiService from './currencies.js';
 import TransfersApiService from './transfers.js';
 
 class ApiService {
@@ -21,12 +22,14 @@ class ApiService {
         this.products = new ProductsApiService();
         this.shops = new ShopsApiService();
         this.finances = new FinancesApiService();
+        this.currencies = new CurrenciesApiService();
         this.transfers = new TransfersApiService();
 
         // Ensure all services use the same token
         this.products.token = sharedToken;
         this.shops.token = sharedToken;
         this.finances.token = sharedToken;
+        this.currencies.token = sharedToken;
         this.transfers.token = sharedToken;
 
         // Override setToken to update token across all services
@@ -36,6 +39,7 @@ class ApiService {
             this.products.token = token;
             this.shops.token = token;
             this.finances.token = token;
+            this.currencies.token = token;
             this.transfers.token = token;
 
             if (this.auth.debug) {
@@ -50,6 +54,7 @@ class ApiService {
             this.products.token = null;
             this.shops.token = null;
             this.finances.token = null;
+            this.currencies.token = null;
             this.transfers.token = null;
 
             if (this.auth.debug) {
@@ -86,11 +91,11 @@ class ApiService {
         this.deleteShop = this.shops.deleteShop.bind(this.products);
 
         // For backward compatibility, expose methods from finances service directly
-        this.getCurrencies = this.finances.getCurrencies.bind(this.finances);
-        this.getCurrency = this.finances.getCurrency.bind(this.finances);
-        this.createCurrency = this.finances.createCurrency.bind(this.finances);
-        this.updateCurrency = this.finances.updateCurrency.bind(this.finances);
-        this.deleteCurrency = this.finances.deleteCurrency.bind(this.finances);
+        this.getCurrencies = this.currencies.getCurrencies.bind(this.finances);
+        this.getCurrency = this.currencies.getCurrency.bind(this.finances);
+        this.createCurrency = this.currencies.createCurrency.bind(this.finances);
+        this.updateCurrency = this.currencies.updateCurrency.bind(this.finances);
+        this.deleteCurrency = this.currencies.deleteCurrency.bind(this.finances);
 
         // Account groups methods
         this.getAccountGroups = this.finances.getAccountGroups.bind(this.finances);
