@@ -6,7 +6,7 @@
 import AuthApiService from './auth.js';
 import ProductsApiService from './products.js';
 import ShopsApiService from './shops.js';
-import FinancesApiService from './finances.js';
+import AccountsApiService from './accounts.js';
 import CurrenciesApiService from './currencies.js';
 import TransfersApiService from './transfers.js';
 
@@ -21,14 +21,14 @@ class ApiService {
         // Create other services with the same token
         this.products = new ProductsApiService();
         this.shops = new ShopsApiService();
-        this.finances = new FinancesApiService();
+        this.accounts = new AccountsApiService();
         this.currencies = new CurrenciesApiService();
         this.transfers = new TransfersApiService();
 
         // Ensure all services use the same token
         this.products.token = sharedToken;
         this.shops.token = sharedToken;
-        this.finances.token = sharedToken;
+        this.accounts.token = sharedToken;
         this.currencies.token = sharedToken;
         this.transfers.token = sharedToken;
 
@@ -38,7 +38,7 @@ class ApiService {
             originalSetToken(token);
             this.products.token = token;
             this.shops.token = token;
-            this.finances.token = token;
+            this.accounts.token = token;
             this.currencies.token = token;
             this.transfers.token = token;
 
@@ -53,7 +53,7 @@ class ApiService {
             originalClearToken();
             this.products.token = null;
             this.shops.token = null;
-            this.finances.token = null;
+            this.accounts.token = null;
             this.currencies.token = null;
             this.transfers.token = null;
 
@@ -62,7 +62,7 @@ class ApiService {
             }
         };
 
-        // For backward compatibility, expose methods from auth service directly
+        // Auth and user methods
         this.setToken = this.auth.setToken.bind(this.auth);
         this.clearToken = this.auth.clearToken.bind(this.auth);
         this.isAuthenticated = this.auth.isAuthenticated.bind(this.auth);
@@ -72,7 +72,7 @@ class ApiService {
         this.updateCurrentUser = this.auth.updateCurrentUser.bind(this.auth);
         this.setBaseCurrency = this.auth.setBaseCurrency.bind(this.auth);
 
-        // For backward compatibility, expose methods from products service directly
+        // Products methods
         this.getProductCategories = this.products.getProductCategories.bind(this.products);
         this.createProductCategory = this.products.createProductCategory.bind(this.products);
         this.updateProductCategory = this.products.updateProductCategory.bind(this.products);
@@ -84,32 +84,32 @@ class ApiService {
         this.deleteProduct = this.products.deleteProduct.bind(this.products);
 
         // Shop methods
-        this.getShops = this.shops.getShops.bind(this.products);
-        this.getShop = this.shops.getShop.bind(this.products);
-        this.createShop = this.shops.createShop.bind(this.products);
-        this.updateShop = this.shops.updateShop.bind(this.products);
-        this.deleteShop = this.shops.deleteShop.bind(this.products);
+        this.getShops = this.shops.getShops.bind(this.shops);
+        this.getShop = this.shops.getShop.bind(this.shops);
+        this.createShop = this.shops.createShop.bind(this.shops);
+        this.updateShop = this.shops.updateShop.bind(this.shops);
+        this.deleteShop = this.shops.deleteShop.bind(this.shops);
 
-        // For backward compatibility, expose methods from finances service directly
-        this.getCurrencies = this.currencies.getCurrencies.bind(this.finances);
-        this.getCurrency = this.currencies.getCurrency.bind(this.finances);
-        this.createCurrency = this.currencies.createCurrency.bind(this.finances);
-        this.updateCurrency = this.currencies.updateCurrency.bind(this.finances);
-        this.deleteCurrency = this.currencies.deleteCurrency.bind(this.finances);
+        // Currencies methods
+        this.getCurrencies = this.currencies.getCurrencies.bind(this.currencies);
+        this.getCurrency = this.currencies.getCurrency.bind(this.currencies);
+        this.createCurrency = this.currencies.createCurrency.bind(this.currencies);
+        this.updateCurrency = this.currencies.updateCurrency.bind(this.currencies);
+        this.deleteCurrency = this.currencies.deleteCurrency.bind(this.currencies);
 
         // Account groups methods
-        this.getAccountGroups = this.finances.getAccountGroups.bind(this.finances);
-        this.getAccountGroup = this.finances.getAccountGroup.bind(this.finances);
-        this.createAccountGroup = this.finances.createAccountGroup.bind(this.finances);
-        this.updateAccountGroup = this.finances.updateAccountGroup.bind(this.finances);
-        this.deleteAccountGroup = this.finances.deleteAccountGroup.bind(this.finances);
+        this.getAccountGroups = this.accounts.getAccountGroups.bind(this.accounts);
+        this.getAccountGroup = this.accounts.getAccountGroup.bind(this.accounts);
+        this.createAccountGroup = this.accounts.createAccountGroup.bind(this.accounts);
+        this.updateAccountGroup = this.accounts.updateAccountGroup.bind(this.accounts);
+        this.deleteAccountGroup = this.accounts.deleteAccountGroup.bind(this.accounts);
 
         // Bank accounts methods
-        this.getBankAccounts = this.finances.getBankAccounts.bind(this.finances);
-        this.getBankAccount = this.finances.getBankAccount.bind(this.finances);
-        this.createBankAccount = this.finances.createBankAccount.bind(this.finances);
-        this.updateBankAccount = this.finances.updateBankAccount.bind(this.finances);
-        this.deleteBankAccount = this.finances.deleteBankAccount.bind(this.finances);
+        this.getBankAccounts = this.accounts.getBankAccounts.bind(this.accounts);
+        this.getBankAccount = this.accounts.getBankAccount.bind(this.accounts);
+        this.createBankAccount = this.accounts.createBankAccount.bind(this.accounts);
+        this.updateBankAccount = this.accounts.updateBankAccount.bind(this.accounts);
+        this.deleteBankAccount = this.accounts.deleteBankAccount.bind(this.accounts);
 
         // Transfer methods
         this.getTransfers = this.transfers.getTransfers.bind(this.transfers);

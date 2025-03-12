@@ -1,11 +1,11 @@
 /**
- * Finances API Service
+ * Accounts API Service
  * Handles currencies, accounts and account groups operations
  */
 
 import BaseApiService from './base.js';
 
-class FinancesApiService extends BaseApiService {
+class AccountsApiService extends BaseApiService {
     /**
      * Get all account groups
      * @returns {Promise} - Promise with account groups data
@@ -255,4 +255,4 @@ class FinancesApiService extends BaseApiService {
     }
 }
 
-export default FinancesApiService; 
+export default AccountsApiService; 
