@@ -30,6 +30,28 @@ class ProductsApiService extends BaseApiService {
     }
 
     /**
+     * Get product category by ID
+     * @param {number} productCategoryId - Product category ID
+     * @returns {Promise<Object>} - Product category data
+     */
+    async getProductCategory(productCategoryId) {
+        console.log(`Fetching product category with ID: ${productCategoryId}`);
+        console.log('API endpoint:', `${this.baseUrl}/product-categories/${productCategoryId}`);
+
+        try {
+            const response = await fetch(`${this.baseUrl}/product-categories/${productCategoryId}`, {
+                method: 'GET',
+                headers: this.getHeaders()
+            });
+
+            return this.handleResponse(response);
+        } catch (error) {
+            console.error(`Error fetching product category with ID ${productCategoryId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
      * Create a new product category
      * @param {Object} categoryData - Category data
      * @returns {Promise} - Promise with created category data

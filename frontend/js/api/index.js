@@ -79,7 +79,7 @@ class ApiService {
 
         // Products methods
         this.getProductCategories = this.products.getProductCategories.bind(this.products);
-        // this.getProductCategory = this.products.getProductCategory.bind(this.products); // TODO
+        this.getProductCategory = this.products.getProductCategory.bind(this.products);
         this.createProductCategory = this.products.createProductCategory.bind(this.products);
         this.updateProductCategory = this.products.updateProductCategory.bind(this.products);
         this.deleteProductCategory = this.products.deleteProductCategory.bind(this.products);
