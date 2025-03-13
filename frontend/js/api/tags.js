@@ -5,7 +5,7 @@
 
 import BaseApiService from './base.js';
 
-
+// TODO: routes have been updated on the backend
 class TagsApiService extends BaseApiService {
     /**
      * Get all Tags

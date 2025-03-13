@@ -59,12 +59,9 @@ class TagAssociationBase(BaseSchema):
 
 # Income Tag Associations
 class IncomeTagCreate(TagAssociationBase):
-    income_id: int
-
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "income_id": 1,
                 "tag_id": 1
             }
         }
@@ -92,12 +89,9 @@ class IncomeTagResponse(IncomeTagCreate):
 
 # Transfer Tag Associations
 class TransferTagCreate(TagAssociationBase):
-    transfer_id: int
-
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "transfer_id": 1,
                 "tag_id": 1
             }
         }
@@ -125,12 +119,9 @@ class TransferTagResponse(TransferTagCreate):
 
 # Expense Tag Associations
 class ExpenseTagCreate(TagAssociationBase):
-    expense_id: int
-
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "expense_id": 1,
                 "tag_id": 1
             }
         }
