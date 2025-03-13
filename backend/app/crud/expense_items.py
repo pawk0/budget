@@ -6,11 +6,12 @@ from ..models import ExpenseItem, Expense, Product
 from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
 
 
-def get_expense_item(session: Session, user_id: int, item_id: int) -> ExpenseItem:
+def get_expense_item(session: Session, user_id: int, expense_id: int, item_id: int) -> ExpenseItem:
     """Get a specific expense item by ID for a user."""
     statement = select(ExpenseItem).where(
         ExpenseItem.user_id == user_id,
-        ExpenseItem.id == item_id
+        ExpenseItem.id == item_id,
+        ExpenseItem.expense_id == expense_id,
     )
     item = session.exec(statement).first()
 
@@ -72,6 +73,7 @@ def validate_expense_item_data(
 def create_expense_item(
         session: Session,
         user_id: int,
+        expense_id: int,
         item: ExpenseItemCreate
 ) -> ExpenseItem:
     """Create a new expense item for a user."""
@@ -80,13 +82,13 @@ def create_expense_item(
     validate_expense_item_data(
         session,
         user_id,
-        item.expense_id,
+        expense_id,
         item.product_id
     )
 
     # Check if product already exists in this expense
     statement = select(ExpenseItem).where(
-        ExpenseItem.expense_id == item.expense_id,
+        ExpenseItem.expense_id == expense_id,
         ExpenseItem.product_id == item.product_id
     )
     existing = session.exec(statement).first()
@@ -99,6 +101,7 @@ def create_expense_item(
 
     db_item = ExpenseItem(
         user_id=user_id,
+        expense_id=expense_id,
         **item.model_dump()
     )
     session.add(db_item)
@@ -108,12 +111,13 @@ def create_expense_item(
 def update_expense_item(
         session: Session,
         user_id: int,
+        expense_id: int,
         item_id: int,
         item_update: ExpenseItemUpdate
 ) -> ExpenseItem:
     """Update an expense item."""
 
-    db_item = get_expense_item(session, user_id, item_id)
+    db_item = get_expense_item(session, user_id, expense_id, item_id)
 
     # If product is being updated, validate it
     if item_update.product_id:
@@ -132,7 +136,7 @@ def update_expense_item(
 
         # Check if the new product would create a duplicate
         statement_existing = select(ExpenseItem).where(
-            ExpenseItem.expense_id == db_item.expense_id,
+            ExpenseItem.expense_id == expense_id,
             ExpenseItem.product_id == item_update.product_id,
             ExpenseItem.id != item_id
         )
@@ -153,7 +157,7 @@ def update_expense_item(
     return db_item
 
 
-def delete_expense_item(session: Session, user_id: int, item_id: int) -> None:
+def delete_expense_item(session: Session, user_id: int, expense_id: int, item_id: int) -> None:
     """Delete an expense item."""
-    db_item = get_expense_item(session, user_id, item_id)
+    db_item = get_expense_item(session, user_id, expense_id, item_id)
     session.delete(db_item)

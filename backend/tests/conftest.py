@@ -92,4 +92,3 @@ def test_user(session: Session):
 
     return user
 
-# todo update tests for new api prefix

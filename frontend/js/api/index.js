@@ -155,13 +155,13 @@ class ApiService {
         // this.updateExpense = this.expenses.updateExpense.bind(this.expenses)
         // this.deleteExpense = this.expenses.deleteExpense.bind(this.expenses)
         //
-        // this.getExpenseItem = this.expenses.getExpenseItem.bind(this.expenses) // not implemented in backend
+        // this.getExpenseItem = this.expenses.getExpenseItem.bind(this.expenses)
         // this.getExpenseItems = this.expenses.getExpenseItems.bind(this.expenses)
         // this.createExpenseItem = this.expenses.createExpenseItem.bind(this.expenses)
         // this.updateExpenseItem = this.expenses.updateExpenseItem.bind(this.expenses)
         // this.deleteExpenseItem = this.expenses.deleteExpenseItem.bind(this.expenses)
         //
-        // this.getExpensePaymentSplit = this.expenses.getExpensePaymentSplit.bind(this.expenses) // not implemented in backend
+        // this.getExpensePaymentSplit = this.expenses.getExpensePaymentSplit.bind(this.expenses)
         // this.getExpensePaymentSplits = this.expenses.getExpensePaymentSplits.bind(this.expenses)
         // this.createExpensePaymentSplits = this.expenses.createExpensePaymentSplits.bind(this.expenses)
         // this.updateExpensePaymentSplits = this.expenses.updateExpensePaymentSplits.bind(this.expenses)

@@ -100,8 +100,7 @@ def test_e2e_create_resources(client, test_user):
     expense_id = response.json()["id"]
 
     # Create Expense Item
-    response = client.post("/api/expenses/items", json={
-        "expense_id": expense_id,
+    response = client.post(f"/api/expenses/{expense_id}/items", json={
         "product_id": product_id,
         "quantity": "2.0",
         "unit_price": "3.99",
@@ -110,8 +109,7 @@ def test_e2e_create_resources(client, test_user):
     assert response.status_code == status.HTTP_201_CREATED
 
     # Create Expense Payment Split
-    response = client.post("/api/expenses/payment-splits", json={
-        "expense_id": expense_id,
+    response = client.post(f"/api/expenses/{expense_id}/payment-splits", json={
         "bank_account_id": bank_account_usd_id,
         "amount_in_transaction_currency": "100.00",
         "amount_in_bank_account_currency": "100.00"

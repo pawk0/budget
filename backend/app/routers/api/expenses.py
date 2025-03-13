@@ -85,6 +85,17 @@ def delete_expense(
 
 
 # Expense Item routes
+@router.get("/{expense_id}/items/{item_id}", response_model=ExpenseItemResponse)
+def get_expense_item(
+        expense_id: int,
+        item_id: int,
+        user_id: int = Depends(get_valid_user_id),
+        session: Session = Depends(get_session)
+):
+    """Get all items for a specific expense."""
+    return expense_item_crud.get_expense_item(session, user_id, expense_id, item_id)
+
+
 @router.get("/{expense_id}/items", response_model=list[ExpenseItemResponse])
 def get_expense_items(
         expense_id: int,
@@ -95,22 +106,24 @@ def get_expense_items(
     return expense_item_crud.get_expense_items(session, user_id, expense_id)
 
 
-@router.post("/items", response_model=ExpenseItemResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{expense_id}/items", response_model=ExpenseItemResponse, status_code=status.HTTP_201_CREATED)
 def create_expense_item(
+        expense_id: int,
         item: ExpenseItemCreate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Create a new expense item."""
     with transactional_session(session, error_message="Failed to create Expense Item"):
-        db_item = expense_item_crud.create_expense_item(session, user_id, item)
+        db_item = expense_item_crud.create_expense_item(session, user_id, expense_id, item)
     session.refresh(db_item)
     return db_item
 
 
-@router.patch("/items/{item_id}", response_model=ExpenseItemResponse)
+@router.patch("/{expense_id}/items/{item_id}", response_model=ExpenseItemResponse)
 def update_expense_item(
         item_id: int,
+        expense_id: int,
         item_update: ExpenseItemUpdate,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -120,6 +133,7 @@ def update_expense_item(
         db_item = expense_item_crud.update_expense_item(
             session,
             user_id,
+            expense_id,
             item_id,
             item_update
         )
@@ -127,18 +141,30 @@ def update_expense_item(
     return db_item
 
 
-@router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{expense_id}/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_expense_item(
         item_id: int,
+        expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Delete an expense item."""
     with transactional_session(session, error_message="Failed to delete Expense Item"):
-        expense_item_crud.delete_expense_item(session, user_id, item_id)
+        expense_item_crud.delete_expense_item(session, user_id, expense_id, item_id)
 
 
 # Expense Payment Split routes
+@router.get("/{expense_id}/payment-splits/{payment_split_id}", response_model=ExpensePaymentSplitResponse)
+def get_expense_payment_split(
+        payment_split_id: int,
+        expense_id: int,
+        user_id: int = Depends(get_valid_user_id),
+        session: Session = Depends(get_session)
+):
+    """Get all payment splits for a specific expense."""
+    return expense_payment_split_crud.get_expense_payment_split(session, user_id, expense_id, payment_split_id)
+
+
 @router.get("/{expense_id}/payment-splits", response_model=list[ExpensePaymentSplitResponse])
 def get_expense_payment_splits(
         expense_id: int,
@@ -149,23 +175,26 @@ def get_expense_payment_splits(
     return expense_payment_split_crud.get_expense_payment_splits(session, user_id, expense_id)
 
 
-@router.post("/payment-splits", response_model=ExpensePaymentSplitResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{expense_id}/payment-splits", response_model=ExpensePaymentSplitResponse,
+             status_code=status.HTTP_201_CREATED)
 def create_expense_payment_split(
         split: ExpensePaymentSplitCreate,
+        expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Create a new expense payment split."""
     with transactional_session(session, error_message="Failed to create Expense Payment Split"):
-        db_item = expense_payment_split_crud.create_expense_payment_split(session, user_id, split)
+        db_item = expense_payment_split_crud.create_expense_payment_split(session, user_id, expense_id, split)
     session.refresh(db_item)
     return db_item
 
 
-@router.patch("/payment-splits/{split_id}", response_model=ExpensePaymentSplitResponse)
+@router.patch("/{expense_id}/payment-splits/{split_id}", response_model=ExpensePaymentSplitResponse)
 def update_expense_payment_split(
-        split_id: int,
         split_update: ExpensePaymentSplitUpdate,
+        split_id: int,
+        expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
@@ -174,6 +203,7 @@ def update_expense_payment_split(
         db_item = expense_payment_split_crud.update_expense_payment_split(
             session,
             user_id,
+            expense_id,
             split_id,
             split_update
         )
@@ -181,12 +211,13 @@ def update_expense_payment_split(
     return db_item
 
 
-@router.delete("/payment-splits/{split_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{expense_id}/payment-splits/{split_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_expense_payment_split(
         split_id: int,
+        expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ) -> None:
     """Delete an expense payment split."""
     with transactional_session(session, error_message="Failed to delete Expense Payment Split"):
-        expense_payment_split_crud.delete_expense_payment_split(session, user_id, split_id)
+        expense_payment_split_crud.delete_expense_payment_split(session, user_id, expense_id, split_id)

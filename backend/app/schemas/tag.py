@@ -52,7 +52,6 @@ class TagUpdate(BaseUpdateSchema):
     )
 
 
-# TODO: Consider if tag assoc update is needed.
 # Tag Association Base
 class TagAssociationBase(BaseSchema):
     tag_id: int
