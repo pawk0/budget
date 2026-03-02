@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
-from ..crud import bank_accounts as bank_account_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
+from backend.app.crud import bank_accounts as bank_account_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/bank-accounts",
@@ -23,7 +23,7 @@ def get_bank_account(
     return bank_account_crud.get_bank_account(session, user_id, account_id)
 
 
-@router.get("/", response_model=list[BankAccountResponse])
+@router.get("", response_model=list[BankAccountResponse])
 def get_bank_accounts(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -32,7 +32,7 @@ def get_bank_accounts(
     return bank_account_crud.get_bank_accounts(session, user_id)
 
 
-@router.post("/", response_model=BankAccountResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=BankAccountResponse, status_code=status.HTTP_201_CREATED)
 def create_bank_account(
         account: BankAccountCreate,
         user_id: int = Depends(get_valid_user_id),

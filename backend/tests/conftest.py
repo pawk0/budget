@@ -36,11 +36,15 @@ def session_fixture():
         poolclass=StaticPool
     )
 
+    from sqlalchemy import event
+    @event.listens_for(engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     # Create fresh tables for each test
     SQLModel.metadata.create_all(engine)
-
-    with engine.connect() as connection:
-        connection.execute(text("PRAGMA foreign_keys=ON"))
 
     with Session(engine) as session:
         yield session  # Test runs with this session
@@ -91,3 +95,4 @@ def test_user(session: Session):
     session.refresh(default_currency)
 
     return user
+

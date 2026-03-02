@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
-from ..crud import account_groups as account_group_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
+from backend.app.crud import account_groups as account_group_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/account-groups",
@@ -23,7 +23,7 @@ def get_account_group(
     return account_group_crud.get_account_group(session, user_id, group_id)
 
 
-@router.get("/", response_model=list[AccountGroupResponse])
+@router.get("", response_model=list[AccountGroupResponse])
 def get_account_groups(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -32,7 +32,7 @@ def get_account_groups(
     return account_group_crud.get_account_groups(session, user_id)
 
 
-@router.post("/", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
 def create_account_group(
         group: AccountGroupCreate,
         user_id: int = Depends(get_valid_user_id),

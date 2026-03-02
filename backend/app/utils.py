@@ -30,6 +30,8 @@ def transactional_session(session: Session, error_message: str = "Operation fail
         yield
         session.commit()
     except HTTPException:
+        session.rollback()
         raise
     except Exception as ee:
+        session.rollback()
         raise

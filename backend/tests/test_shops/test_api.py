@@ -3,7 +3,7 @@ from fastapi import status
 
 
 def test_get_shops_empty(client, test_user):
-    response = client.get("/shops")
+    response = client.get("/api/shops")
     assert response.status_code == status.HTTP_200_OK
     assert response.json() == []
 
@@ -20,7 +20,7 @@ def test_get_shops_empty(client, test_user):
     ({"name": "A" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_shop_various_inputs(client, data, expected_status):
-    response = client.post("/shops", json=data)
+    response = client.post("/api/shops", json=data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_201_CREATED:
@@ -30,10 +30,10 @@ def test_create_shop_various_inputs(client, data, expected_status):
 
 
 def test_get_single_shop(client, test_user):
-    create_res = client.post("/shops", json={"name": "Test Shop", "note": "Test note"})
+    create_res = client.post("/api/shops", json={"name": "Test Shop", "note": "Test note"})
     shop_id = create_res.json()["id"]
 
-    response = client.get(f"/shops/{shop_id}")
+    response = client.get(f"/api/shops/{shop_id}")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert data["id"] == shop_id
@@ -57,12 +57,12 @@ def test_get_single_shop(client, test_user):
 ])
 def test_update_shop(client, test_user, update_data, expected_status):
     # Create initial shop
-    create_res = client.post("/shops", json={"name": "Old Name", "note": "Original note"})
+    create_res = client.post("/api/shops", json={"name": "Old Name", "note": "Original note"})
     shop_id = create_res.json()["id"]
-    original_shop = client.get(f"/shops/{shop_id}").json()
+    original_shop = client.get(f"/api/shops/{shop_id}").json()
 
     # Attempt update
-    response = client.patch(f"/shops/{shop_id}", json=update_data)
+    response = client.patch(f"/api/shops/{shop_id}", json=update_data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_200_OK:
@@ -76,26 +76,26 @@ def test_update_shop(client, test_user, update_data, expected_status):
             assert updated_data["name"] == update_data["name"]
     else:
         # Verify no changes persisted
-        current_shop = client.get(f"/shops/{shop_id}").json()
+        current_shop = client.get(f"/api/shops/{shop_id}").json()
         assert current_shop["name"] == original_shop["name"]
         assert current_shop["note"] == original_shop["note"]
 
 
 def test_delete_shop(client, test_user):
-    create_res = client.post("/shops", json={"name": "To Delete", "note": "Delete me"})
+    create_res = client.post("/api/shops", json={"name": "To Delete", "note": "Delete me"})
     shop_id = create_res.json()["id"]
 
-    response = client.delete(f"/shops/{shop_id}")
+    response = client.delete(f"/api/shops/{shop_id}")
     assert response.status_code == status.HTTP_204_NO_CONTENT
 
-    get_response = client.get(f"/shops/{shop_id}")
+    get_response = client.get(f"/api/shops/{shop_id}")
     assert get_response.status_code == status.HTTP_404_NOT_FOUND
 
 
 def test_shop_operations_with_invalid_id(client):
     # Test GET, PATCH, DELETE with non-existent ID
     for method in [client.get, client.patch, client.delete]:
-        response = method("/shops/999")
+        response = method("/api/shops/999")
         assert response.status_code in [status.HTTP_404_NOT_FOUND, status.HTTP_422_UNPROCESSABLE_ENTITY]
 
 
@@ -104,11 +104,11 @@ def test_shop_operations_unauthorized(client):
     client.headers = {}
 
     test_data = [
-        ("GET", "/shops", None),
-        ("GET", "/shops/1", None),
-        ("POST", "/shops", {"name": "Test"}),
-        ("PATCH", "/shops/1", {"name": "Test"}),
-        ("DELETE", "/shops/1", None)
+        ("GET", "/api/shops", None),
+        ("GET", "/api/shops/1", None),
+        ("POST", "/api/shops", {"name": "Test"}),
+        ("PATCH", "/api/shops/1", {"name": "Test"}),
+        ("DELETE", "/api/shops/1", None)
     ]
 
     for method, url, data in test_data:

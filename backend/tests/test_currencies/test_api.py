@@ -33,7 +33,7 @@ from backend.app.models import Currency, BankAccount, AccountGroup
     ({"name": "Test", "iso_code": "usd"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_currency(client, test_user, currency_data, expected_status):
-    response = client.post("/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_201_CREATED:
@@ -55,11 +55,11 @@ def test_create_duplicate_currency(client, test_user):
     }
 
     # First creation
-    response = client.post("/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == status.HTTP_201_CREATED
 
     # Second creation
-    response = client.post("/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "already exists" in response.json()["detail"]
 
@@ -88,7 +88,7 @@ def test_update_currency(client, test_user, session, update_data,
     session.add(currency)
     session.flush()
 
-    response = client.patch(f"/currencies/{currency.id}", json=update_data)
+    response = client.patch(f"/api/currencies/{currency.id}", json=update_data)
     assert response.status_code == expected_status
 
     if expected_status == status.HTTP_200_OK:
@@ -105,7 +105,7 @@ def test_update_base_currency_constraint(client, test_user, session):
 
     # Try changing exchange rate
     response = client.patch(
-        f"/currencies/{base_currency.id}",
+        f"/api/currencies/{base_currency.id}",
         json={"exchange_rate": "2.00000000"}
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -119,15 +119,15 @@ def test_delete_currency(client, test_user, session):
         "iso_code": "DEL",
         "exchange_rate": "1.00000000"
     }
-    response = client.post("/currencies/", json=currency_data)
+    response = client.post("/api/currencies", json=currency_data)
     currency_id = response.json()["id"]
 
     # Delete currency
-    response = client.delete(f"/currencies/{currency_id}")
+    response = client.delete(f"/api/currencies/{currency_id}")
     assert response.status_code == status.HTTP_204_NO_CONTENT
 
     # Verify deletion
-    response = client.get(f"/currencies/{currency_id}")
+    response = client.get(f"/api/currencies/{currency_id}")
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
@@ -136,7 +136,7 @@ def test_delete_protected_currency(client, test_user, session):
     base_currency = test_user.base_currency
 
     # Try deleting base currency
-    response = client.delete(f"/currencies/{base_currency.id}")
+    response = client.delete(f"/api/currencies/{base_currency.id}")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "base currency" in response.json()["detail"]
 
@@ -170,13 +170,13 @@ def test_currency_with_dependencies(client, test_user, session):
     session.commit()
 
     # Attempt deletion
-    response = client.delete(f"/currencies/{currency.id}")
+    response = client.delete(f"/api/currencies/{currency.id}")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "associated bank accounts" in response.json()["detail"]
 
 
 def test_get_currencies(client, test_user):
-    response = client.get("/currencies/")
+    response = client.get("/api/currencies")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
 
@@ -194,10 +194,10 @@ def test_get_currencies(client, test_user):
 
 def test_get_single_currency(client, test_user):
     # Get existing currency
-    response = client.get("/currencies/")
+    response = client.get("/api/currencies")
     currency_id = response.json()[0]["id"]
 
-    response = client.get(f"/currencies/{currency_id}")
+    response = client.get(f"/api/currencies/{currency_id}")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert data["id"] == currency_id
@@ -205,7 +205,7 @@ def test_get_single_currency(client, test_user):
 
 
 def test_get_nonexistent_currency(client):
-    response = client.get("/currencies/9999")
+    response = client.get("/api/currencies/9999")
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
@@ -214,11 +214,11 @@ def test_currency_authentication(client):
     client.headers = {}
 
     endpoints = [
-        ("GET", "/currencies/"),
-        ("GET", "/currencies/1"),
-        ("POST", "/currencies/"),
-        ("PATCH", "/currencies/1"),
-        ("DELETE", "/currencies/1")
+        ("GET", "/api/currencies"),
+        ("GET", "/api/currencies/1"),
+        ("POST", "/api/currencies"),
+        ("PATCH", "/api/currencies/1"),
+        ("DELETE", "/api/currencies/1")
     ]
 
     for method, url in endpoints:

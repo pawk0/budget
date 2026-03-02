@@ -3,7 +3,8 @@ from .base import (
     MONETARY_FIELD,
     OPTIONAL_MONETARY_FIELD,
     BaseUpdateSchema,
-    OptionalNotNull
+    datetime_utc_validator,
+    OptionalNotNull,
 )
 from .user import (
     UserBase,
@@ -84,10 +85,6 @@ from .tag import (
     TagCreate,
     TagResponse,
     TagUpdate,
-    TagAssociationBase,
-    IncomeTagCreate,
-    TransferTagCreate,
-    ExpenseTagCreate,
     IncomeTagResponse,
     TransferTagResponse,
     ExpenseTagResponse,
@@ -183,10 +180,6 @@ __all__ = [
     "TagUpdate",
 
     # Tag Association Schemas
-    "TagAssociationBase",
-    "IncomeTagCreate",
-    "TransferTagCreate",
-    "ExpenseTagCreate",
     "IncomeTagResponse",
     "TransferTagResponse",
     "ExpenseTagResponse",

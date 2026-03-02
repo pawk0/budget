@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import ProductCreate, ProductResponse, ProductUpdate
-from ..crud import products as product_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import ProductCreate, ProductResponse, ProductUpdate
+from backend.app.crud import products as product_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/products",
@@ -22,7 +22,7 @@ def get_product(
     return product_crud.get_product(session, user_id, product_id)
 
 
-@router.get("/", response_model=list[ProductResponse])
+@router.get("", response_model=list[ProductResponse])
 def get_products(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -31,7 +31,7 @@ def get_products(
     return product_crud.get_products(session, user_id)
 
 
-@router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 def create_product(
         product: ProductCreate,
         user_id: int = Depends(get_valid_user_id),

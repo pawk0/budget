@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
-from ..crud import currencies as currency_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
+from backend.app.crud import currencies as currency_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/currencies",
@@ -26,7 +26,7 @@ def get_currency(
     return currency_crud.get_currency(session, user_id, currency_id)
 
 
-@router.get("/", response_model=list[CurrencyResponse])
+@router.get("", response_model=list[CurrencyResponse])
 def get_currencies(
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -35,7 +35,7 @@ def get_currencies(
     return currency_crud.get_currencies(session, user_id)
 
 
-@router.post("/", response_model=CurrencyResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CurrencyResponse, status_code=status.HTTP_201_CREATED)
 def create_currency(
         currency: CurrencyCreate,
         user_id: int = Depends(get_valid_user_id),

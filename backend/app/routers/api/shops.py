@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..dependencies import get_valid_user_id
-from ..schemas import ShopCreate, ShopResponse, ShopUpdate
-from ..crud import shops as shop_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.dependencies import get_valid_user_id
+from backend.app.schemas import ShopCreate, ShopResponse, ShopUpdate
+from backend.app.crud import shops as shop_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/shops",

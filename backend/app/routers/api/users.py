@@ -2,12 +2,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from ..database import get_session
-from ..schemas import UserCreate, UserResponse, UserUpdate
-from ..models import User
-from ..security import get_current_user
-from ..crud import users as user_crud
-from ..utils import transactional_session
+from backend.app.database import get_session
+from backend.app.schemas import UserCreate, UserResponse, UserUpdate
+from backend.app.models import User
+from backend.app.security import get_current_user
+from backend.app.crud import users as user_crud
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     prefix="/users",
@@ -15,7 +15,7 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def create_user(
         user: UserCreate,
         session: Session = Depends(get_session)

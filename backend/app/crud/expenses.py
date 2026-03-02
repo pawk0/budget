@@ -100,12 +100,12 @@ def update_expense(
     db_expense = get_expense(session, user_id, expense_id)
 
     # If any of the references are being updated, validate them
-    if expense_update.shop_id or expense_update.transaction_currency_id:
+    if expense_update.shop_id is not None or expense_update.transaction_currency_id is not None:
         validate_expense_data(
             session,
             user_id,
-            expense_update.shop_id or db_expense.shop_id,
-            expense_update.transaction_currency_id or db_expense.transaction_currency_id
+            expense_update.shop_id if expense_update.shop_id is not None else db_expense.shop_id,
+            expense_update.transaction_currency_id if expense_update.transaction_currency_id is not None else db_expense.transaction_currency_id
         )
 
     # Update fields

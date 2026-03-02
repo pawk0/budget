@@ -6,10 +6,11 @@ from ..models import ExpensePaymentSplit, Expense, BankAccount
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 
 
-def get_expense_payment_split(session: Session, user_id: int, split_id: int) -> ExpensePaymentSplit:
+def get_expense_payment_split(session: Session, user_id: int, expense_id: int, split_id: int) -> ExpensePaymentSplit:
     """Get a specific expense payment split by ID for a user."""
     statement = select(ExpensePaymentSplit).where(
         ExpensePaymentSplit.user_id == user_id,
+        ExpensePaymentSplit.expense_id == expense_id,
         ExpensePaymentSplit.id == split_id
     )
     split = session.exec(statement).first()
@@ -66,28 +67,11 @@ def validate_expense_payment_split_data(
             detail="Invalid bank account"
         )
 
-    return expense, bank_account
-
-
-def create_expense_payment_split(
-        session: Session,
-        user_id: int,
-        split: ExpensePaymentSplitCreate
-) -> ExpensePaymentSplit:
-    """Create a new expense payment split for a user."""
-    # Validate references
-    validate_expense_payment_split_data(
-        session,
-        user_id,
-        split.expense_id,
-        split.bank_account_id
-    )
-
     # Check if bank account already has a split for this expense
     statement = select(ExpensePaymentSplit).where(
-            ExpensePaymentSplit.expense_id == split.expense_id,
-            ExpensePaymentSplit.bank_account_id == split.bank_account_id
-        )
+        ExpensePaymentSplit.expense_id == expense_id,
+        ExpensePaymentSplit.bank_account_id == bank_account_id
+    )
     existing = session.exec(statement).first()
 
     if existing:
@@ -96,8 +80,28 @@ def create_expense_payment_split(
             detail="Bank account already has a payment split for this expense"
         )
 
+    return expense, bank_account
+
+
+def create_expense_payment_split(
+        session: Session,
+        user_id: int,
+        expense_id: int,
+        split: ExpensePaymentSplitCreate
+) -> ExpensePaymentSplit:
+    """Create a new expense payment split for a user."""
+
+    # Validate references
+    validate_expense_payment_split_data(
+        session,
+        user_id,
+        expense_id,
+        split.bank_account_id
+    )
+
     db_split = ExpensePaymentSplit(
         user_id=user_id,
+        expense_id=expense_id,
         **split.model_dump()
     )
     session.add(db_split)
@@ -107,14 +111,24 @@ def create_expense_payment_split(
 def update_expense_payment_split(
         session: Session,
         user_id: int,
+        expense_id: int,
         split_id: int,
         split_update: ExpensePaymentSplitUpdate
 ) -> ExpensePaymentSplit:
     """Update an expense payment split."""
-    db_split = get_expense_payment_split(session, user_id, split_id)
+    db_split = get_expense_payment_split(session, user_id, expense_id, split_id)
+
+    update_data = split_update.model_dump(exclude_unset=True)
+
+    # Validate references
+    validate_expense_payment_split_data(
+        session,
+        user_id,
+        expense_id,
+        update_data.get("bank_account_id", db_split.bank_account_id)
+    )
 
     # Update fields
-    update_data = split_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_split, key, value)
 
@@ -122,7 +136,7 @@ def update_expense_payment_split(
     return db_split
 
 
-def delete_expense_payment_split(session: Session, user_id: int, split_id: int) -> None:
+def delete_expense_payment_split(session: Session, user_id: int, expense_id: int, split_id: int) -> None:
     """Delete an expense payment split."""
-    db_split = get_expense_payment_split(session, user_id, split_id)
+    db_split = get_expense_payment_split(session, user_id, expense_id, split_id)
     session.delete(db_split)

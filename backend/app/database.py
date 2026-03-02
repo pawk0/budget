@@ -1,4 +1,5 @@
-from sqlmodel import SQLModel, Session, create_engine, text
+from sqlmodel import SQLModel, Session, create_engine
+from sqlalchemy import event
 from typing import Generator
 
 SQLITE_DATABASE_URL = "sqlite:///./budget.db"
@@ -10,12 +11,16 @@ engine = create_engine(
     echo=False  # Set to True to see SQL queries
 )
 
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
 
 def create_db_and_tables() -> None:
     """Create database and tables."""
     SQLModel.metadata.create_all(engine)
-    with engine.connect() as connection:
-        connection.execute(text("PRAGMA foreign_keys=ON"))  # for SQLite only
 
 
 def get_session() -> Generator[Session, None, None]:

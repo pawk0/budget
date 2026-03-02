@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional, Annotated
 from pydantic import Field, ConfigDict
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull, MONETARY_FIELD
 
 
 class BankAccountBase(BaseSchema):
@@ -33,6 +33,8 @@ class BankAccountResponse(BankAccountBase):
     id: int
     user_id: int
     created_at: datetime
+    balance: MONETARY_FIELD
+    balance_in_user_currency: MONETARY_FIELD
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -46,6 +48,8 @@ class BankAccountResponse(BankAccountBase):
                 "is_included_in_total": True,
                 "is_visible": True,
                 "created_at": "2024-02-16T10:00:00Z",
+                "balance": "50.15",
+                "balance_in_user_currency": "50.15",
             }
         }
     )

@@ -32,6 +32,7 @@ class ExpenseResponse(ExpenseBase):
     user_id: int
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_user_currency: MONETARY_FIELD
+    tag_ids: list[int]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,7 +44,8 @@ class ExpenseResponse(ExpenseBase):
                 "amount_in_transaction_currency": "156.78",
                 "amount_in_user_currency": "156.78",
                 "expense_date": "2024-02-16T10:00:00Z",
-                "note": "Weekly grocery shopping"
+                "note": "Weekly grocery shopping",
+                "tag_ids": [1, 2, 3],
             }
         }
     )
@@ -66,7 +68,6 @@ class ExpenseUpdate(BaseUpdateSchema):
 
 # Expense Payment Split Schemas
 class ExpensePaymentSplitBase(BaseSchema):
-    expense_id: int
     bank_account_id: int
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
@@ -76,7 +77,6 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "expense_id": 1,
                 "bank_account_id": 1,
                 "amount_in_transaction_currency": "100.00",
                 "amount_in_bank_account_currency": "100.00",
@@ -87,6 +87,7 @@ class ExpensePaymentSplitCreate(ExpensePaymentSplitBase):
 
 class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
     id: int
+    expense_id: int
     user_id: int
     amount_in_user_currency: MONETARY_FIELD
 
@@ -106,12 +107,14 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
 
 
 class ExpensePaymentSplitUpdate(BaseUpdateSchema):
+    bank_account_id: OptionalNotNull[int]
     amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
     amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
+                "bank_account_id": 2,
                 "amount_in_transaction_currency": "120.00",
                 "amount_in_bank_account_currency": "120.00",
             }
@@ -121,7 +124,6 @@ class ExpensePaymentSplitUpdate(BaseUpdateSchema):
 
 # Expense Item Schemas
 class ExpenseItemBase(BaseSchema):
-    expense_id: int
     product_id: int
     quantity: Annotated[Decimal, Field(max_digits=10, decimal_places=4)]
     unit_price: MONETARY_FIELD
@@ -132,7 +134,6 @@ class ExpenseItemCreate(ExpenseItemBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "expense_id": 1,
                 "product_id": 1,
                 "quantity": "2.000",
                 "unit_price": "3.99",
@@ -145,6 +146,7 @@ class ExpenseItemCreate(ExpenseItemBase):
 class ExpenseItemResponse(ExpenseItemBase):
     id: int
     user_id: int
+    expense_id: int
     unit_price_in_user_currency: MONETARY_FIELD
     total_price_in_user_currency: MONETARY_FIELD
 

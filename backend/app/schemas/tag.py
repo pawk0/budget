@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Annotated
 from pydantic import Field, ConfigDict
 
@@ -26,6 +25,10 @@ class TagResponse(TagBase):
     id: int
     user_id: int
 
+    income_ids: list[int] = []
+    expense_ids: list[int] = []
+    transfer_ids: list[int] = []
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -33,6 +36,9 @@ class TagResponse(TagBase):
                 "user_id": 1,
                 "name": "Groceries",
                 "note": "Groceries for John",
+                "income_ids": [1, 2, 3],
+                "expense_ids": [3],
+                "transfer_ids": [],
             }
         }
     )
@@ -52,106 +58,46 @@ class TagUpdate(BaseUpdateSchema):
     )
 
 
-# TODO: Consider if tag assoc update is needed.
-# Tag Association Base
-class TagAssociationBase(BaseSchema):
+class IncomeTagResponse(BaseSchema):
+    """Response for successful tag association with income"""
+    income_id: int
     tag_id: int
 
-
-# Income Tag Associations
-class IncomeTagCreate(TagAssociationBase):
-    income_id: int
-
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "income_id": 1,
-                "tag_id": 1
+                "income_id": 123,
+                "tag_id": 456,
             }
         }
     )
 
 
-class IncomeTagResponse(IncomeTagCreate):
-    id: int
-    income_id: int
-    user_id: int
-    tagged_at: datetime
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "user_id": 1,
-                "income_id": 1,
-                "tag_id": 1,
-                "tagged_at": "2024-02-16T10:00:00Z"
-            }
-        }
-    )
-
-
-# Transfer Tag Associations
-class TransferTagCreate(TagAssociationBase):
-    transfer_id: int
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "transfer_id": 1,
-                "tag_id": 1
-            }
-        }
-    )
-
-
-class TransferTagResponse(TransferTagCreate):
-    id: int
-    transfer_id: int
-    user_id: int
-    tagged_at: datetime
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "user_id": 1,
-                "transfer_id": 1,
-                "tag_id": 1,
-                "tagged_at": "2024-02-16T10:00:00Z"
-            }
-        }
-    )
-
-
-# Expense Tag Associations
-class ExpenseTagCreate(TagAssociationBase):
+class ExpenseTagResponse(BaseSchema):
+    """Response for successful tag association with expense"""
     expense_id: int
+    tag_id: int
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "expense_id": 1,
-                "tag_id": 1
+                "expense_id": 123,
+                "tag_id": 456,
             }
         }
     )
 
 
-class ExpenseTagResponse(ExpenseTagCreate):
-    id: int
-    expense_id: int
-    user_id: int
-    tagged_at: datetime
+class TransferTagResponse(BaseSchema):
+    """Response for successful tag association with transfer"""
+    transfer_id: int
+    tag_id: int
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "id": 1,
-                "user_id": 1,
-                "expense_id": 1,
-                "tag_id": 1,
-                "tagged_at": "2024-02-16T10:00:00Z"
+                "transfer_id": 123,
+                "tag_id": 456,
             }
         }
     )
