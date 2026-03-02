@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/budget.iml" filepath="$PROJECT_DIR$/.idea/budget.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/budget_python.iml" filepath="$PROJECT_DIR$/.idea/budget_python.iml" />
     </modules>
   </component>
 </project>

@@ -32,6 +32,7 @@ class ExpenseResponse(ExpenseBase):
     user_id: int
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_user_currency: MONETARY_FIELD
+    tag_ids: list[int]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,7 +44,8 @@ class ExpenseResponse(ExpenseBase):
                 "amount_in_transaction_currency": "156.78",
                 "amount_in_user_currency": "156.78",
                 "expense_date": "2024-02-16T10:00:00Z",
-                "note": "Weekly grocery shopping"
+                "note": "Weekly grocery shopping",
+                "tag_ids": [1, 2, 3],
             }
         }
     )

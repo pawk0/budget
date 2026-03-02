@@ -10,8 +10,6 @@ from ..utils import utcnow
 
 
 # TODO: indexes
-# TODO: Currency `note` field
-# TODO: Computed field price/unit (Price/liter or price/kg)
 
 class User(SQLModel, table=True):
     __tablename__ = "users"
@@ -100,29 +98,14 @@ class User(SQLModel, table=True):
         cascade_delete=True,  # Delete expense items when user is deleted
         passive_deletes=False
     )
-    tags: list["Tag"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete tags when user is deleted
-        passive_deletes=False
-    )
-    income_tags: list["IncomeTag"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,
-        passive_deletes=False
-    )
-    transfer_tags: list["TransferTag"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,
-        passive_deletes=False
-    )
-    expense_tags: list["ExpenseTag"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,
-        passive_deletes=False
-    )
     expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
         back_populates="user",
         cascade_delete=True,
+        passive_deletes=False
+    )
+    tags: list["Tag"] = Relationship(
+        back_populates="user",
+        cascade_delete=True,  # Delete tags when user is deleted
         passive_deletes=False
     )
 
@@ -241,18 +224,6 @@ class AccountGroup(SQLModel, table=True):
     user: "User" = Relationship(back_populates="account_groups")
     bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group", passive_deletes="all")
 
-    # @computed_field
-    # @property
-    # def total_balance_in_user_currency(self) -> Decimal:  # TODO: Tests
-    #     balance = Decimal(0)
-    #
-    #     for account in self.bank_accounts:
-    #         # TODO: consider if bank accounts with is_included_in_total=false should be included
-    #         if account.is_included_in_total:
-    #             balance += account.balance_in_user_currency
-    #
-    #     return balance
-
 
 class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
@@ -300,7 +271,7 @@ class BankAccount(SQLModel, table=True):
 
     @computed_field
     @property
-    def balance(self) -> Decimal:  # TODO: Tests balance
+    def balance(self) -> Decimal:
         balance = Decimal(0)
 
         for income in self.incomes:
@@ -316,14 +287,12 @@ class BankAccount(SQLModel, table=True):
 
     @computed_field
     @property
-    def balance_in_user_currency(self) -> Decimal:  # TODO: Tests
-        balance = self.balance
-
+    def balance_in_user_currency(self) -> Decimal:
         if self.currency_id != self.user.base_currency_id:
-            value = balance * self.currency.exchange_rate
+            value = self.balance * self.currency.exchange_rate
             return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-        return balance
+        return self.balance
 
 
 class IncomeCategory(SQLModel, table=True):
@@ -341,6 +310,22 @@ class IncomeCategory(SQLModel, table=True):
     user: User = Relationship(back_populates="income_categories")
     incomes: list["Income"] = Relationship(
         back_populates="income_category", passive_deletes="all")
+
+
+class IncomeTag(SQLModel, table=True):
+    __tablename__ = "income_tags"
+    income_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="incomes.id",
+        description="Reference to the income"
+    )
+    tag_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="tags.id",
+        description="Reference to the tag"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),
+    )
 
 
 class Income(SQLModel, table=True):
@@ -366,11 +351,7 @@ class Income(SQLModel, table=True):
     bank_account: "BankAccount" = Relationship(back_populates="incomes")
     income_category: "IncomeCategory" = Relationship(back_populates="incomes")
     transaction_currency: "Currency" = Relationship(back_populates="incomes")
-    income_tags: list["IncomeTag"] = Relationship(
-        back_populates="income",
-        cascade_delete=True,  # Delete tag associations when income is deleted
-        passive_deletes=False
-    )
+    tags: list["Tag"] = Relationship(back_populates="incomes", link_model=IncomeTag)
 
     @computed_field
     @property
@@ -384,25 +365,26 @@ class Income(SQLModel, table=True):
         value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate  # amount / EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
+    @computed_field
+    @property
+    def tag_ids(self) -> list[int]:
+        return [i.id for i in self.tags]
 
-class IncomeTag(SQLModel, table=True):
-    __tablename__ = "income_tags"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
-    income_id: int = Field(foreign_key="incomes.id", nullable=False, ondelete="CASCADE",
-                           description="Reference to the income transaction")
-    tag_id: int = Field(foreign_key="tags.id", nullable=False, ondelete="CASCADE", description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                description="Timestamp when the tag was applied to the income")
 
-    __table_args__ = (
-        UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),
+class TransferTag(SQLModel, table=True):
+    __tablename__ = "transfer_tags"
+    transfer_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="transfers.id",
+        description="Reference to the transfer"
+    )
+    tag_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="tags.id",
+        description="Reference to the tag"
     )
 
-    # Relationships:
-    user: "User" = Relationship(back_populates="income_tags")
-    income: "Income" = Relationship(back_populates="income_tags")
-    tag: "Tag" = Relationship(back_populates="income_tags")
+    __table_args__ = (
+        UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),
+    )
 
 
 class Transfer(SQLModel, table=True):
@@ -436,11 +418,7 @@ class Transfer(SQLModel, table=True):
             "primaryjoin": "Transfer.to_account_id == BankAccount.id"
         }
     )
-    transfer_tags: list["TransferTag"] = Relationship(
-        back_populates="transfer",
-        cascade_delete=True,  # Delete tag associations when transfer is deleted
-        passive_deletes=False
-    )
+    tags: list["Tag"] = Relationship(back_populates="transfers", link_model=TransferTag)
 
     @computed_field
     @property
@@ -461,25 +439,26 @@ class Transfer(SQLModel, table=True):
         value = self.amount_in_source_currency / self.from_account.currency.exchange_rate  # amount / EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
+    @computed_field
+    @property
+    def tag_ids(self) -> list[int]:
+        return [i.id for i in self.tags]
 
-class TransferTag(SQLModel, table=True):
-    __tablename__ = "transfer_tags"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
-    transfer_id: int = Field(foreign_key="transfers.id", nullable=False, ondelete="CASCADE",
-                             description="Reference to the transfer transaction")
-    tag_id: int = Field(foreign_key="tags.id", nullable=False, ondelete="CASCADE", description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                description="Timestamp when the tag was applied to the transfer")
 
-    __table_args__ = (
-        UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),
+class ExpenseTag(SQLModel, table=True):
+    __tablename__ = "expense_tags"
+    expense_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="expenses.id",
+        description="Reference to the expense"
+    )
+    tag_id: Optional[int] = Field(
+        default=None, primary_key=True, foreign_key="tags.id",
+        description="Reference to the tag"
     )
 
-    # Relationships:
-    user: "User" = Relationship(back_populates="transfer_tags")
-    transfer: "Transfer" = Relationship(back_populates="transfer_tags")
-    tag: "Tag" = Relationship(back_populates="transfer_tags")
+    __table_args__ = (
+        UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),
+    )
 
 
 class Expense(SQLModel, table=True):
@@ -508,11 +487,7 @@ class Expense(SQLModel, table=True):
         cascade_delete=True,  # Delete splits when expense is deleted
         passive_deletes=False
     )
-    expense_tags: list["ExpenseTag"] = Relationship(
-        back_populates="expense",
-        cascade_delete=True,  # Delete tag associations when expense is deleted
-        passive_deletes=False
-    )
+    tags: list["Tag"] = Relationship(back_populates="expenses", link_model=ExpenseTag)
 
     @computed_field
     @property
@@ -543,6 +518,11 @@ class Expense(SQLModel, table=True):
 
         value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+    @computed_field
+    @property
+    def tag_ids(self) -> list[int]:
+        return [i.id for i in self.tags]
 
 
 class ExpensePaymentSplit(SQLModel, table=True):
@@ -618,26 +598,6 @@ class ExpenseItem(SQLModel, table=True):
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
-class ExpenseTag(SQLModel, table=True):
-    __tablename__ = "expense_tags"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
-    expense_id: int = Field(foreign_key="expenses.id", nullable=False, ondelete="CASCADE",
-                            description="Reference to the expense transaction")
-    tag_id: int = Field(foreign_key="tags.id", nullable=False, ondelete="CASCADE", description="Reference to the tag")
-    tagged_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                description="Timestamp when the tag was applied to the expense")
-
-    __table_args__ = (
-        UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),
-    )
-
-    # Relationships:
-    user: "User" = Relationship(back_populates="expense_tags")
-    expense: "Expense" = Relationship(back_populates="expense_tags")
-    tag: "Tag" = Relationship(back_populates="expense_tags")
-
-
 class Tag(SQLModel, table=True):
     __tablename__ = "tags"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -651,18 +611,21 @@ class Tag(SQLModel, table=True):
 
     # Relationships
     user: "User" = Relationship(back_populates="tags")
-    income_tags: list[IncomeTag] = Relationship(
-        back_populates="tag",
-        cascade_delete=True,  # Delete associations when tag is deleted
-        passive_deletes=False
-    )
-    transfer_tags: list[TransferTag] = Relationship(
-        back_populates="tag",
-        cascade_delete=True,  # Delete associations when tag is deleted
-        passive_deletes=False
-    )
-    expense_tags: list[ExpenseTag] = Relationship(
-        back_populates="tag",
-        cascade_delete=True,  # Delete associations when tag is deleted
-        passive_deletes=False
-    )
+    incomes: list["Income"] = Relationship(back_populates="tags", link_model=IncomeTag)
+    transfers: list["Transfer"] = Relationship(back_populates="tags", link_model=TransferTag)
+    expenses: list["Expense"] = Relationship(back_populates="tags", link_model=ExpenseTag)
+
+    @computed_field
+    @property
+    def income_ids(self) -> list[int]:
+        return [i.id for i in self.incomes]
+
+    @computed_field
+    @property
+    def expense_ids(self) -> list[int]:
+        return [i.id for i in self.expenses]
+
+    @computed_field
+    @property
+    def transfer_ids(self) -> list[int]:
+        return [i.id for i in self.transfers]

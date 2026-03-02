@@ -35,6 +35,7 @@ class IncomeResponse(IncomeBase):
     id: int
     user_id: int
     amount_in_user_currency: MONETARY_FIELD
+    tag_ids: list[int]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -48,7 +49,8 @@ class IncomeResponse(IncomeBase):
                 "amount_in_user_currency": "5000.00",
                 "amount_in_bank_account_currency": "5000.00",
                 "income_date": "2024-02-16T10:00:00Z",
-                "note": "Monthly salary for February"
+                "note": "Monthly salary for February",
+                "tag_ids": [1, 2, 3],
             }
         }
     )

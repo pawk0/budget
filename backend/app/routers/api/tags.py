@@ -6,7 +6,7 @@ from backend.app.dependencies import get_valid_user_id
 from backend.app.utils import transactional_session
 from backend.app.schemas import (
     TagCreate, TagResponse, TagUpdate,
-    IncomeTagCreate, TransferTagCreate, ExpenseTagCreate, IncomeTagResponse, TransferTagResponse, ExpenseTagResponse,
+    IncomeTagResponse, TransferTagResponse, ExpenseTagResponse,
 )
 from backend.app.crud import (
     tags as tag_crud,
@@ -98,31 +98,31 @@ def get_income_tags(
     return tag_assoc_crud.get_income_tags(session, user_id, income_id)
 
 
-@router.post("/incomes/{income_id}/tags", response_model=IncomeTagResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/incomes/{income_id}/tags/{tag_id}", response_model=IncomeTagResponse, status_code=status.HTTP_201_CREATED)
 def add_income_tag(
-        tag_assoc: IncomeTagCreate,
+        tag_id: int,
         income_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Add a tag association to an income."""
     with transactional_session(session, error_message="Failed to add Income Tag"):
-        db_item = tag_assoc_crud.add_income_tag(session, user_id, income_id, tag_assoc)
+        db_item = tag_assoc_crud.add_income_tag(session, user_id, income_id, tag_id)
 
     session.refresh(db_item)
     return db_item
 
 
-@router.delete("/incomes/{income_id}/tags/{tag_assoc_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/incomes/{income_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_income_tag(
-        tag_assoc_id: int,
+        tag_id: int,
         income_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Remove a tag from an income."""
     with transactional_session(session, error_message="Failed to remove Income Tag"):
-        tag_assoc_crud.remove_income_tag(session, user_id, income_id, tag_assoc_id)
+        tag_assoc_crud.remove_income_tag(session, user_id, income_id, tag_id)
 
 
 # Transfer Tag routes
@@ -150,7 +150,7 @@ def get_transfer_tags(
 
 @router.post("/transfers/{transfer_id}/tags", response_model=TransferTagResponse, status_code=status.HTTP_201_CREATED)
 def add_transfer_tag(
-        tag_assoc: TransferTagCreate,
+        tag_assoc: None,
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
@@ -198,7 +198,7 @@ def get_expense_tags(
 
 @router.post("/expenses/{expense_id}/tags", response_model=ExpenseTagResponse, status_code=status.HTTP_201_CREATED)
 def add_expense_tag(
-        tag_assoc: ExpenseTagCreate,
+        tag_assoc: None,
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)

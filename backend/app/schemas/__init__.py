@@ -85,10 +85,6 @@ from .tag import (
     TagCreate,
     TagResponse,
     TagUpdate,
-    TagAssociationBase,
-    IncomeTagCreate,
-    TransferTagCreate,
-    ExpenseTagCreate,
     IncomeTagResponse,
     TransferTagResponse,
     ExpenseTagResponse,
@@ -184,10 +180,6 @@ __all__ = [
     "TagUpdate",
 
     # Tag Association Schemas
-    "TagAssociationBase",
-    "IncomeTagCreate",
-    "TransferTagCreate",
-    "ExpenseTagCreate",
     "IncomeTagResponse",
     "TransferTagResponse",
     "ExpenseTagResponse",

@@ -33,6 +33,7 @@ class TransferResponse(TransferBase):
     id: int
     user_id: int
     amount_in_user_currency: MONETARY_FIELD
+    tag_ids: list[int]
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -45,7 +46,8 @@ class TransferResponse(TransferBase):
                 "amount_in_destination_currency": "230.00",
                 "amount_in_user_currency": "1000.00",
                 "transfer_date": "2024-02-16T10:00:00Z",
-                "note": "Transfer to EUR account"
+                "note": "Transfer to EUR account",
+                "tag_ids": [1, 2, 3],
             }
         }
     )

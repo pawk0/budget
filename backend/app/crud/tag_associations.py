@@ -6,33 +6,39 @@ from ..models import (
     Tag, Income, Transfer, Expense,
     IncomeTag, TransferTag, ExpenseTag
 )
-from ..schemas import (
-    IncomeTagCreate, TransferTagCreate, ExpenseTagCreate,
-)
 
 
 # Income Tag operations
-def get_income_tag(session: Session, user_id: int, income_id: int, tag_assoc_id: int) -> IncomeTag:
+def get_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) -> IncomeTag:
     """Get a single tag association by its unique ID."""
     statement = select(IncomeTag).where(
-        IncomeTag.user_id == user_id,
         IncomeTag.income_id == income_id,
-        IncomeTag.id == tag_assoc_id
+        IncomeTag.tag_id == tag_id,
+    ).join(
+        Tag, IncomeTag.tag_id == Tag.id
+    ).where(
+        Tag.user_id == user_id
+    ).join(
+        Income, IncomeTag.income_id == Income.id
+    ).where(
+        Income.user_id == user_id
     )
-    tag = session.exec(statement).first()
 
-    if not tag:
+    income_tag = session.exec(statement).first()
+
+    if not income_tag:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tag association not found"
         )
-    return tag
+
+    return income_tag
 
 
 def get_income_tags(session: Session, user_id: int, income_id: int) -> Sequence[IncomeTag]:
     """Get all tags associated with a specific income."""
     statement = select(IncomeTag).where(
-        IncomeTag.user_id == user_id,
+        IncomeTag.user_id == user_id,  # todo fix user check
         IncomeTag.income_id == income_id
     )
     tags = session.exec(statement).all()
@@ -43,7 +49,7 @@ def add_income_tag(
         session: Session,
         user_id: int,
         income_id: int,
-        tag_assoc: IncomeTagCreate
+        tag_id: int
 ) -> Tag:
     """Add a tag to an income."""
     statement_income = select(Income).where(
@@ -61,7 +67,7 @@ def add_income_tag(
     # Validate tag
     statement_tag = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id == tag_assoc.tag_id
+        Tag.id == tag_id
     )
     tag = session.exec(statement_tag).first()
 
@@ -74,7 +80,7 @@ def add_income_tag(
     # Check if association already exists
     statement_association = select(IncomeTag).where(
         IncomeTag.income_id == income_id,
-        IncomeTag.tag_id == tag_assoc.tag_id
+        IncomeTag.tag_id == tag_id
     )
     existing = session.exec(statement_association).first()
 
@@ -87,8 +93,7 @@ def add_income_tag(
     # Create association
     db_assoc = IncomeTag(
         income_id=income_id,
-        tag_id=tag_assoc.tag_id,
-        user_id=user_id,
+        tag_id=tag_id,
     )
     session.add(db_assoc)
     return tag
@@ -98,10 +103,10 @@ def remove_income_tag(
         session: Session,
         user_id: int,
         income_id: int,
-        tag_assoc_id: int
+        tag_id: int
 ):
     """Remove a tag from an income."""
-    assoc = get_income_tag(session, user_id, income_id, tag_assoc_id)
+    assoc = get_income_tag(session, user_id, income_id, tag_id)
 
     if not assoc:
         raise HTTPException(
@@ -144,7 +149,7 @@ def add_transfer_tag(
         session: Session,
         user_id: int,
         transfer_id: int,
-        tag_assoc: TransferTagCreate
+        tag_assoc: None
 ) -> TransferTag:
     """Add a tag to a transfer."""
 
@@ -249,7 +254,7 @@ def add_expense_tag(
         session: Session,
         user_id: int,
         expense_id: int,
-        tag_assoc: ExpenseTagCreate
+        tag_assoc: None
 ) -> Tag:
     """Add a tag to an expense."""
 
