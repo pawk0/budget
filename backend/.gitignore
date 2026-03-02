@@ -1,4 +1,5 @@
 /.venv/
 /budget.db
+.coverage
 **/__pycache__/
 **/.pytest_cache/
