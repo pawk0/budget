@@ -37,8 +37,8 @@ def get_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) 
 
 def get_income_tags(session: Session, user_id: int, income_id: int) -> Sequence[IncomeTag]:
     """Get all tags associated with a specific income."""
-    statement = select(IncomeTag).where(
-        IncomeTag.user_id == user_id,  # todo fix user check
+    statement = select(IncomeTag).join(Income).where(
+        Income.user_id == user_id,
         IncomeTag.income_id == income_id
     )
     tags = session.exec(statement).all()
@@ -96,7 +96,7 @@ def add_income_tag(
         tag_id=tag_id,
     )
     session.add(db_assoc)
-    return tag
+    return db_assoc
 
 
 def remove_income_tag(
@@ -118,12 +118,12 @@ def remove_income_tag(
 
 
 # Transfer Tag operations
-def get_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_assoc_id: int) -> TransferTag:
-    """Get a single tag association by its unique ID."""
-    statement = select(TransferTag).where(
-        TransferTag.user_id == user_id,
+def get_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: int) -> TransferTag:
+    """Get a single tag association."""
+    statement = select(TransferTag).join(Transfer).where(
+        Transfer.user_id == user_id,
         TransferTag.transfer_id == transfer_id,
-        TransferTag.id == tag_assoc_id
+        TransferTag.tag_id == tag_id
     )
     tag = session.exec(statement).first()
 
@@ -137,8 +137,8 @@ def get_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_assoc
 
 def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> Sequence[TransferTag]:
     """Get all tags associated with a specific transfer."""
-    statement = select(Tag).join(TransferTag).where(
-        Tag.user_id == user_id,
+    statement = select(TransferTag).join(Transfer).where(
+        Transfer.user_id == user_id,
         TransferTag.transfer_id == transfer_id
     )
     tags = session.exec(statement).all()
@@ -149,7 +149,7 @@ def add_transfer_tag(
         session: Session,
         user_id: int,
         transfer_id: int,
-        tag_assoc: None
+        tag_id: int
 ) -> TransferTag:
     """Add a tag to a transfer."""
 
@@ -169,7 +169,7 @@ def add_transfer_tag(
     # Validate tag
     statement_tag = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id == tag_assoc.tag_id
+        Tag.id == tag_id
     )
     tag = session.exec(statement_tag).first()
 
@@ -182,7 +182,7 @@ def add_transfer_tag(
     # Check if association already exists
     statement_assoc = select(TransferTag).where(
         TransferTag.transfer_id == transfer_id,
-        TransferTag.tag_id == tag_assoc.tag_id
+        TransferTag.tag_id == tag_id
     )
     existing = session.exec(statement_assoc).first()
 
@@ -195,22 +195,21 @@ def add_transfer_tag(
     # Create association
     db_assoc = TransferTag(
         transfer_id=transfer_id,
-        tag_id=tag_assoc.tag_id,
-        user_id=user_id,
+        tag_id=tag_id,
     )
     session.add(db_assoc)
-    return tag
+    return db_assoc
 
 
 def remove_transfer_tag(
         session: Session,
         user_id: int,
         transfer_id: int,
-        tag_assoc_id: int
+        tag_id: int
 ):
     """Remove a tag from a transfer."""
 
-    assoc = get_transfer_tag(session, user_id, transfer_id, tag_assoc_id)
+    assoc = get_transfer_tag(session, user_id, transfer_id, tag_id)
 
     if not assoc:
         raise HTTPException(
@@ -223,12 +222,12 @@ def remove_transfer_tag(
 
 # Expense Tag operations
 
-def get_expense_tag(session: Session, user_id: int, expense_id: int, tag_assoc_id: int) -> ExpenseTag:
-    """Get a single tag association by its unique ID."""
-    statement = select(ExpenseTag).where(
-        ExpenseTag.user_id == user_id,
+def get_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int) -> ExpenseTag:
+    """Get a single tag association."""
+    statement = select(ExpenseTag).join(Expense).where(
+        Expense.user_id == user_id,
         ExpenseTag.expense_id == expense_id,
-        ExpenseTag.id == tag_assoc_id
+        ExpenseTag.tag_id == tag_id
     )
     tag = session.exec(statement).first()
 
@@ -240,10 +239,10 @@ def get_expense_tag(session: Session, user_id: int, expense_id: int, tag_assoc_i
     return tag
 
 
-def get_expense_tags(session: Session, user_id: int, expense_id: int) -> Sequence[Tag]:
+def get_expense_tags(session: Session, user_id: int, expense_id: int) -> Sequence[ExpenseTag]:
     """Get all tags associated with a specific expense."""
-    statement = select(Tag).join(ExpenseTag).where(
-        Tag.user_id == user_id,
+    statement = select(ExpenseTag).join(Expense).where(
+        Expense.user_id == user_id,
         ExpenseTag.expense_id == expense_id
     )
     tags = session.exec(statement).all()
@@ -254,8 +253,8 @@ def add_expense_tag(
         session: Session,
         user_id: int,
         expense_id: int,
-        tag_assoc: None
-) -> Tag:
+        tag_id: int
+) -> ExpenseTag:
     """Add a tag to an expense."""
 
     # Validate expense
@@ -274,7 +273,7 @@ def add_expense_tag(
     # Validate tag
     statement_tag = select(Tag).where(
         Tag.user_id == user_id,
-        Tag.id == tag_assoc.tag_id
+        Tag.id == tag_id
     )
     tag = session.exec(statement_tag).first()
 
@@ -287,7 +286,7 @@ def add_expense_tag(
     # Check if association already exists
     statement_assoc = select(ExpenseTag).where(
         ExpenseTag.expense_id == expense_id,
-        ExpenseTag.tag_id == tag_assoc.tag_id
+        ExpenseTag.tag_id == tag_id
     )
     existing = session.exec(statement_assoc).first()
 
@@ -300,22 +299,21 @@ def add_expense_tag(
     # Create association
     db_assoc = ExpenseTag(
         expense_id=expense_id,
-        tag_id=tag_assoc.tag_id,
-        user_id=user_id,
+        tag_id=tag_id,
     )
     session.add(db_assoc)
-    return tag
+    return db_assoc
 
 
 def remove_expense_tag(
         session: Session,
         user_id: int,
         expense_id: int,
-        tag_assoc_id: int
+        tag_id: int
 ):
     """Remove a tag from an expense."""
 
-    assoc = get_expense_tag(session, user_id, expense_id, tag_assoc_id)
+    assoc = get_expense_tag(session, user_id, expense_id, tag_id)
 
     if not assoc:
         raise HTTPException(

@@ -102,12 +102,12 @@ def update_bank_account(
     db_account = get_bank_account(session, user_id, account_id)
 
     # Validate account group and currency if they're being updated
-    if account_update.bank_account_group_id or account_update.currency_id:
+    if account_update.bank_account_group_id is not None or account_update.currency_id is not None:
         validate_account_data(
             session,
             user_id,
-            account_update.bank_account_group_id or db_account.bank_account_group_id,
-            account_update.currency_id or db_account.currency_id
+            account_update.bank_account_group_id if account_update.bank_account_group_id is not None else db_account.bank_account_group_id,
+            account_update.currency_id if account_update.currency_id is not None else db_account.currency_id
         )
 
     # Check if update would create a duplicate name

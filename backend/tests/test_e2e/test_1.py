@@ -117,27 +117,18 @@ def test_e2e_create_resources(client, test_user):
     assert response.status_code == status.HTTP_201_CREATED
 
     # Create Tag
-    response = client.post("/api/tags/", json={"name": "Urgent"})
+    response = client.post("/api/tags", json={"name": "Urgent"})
     assert response.status_code == status.HTTP_201_CREATED
     tag_id = response.json()["id"]
 
     # Add Tag to Income
-    response = client.post("/api/tags/income", json={
-        "tag_id": tag_id,
-        "income_id": income_id
-    })
+    response = client.post(f"/api/incomes/{income_id}/tags/{tag_id}")
     assert response.status_code == status.HTTP_201_CREATED
 
     # Add Tag to Transfer
-    response = client.post("/api/tags/transfer", json={
-        "tag_id": tag_id,
-        "transfer_id": transfer_id
-    })
+    response = client.post(f"/api/transfers/{transfer_id}/tags/{tag_id}")
     assert response.status_code == status.HTTP_201_CREATED
 
     # Add Tag to Expense
-    response = client.post("/api/tags/expense", json={
-        "tag_id": tag_id,
-        "expense_id": expense_id
-    })
+    response = client.post(f"/api/expenses/{expense_id}/tags/{tag_id}")
     assert response.status_code == status.HTTP_201_CREATED

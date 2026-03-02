@@ -127,15 +127,15 @@ def remove_income_tag(
 
 # Transfer Tag routes
 
-@router.get("/transfers/{transfer_id}/tags/{tag_assoc_id}", response_model=TransferTagResponse)
+@router.get("/transfers/{transfer_id}/tags/{tag_id}", response_model=TransferTagResponse)
 def get_transfer_tag(
-        tag_assoc_id: int,
+        tag_id: int,
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
-    """Get a single tag association by its unique ID."""
-    return tag_assoc_crud.get_transfer_tag(session, user_id, transfer_id, tag_assoc_id)
+    """Get a single tag association."""
+    return tag_assoc_crud.get_transfer_tag(session, user_id, transfer_id, tag_id)
 
 
 @router.get("/transfers/{transfer_id}/tags", response_model=list[TransferTagResponse])
@@ -148,42 +148,42 @@ def get_transfer_tags(
     return tag_assoc_crud.get_transfer_tags(session, user_id, transfer_id)
 
 
-@router.post("/transfers/{transfer_id}/tags", response_model=TransferTagResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/transfers/{transfer_id}/tags/{tag_id}", response_model=TransferTagResponse, status_code=status.HTTP_201_CREATED)
 def add_transfer_tag(
-        tag_assoc: None,
+        tag_id: int,
         transfer_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Add a tag to a transfer."""
     with transactional_session(session, error_message="Failed to add Transfer Tag"):
-        db_item = tag_assoc_crud.add_transfer_tag(session, user_id, transfer_id, tag_assoc)
+        db_item = tag_assoc_crud.add_transfer_tag(session, user_id, transfer_id, tag_id)
     session.refresh(db_item)
     return db_item
 
 
-@router.delete("/transfers/{transfer_id}/tags/{tag_assoc_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/transfers/{transfer_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_transfer_tag(
         transfer_id: int,
-        tag_assoc_id: int,
+        tag_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Remove a tag from a transfer."""
     with transactional_session(session, error_message="Failed to remove Transfer Tag"):
-        tag_assoc_crud.remove_transfer_tag(session, user_id, transfer_id, tag_assoc_id)
+        tag_assoc_crud.remove_transfer_tag(session, user_id, transfer_id, tag_id)
 
 
 # Expense Tag routes
-@router.get("/expenses/{expense_id}/tags/{tag_assoc_id}", response_model=ExpenseTagResponse)
+@router.get("/expenses/{expense_id}/tags/{tag_id}", response_model=ExpenseTagResponse)
 def get_expense_tag(
-        tag_assoc_id: int,
+        tag_id: int,
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
-    """Get a single tag association by its unique ID."""
-    return tag_assoc_crud.get_expense_tag(session, user_id, expense_id, tag_assoc_id)
+    """Get a single tag association."""
+    return tag_assoc_crud.get_expense_tag(session, user_id, expense_id, tag_id)
 
 
 @router.get("/expenses/{expense_id}/tags", response_model=list[ExpenseTagResponse])
@@ -196,27 +196,27 @@ def get_expense_tags(
     return tag_assoc_crud.get_expense_tags(session, user_id, expense_id)
 
 
-@router.post("/expenses/{expense_id}/tags", response_model=ExpenseTagResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/expenses/{expense_id}/tags/{tag_id}", response_model=ExpenseTagResponse, status_code=status.HTTP_201_CREATED)
 def add_expense_tag(
-        tag_assoc: None,
+        tag_id: int,
         expense_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Add a tag to an expense."""
     with transactional_session(session, error_message="Failed to create Expense Tag"):
-        db_item = tag_assoc_crud.add_expense_tag(session, user_id, expense_id, tag_assoc)
+        db_item = tag_assoc_crud.add_expense_tag(session, user_id, expense_id, tag_id)
     session.refresh(db_item)
     return db_item
 
 
-@router.delete("/expenses/{expense_id}/tags/{tag_assoc_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/expenses/{expense_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_expense_tag(
         expense_id: int,
-        tag_assoc_id: int,
+        tag_id: int,
         user_id: int = Depends(get_valid_user_id),
         session: Session = Depends(get_session)
 ):
     """Remove a tag from an expense."""
     with transactional_session(session, error_message="Failed to remove Expense Tag"):
-        tag_assoc_crud.remove_expense_tag(session, user_id, expense_id, tag_assoc_id)
+        tag_assoc_crud.remove_expense_tag(session, user_id, expense_id, tag_id)

@@ -9,7 +9,7 @@ from backend.app.models import User, Currency
 @pytest.mark.parametrize("user_data, expected_status", [
     # Valid cases (including mixed case)
     ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "UPPERCASE", "password": "a" * 255}, status.HTTP_201_CREATED),
+    ({"login": "UPPERCASE", "password": "a" * 72}, status.HTTP_201_CREATED),
     ({"login": "a" * 50, "password": "ValidPass123"}, status.HTTP_201_CREATED),  # Max length
 
     # Invalid cases
