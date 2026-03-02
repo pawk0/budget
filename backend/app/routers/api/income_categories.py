@@ -70,5 +70,5 @@ def delete_income_category(
         session: Session = Depends(get_session)
 ):
     """Delete an income category."""
-    with transactional_session(session, error_message="Failed to delete Income Category.") as session:
+    with transactional_session(session, error_message="Failed to delete Income Category."):
         income_category_crud.delete_income_category(session, user_id, category_id)

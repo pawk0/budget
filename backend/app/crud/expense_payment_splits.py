@@ -37,7 +37,8 @@ def validate_expense_payment_split_data(
         session: Session,
         user_id: int,
         expense_id: int,
-        bank_account_id: int
+        bank_account_id: int,
+        exclude_split_id: int = None
 ) -> tuple[Expense, BankAccount]:
     """Validate expense and bank account belong to user."""
 
@@ -72,6 +73,9 @@ def validate_expense_payment_split_data(
         ExpensePaymentSplit.expense_id == expense_id,
         ExpensePaymentSplit.bank_account_id == bank_account_id
     )
+    if exclude_split_id:
+        statement = statement.where(ExpensePaymentSplit.id != exclude_split_id)
+
     existing = session.exec(statement).first()
 
     if existing:
@@ -125,7 +129,8 @@ def update_expense_payment_split(
         session,
         user_id,
         expense_id,
-        update_data.get("bank_account_id", db_split.bank_account_id)
+        update_data.get("bank_account_id", db_split.bank_account_id),
+        exclude_split_id=split_id
     )
 
     # Update fields
