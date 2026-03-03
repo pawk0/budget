@@ -1,14 +1,21 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional, Annotated
-from pydantic import Field, ConfigDict
+from pydantic import Field, ConfigDict, StringConstraints
 
 from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
+
+ISO_CODE_CONSTRAINTS = StringConstraints(
+    to_upper=True,
+    min_length=3,
+    max_length=3,
+    pattern="^[A-Z]{3}$"
+)
 
 
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    iso_code: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]  # TODO: to_upper
+    iso_code: Annotated[str, ISO_CODE_CONSTRAINTS]
     exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
     is_custom: bool = False
 
@@ -48,7 +55,7 @@ class CurrencyResponse(CurrencyBase):
 
 class CurrencyUpdate(BaseUpdateSchema):
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
-    iso_code: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
+    iso_code: Annotated[OptionalNotNull[str], ISO_CODE_CONSTRAINTS]
     exchange_rate: Annotated[OptionalNotNull[Decimal], Field(max_digits=15, decimal_places=8, gt=0)]
     is_custom: OptionalNotNull[bool]
 
