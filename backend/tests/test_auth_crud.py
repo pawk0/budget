@@ -3,7 +3,6 @@ from sqlmodel import Session
 from fastapi import HTTPException
 from backend.app.crud.auth import authenticate_user
 from backend.app.models import User
-from backend.app.security import get_password_hash
 
 def test_authenticate_user_success(session: Session, test_user: User):
     # test_user is already in DB with TEST_USER_PASSWORD
