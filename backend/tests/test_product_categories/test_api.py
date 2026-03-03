@@ -1,7 +1,8 @@
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+
 from backend.app.models import User, ProductCategory
+
 
 def test_create_product_category_api(client: TestClient, test_user: User):
     response = client.post(

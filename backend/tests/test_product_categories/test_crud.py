@@ -1,6 +1,7 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.product_categories import (
     get_product_category,
     get_product_categories,
@@ -8,8 +9,9 @@ from backend.app.crud.product_categories import (
     update_product_category,
     delete_product_category
 )
+from backend.app.models import User, Product
 from backend.app.schemas import ProductCategoryCreate, ProductCategoryUpdate
-from backend.app.models import User, ProductCategory, Product
+
 
 def test_create_product_category_crud(session: Session, test_user: User):
     cat_in = ProductCategoryCreate(name="Groceries", note="Food and stuff")

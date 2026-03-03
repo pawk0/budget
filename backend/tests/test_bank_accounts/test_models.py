@@ -1,7 +1,13 @@
-import pytest
 from decimal import Decimal
 from sqlmodel import Session
 from backend.app.models import BankAccount, User, AccountGroup, Income, Expense, ExpensePaymentSplit, Transfer, Shop, IncomeCategory
+from decimal import Decimal
+
+from sqlmodel import Session
+
+from backend.app.models import BankAccount, User, AccountGroup, Income, Expense, ExpensePaymentSplit, Transfer, Shop, \
+    IncomeCategory
+
 
 def test_bank_account_creation(session: Session, test_user: User):
     group = AccountGroup(user_id=test_user.id, name="Test Group")

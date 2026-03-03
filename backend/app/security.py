@@ -1,15 +1,17 @@
+import logging
 from datetime import timedelta
 from typing import Optional
+
 import bcrypt
-import logging
-from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
 from sqlmodel import Session, select
+
+from .config import SECRET_KEY, ALGORITHM
 from .database import get_session
 from .models import User
 from .utils import utcnow
-from .config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 
 # OAuth2 scheme for token authentication
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")

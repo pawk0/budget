@@ -1,10 +1,11 @@
 import pytest
 from pydantic import ValidationError
+
 from backend.app.schemas import (
     BankAccountCreate,
-    BankAccountResponse,
     BankAccountUpdate
 )
+
 
 @pytest.mark.parametrize("test_data, expected", [
     ({"name": "Savings", "bank_account_group_id": 1, "currency_id": 1}, True),

@@ -1,9 +1,12 @@
+from datetime import datetime
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from decimal import Decimal
-from datetime import datetime
-from backend.app.models import User, Shop, BankAccount, AccountGroup, Product, ProductCategory, Expense
+
+from backend.app.models import User, Shop, BankAccount, AccountGroup, Product, ProductCategory
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):

@@ -1,8 +1,8 @@
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+
 from backend.app.models import User, AccountGroup, BankAccount
-from backend.app.schemas import AccountGroupCreate
+
 
 def test_create_account_group_api(client: TestClient, session: Session, test_user: User):
     response = client.post(

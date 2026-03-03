@@ -1,6 +1,7 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.account_groups import (
     get_account_group,
     get_account_groups,
@@ -8,8 +9,9 @@ from backend.app.crud.account_groups import (
     update_account_group,
     delete_account_group
 )
+from backend.app.models import User, BankAccount
 from backend.app.schemas import AccountGroupCreate, AccountGroupUpdate
-from backend.app.models import User, AccountGroup, BankAccount
+
 
 def test_create_account_group_crud(session: Session, test_user: User):
     group_in = AccountGroupCreate(name="Test Group", note="Test Note")

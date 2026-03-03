@@ -1,8 +1,11 @@
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from datetime import datetime
-from backend.app.models import User, BankAccount, AccountGroup, Transfer
+
+from backend.app.models import User, BankAccount, AccountGroup
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):

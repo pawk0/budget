@@ -1,11 +1,13 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
-from backend.app.utils import utcnow, transactional_session
+from sqlmodel import Session
+
 from backend.app.models import User
+from backend.app.utils import utcnow, transactional_session
+
 
 def test_utcnow():
-    from datetime import datetime, timezone
+    from datetime import timezone
     now = utcnow()
     assert now.tzinfo == timezone.utc
 

@@ -1,16 +1,18 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
-from backend.app.crud.tags import (
-    get_tag, get_tags, create_tag, update_tag, delete_tag
-)
+from sqlmodel import Session
+
 from backend.app.crud.tag_associations import (
     add_income_tag, get_income_tags, remove_income_tag,
     add_expense_tag, get_expense_tags, remove_expense_tag,
     add_transfer_tag, get_transfer_tags, remove_transfer_tag
 )
+from backend.app.crud.tags import (
+    get_tag, get_tags, create_tag, update_tag, delete_tag
+)
+from backend.app.models import User, Income, Expense, Transfer, Shop, BankAccount, AccountGroup, IncomeCategory
 from backend.app.schemas import TagCreate, TagUpdate
-from backend.app.models import User, Tag, Income, Expense, Transfer, Shop, BankAccount, AccountGroup, IncomeCategory
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):

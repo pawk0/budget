@@ -1,12 +1,10 @@
 import pytest
-from decimal import Decimal
 from pydantic import ValidationError
+
 from backend.app.schemas.currency import (
     CurrencyCreate,
-    CurrencyUpdate,
-    CurrencyResponse
+    CurrencyUpdate
 )
-from backend.app.utils import utcnow
 
 
 # CurrencyCreate Schema Tests

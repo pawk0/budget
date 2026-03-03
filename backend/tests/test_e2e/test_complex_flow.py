@@ -1,4 +1,3 @@
-from fastapi import status
 from decimal import Decimal
 
 def test_e2e_balance_and_currency_conversion(client, test_user):

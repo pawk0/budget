@@ -1,8 +1,8 @@
 # tests/test_user_schemas.py
 import pytest
 from pydantic import ValidationError
-from backend.app.schemas.user import UserCreate, UserResponse, UserUpdate
-from backend.app.utils import utcnow
+
+from backend.app.schemas.user import UserCreate, UserUpdate
 
 
 @pytest.mark.parametrize("login,password,valid", [

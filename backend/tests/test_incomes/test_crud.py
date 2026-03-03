@@ -1,8 +1,10 @@
-import pytest
-from sqlmodel import Session
-from fastapi import HTTPException
 from datetime import datetime
 from decimal import Decimal
+
+import pytest
+from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.incomes import (
     get_income,
     get_incomes,
@@ -10,8 +12,9 @@ from backend.app.crud.incomes import (
     update_income,
     delete_income
 )
+from backend.app.models import User, BankAccount, AccountGroup, IncomeCategory
 from backend.app.schemas import IncomeCreate, IncomeUpdate
-from backend.app.models import User, Income, BankAccount, AccountGroup, IncomeCategory
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):

@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlmodel import Session
-from logging import getLogger, ERROR
 
 
 def utcnow(): return datetime.now(timezone.utc)

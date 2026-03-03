@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
 from typing import Annotated
+
 from pydantic import ConfigDict, Field, AwareDatetime, BeforeValidator
 
 from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator

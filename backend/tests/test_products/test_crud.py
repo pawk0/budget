@@ -1,7 +1,9 @@
-import pytest
-from sqlmodel import Session
-from fastapi import HTTPException
 from decimal import Decimal
+
+import pytest
+from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.products import (
     get_product,
     get_products,
@@ -9,8 +11,9 @@ from backend.app.crud.products import (
     update_product,
     delete_product
 )
+from backend.app.models import User, ProductCategory, Expense, ExpenseItem, Shop
 from backend.app.schemas import ProductCreate, ProductUpdate
-from backend.app.models import User, Product, ProductCategory, Expense, ExpenseItem, Shop
+
 
 @pytest.fixture
 def test_cat(session: Session, test_user: User):

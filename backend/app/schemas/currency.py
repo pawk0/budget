@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, Annotated
+from typing import Annotated
+
 from pydantic import Field, ConfigDict, StringConstraints
 
 from . import BaseSchema, OptionalNotNull, BaseUpdateSchema

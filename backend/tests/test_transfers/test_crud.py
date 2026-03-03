@@ -1,12 +1,15 @@
-import pytest
-from sqlmodel import Session
-from fastapi import HTTPException
 from datetime import datetime
+
+import pytest
+from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.transfers import (
     get_transfer, get_transfers, create_transfer, update_transfer, delete_transfer
 )
+from backend.app.models import User, BankAccount, AccountGroup
 from backend.app.schemas import TransferCreate, TransferUpdate
-from backend.app.models import User, BankAccount, AccountGroup, Transfer
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):

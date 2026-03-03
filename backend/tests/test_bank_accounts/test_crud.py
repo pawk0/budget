@@ -1,6 +1,7 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.bank_accounts import (
     get_bank_account,
     get_bank_accounts,
@@ -8,8 +9,9 @@ from backend.app.crud.bank_accounts import (
     update_bank_account,
     delete_bank_account
 )
+from backend.app.models import User, AccountGroup, Income, Transfer, Expense, ExpensePaymentSplit, Shop
 from backend.app.schemas import BankAccountCreate, BankAccountUpdate
-from backend.app.models import User, AccountGroup, BankAccount, Currency, Income, Transfer, Expense, ExpensePaymentSplit, Shop
+
 
 @pytest.fixture
 def test_group(session: Session, test_user: User):

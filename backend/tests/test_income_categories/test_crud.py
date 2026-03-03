@@ -1,6 +1,7 @@
 import pytest
-from sqlmodel import Session
 from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.income_categories import (
     get_income_category,
     get_income_categories,
@@ -8,8 +9,9 @@ from backend.app.crud.income_categories import (
     update_income_category,
     delete_income_category
 )
+from backend.app.models import User, Income, BankAccount, AccountGroup
 from backend.app.schemas import IncomeCategoryCreate, IncomeCategoryUpdate
-from backend.app.models import User, IncomeCategory, Income, BankAccount, AccountGroup
+
 
 def test_create_income_category_crud(session: Session, test_user: User):
     cat_in = IncomeCategoryCreate(name="Salary", note="Monthly salary")
