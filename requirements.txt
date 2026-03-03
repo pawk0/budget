@@ -6,3 +6,6 @@ bcrypt~=5.0.0
 python-jose~=3.5.0
 pytest~=9.0.2
 uvicorn~=0.41.0
+pytest-cov
+httpx
+python-multipart
