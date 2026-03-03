@@ -1,0 +1,11 @@
+sqlmodel
+fastapi
+pydantic
+SQLAlchemy
+bcrypt
+python-jose
+pytest
+uvicorn
+pytest-cov
+httpx
+python-multipart
