@@ -1,19 +1,9 @@
-from .models import (
-    User,
-    Currency,
-    ProductCategory,
-    Product,
-    Shop,
-    AccountGroup,
-    BankAccount,
-    IncomeCategory,
-    Income,
-    IncomeTag,
-    Transfer,
-    TransferTag,
-    Expense,
-    ExpensePaymentSplit,
-    ExpenseItem,
-    ExpenseTag,
-    Tag
-)
+from .user import User
+from .currency import Currency
+from .product import ProductCategory, Product
+from .shop import Shop
+from .bank_account import AccountGroup, BankAccount
+from .income import IncomeCategory, Income
+from .transfer import Transfer
+from .expense import Expense, ExpensePaymentSplit, ExpenseItem
+from .tag import IncomeTag, TransferTag, ExpenseTag, Tag
