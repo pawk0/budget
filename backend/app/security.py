@@ -9,11 +9,7 @@ from sqlmodel import Session, select
 from .database import get_session
 from .models import User
 from .utils import utcnow
-
-# Security configuration
-SECRET_KEY = "your-secret-key-here"  # TODO: Move to environment variables
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+from .config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 
 # OAuth2 scheme for token authentication
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")

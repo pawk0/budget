@@ -4,9 +4,9 @@ from jose import jwt
 from fastapi import HTTPException
 from sqlmodel import Session
 from backend.app.security import (
-    verify_password, get_password_hash, create_access_token, get_current_user,
-    SECRET_KEY, ALGORITHM
+    verify_password, get_password_hash, create_access_token, get_current_user
 )
+from backend.app.config import SECRET_KEY, ALGORITHM
 from backend.app.models import User
 
 def test_password_hashing():
