@@ -1,16 +1,15 @@
-from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
-from pydantic import Field, ConfigDict
+from pydantic import Field, ConfigDict, AwareDatetime, BeforeValidator
 
-from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull
+from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
 
 
 # Expense Schemas
 class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
-    expense_date: datetime
+    expense_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
     note: Annotated[str, Field(max_length=1000)] = ""
 
 
@@ -54,7 +53,7 @@ class ExpenseResponse(ExpenseBase):
 class ExpenseUpdate(BaseUpdateSchema):
     shop_id: OptionalNotNull[int]
     transaction_currency_id: OptionalNotNull[int]
-    expense_date: OptionalNotNull[datetime]
+    expense_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(

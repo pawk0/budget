@@ -25,7 +25,6 @@ OptionalNotNull = Annotated[
 ]
 
 
-# TODO: use this validator in other datetime field schemas (now is used only in transfers)
 def datetime_utc_validator(value: datetime | str) -> datetime:
     if isinstance(value, datetime):
         if value.tzinfo is None:

@@ -1,8 +1,7 @@
-from datetime import datetime
 from typing import Annotated
-from pydantic import Field, ConfigDict
+from pydantic import Field, ConfigDict, AwareDatetime, BeforeValidator
 
-from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull
+from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
 
 
 class IncomeBase(BaseSchema):
@@ -11,7 +10,7 @@ class IncomeBase(BaseSchema):
     transaction_currency_id: int
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
-    income_date: datetime
+    income_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
     note: Annotated[str, Field(max_length=1000)] = ""
 
 
@@ -62,7 +61,7 @@ class IncomeUpdate(BaseUpdateSchema):
     transaction_currency_id: OptionalNotNull[int]
     amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
     amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
-    income_date: OptionalNotNull[datetime]
+    income_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
