@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from decimal import Decimal
 
 import pytest
@@ -32,7 +32,7 @@ def test_expense_api(client: TestClient, test_user: User, test_setup):
     response = client.post("/api/expenses", json={
         "shop_id": shop.id,
         "transaction_currency_id": test_user.base_currency_id,
-        "expense_date": datetime.utcnow().isoformat()
+        "expense_date": datetime.now(UTC).isoformat()
     })
     assert response.status_code == 201
     expense_id = response.json()["id"]

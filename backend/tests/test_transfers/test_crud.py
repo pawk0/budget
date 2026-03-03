@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 
 import pytest
 from fastapi import HTTPException
@@ -30,7 +30,7 @@ def test_transfer_crud(session: Session, test_user: User, test_setup):
         to_account_id=acc2.id,
         amount_in_source_currency=100,
         amount_in_destination_currency=100,
-        transfer_date=datetime.utcnow()
+        transfer_date=datetime.now(UTC)
     )
     transfer = create_transfer(session, test_user.id, transfer_in)
     session.commit()
@@ -59,7 +59,7 @@ def test_transfer_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException) as exc:
         create_transfer(session, test_user.id, TransferCreate(
             from_account_id=acc1.id, to_account_id=acc1.id,
-            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.utcnow()
+            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.now(UTC)
         ))
     assert "must be different" in exc.value.detail
 
@@ -67,12 +67,12 @@ def test_transfer_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException):
         create_transfer(session, test_user.id, TransferCreate(
             from_account_id=999, to_account_id=acc2.id,
-            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.utcnow()
+            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.now(UTC)
         ))
 
     # Invalid to account
     with pytest.raises(HTTPException):
         create_transfer(session, test_user.id, TransferCreate(
             from_account_id=acc1.id, to_account_id=999,
-            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.utcnow()
+            amount_in_source_currency=10, amount_in_destination_currency=10, transfer_date=datetime.now(UTC)
         ))

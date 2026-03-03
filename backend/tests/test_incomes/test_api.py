@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from datetime import datetime
+from datetime import datetime, UTC
 from backend.app.models import User, Income, BankAccount, AccountGroup, IncomeCategory
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def test_create_income_api(client: TestClient, test_user: User, test_setup):
             "transaction_currency_id": test_user.base_currency_id,
             "amount_in_transaction_currency": "200.00",
             "amount_in_bank_account_currency": "200.00",
-            "income_date": datetime.utcnow().isoformat()
+            "income_date": datetime.now(UTC).isoformat()
         }
     )
     assert response.status_code == 201
@@ -43,7 +43,7 @@ def test_get_income_api(client: TestClient, session: Session, test_user: User, t
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=100,
         amount_in_bank_account_currency=100,
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     session.add(income)
     session.commit()
@@ -61,7 +61,7 @@ def test_get_incomes_api(client: TestClient, session: Session, test_user: User, 
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=100,
         amount_in_bank_account_currency=100,
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     session.add(income)
     session.commit()
@@ -79,7 +79,7 @@ def test_update_income_api(client: TestClient, session: Session, test_user: User
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=100,
         amount_in_bank_account_currency=100,
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     session.add(income)
     session.commit()
@@ -100,7 +100,7 @@ def test_delete_income_api(client: TestClient, session: Session, test_user: User
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=100,
         amount_in_bank_account_currency=100,
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     session.add(income)
     session.commit()

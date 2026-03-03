@@ -2,7 +2,7 @@ import pytest
 from sqlmodel import Session
 from fastapi import HTTPException
 from decimal import Decimal
-from datetime import datetime
+from datetime import datetime, UTC
 from backend.app.crud.expenses import (
     get_expense, get_expenses, create_expense, update_expense, delete_expense
 )
@@ -36,7 +36,7 @@ def test_setup(session: Session, test_user: User):
 
 def test_expense_crud(session: Session, test_user: User, test_setup):
     shop, account, product = test_setup
-    expense_in = ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow())
+    expense_in = ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC))
     expense = create_expense(session, test_user.id, expense_in)
     session.commit()
     session.refresh(expense)
@@ -58,17 +58,17 @@ def test_expense_crud(session: Session, test_user: User, test_setup):
 
     # Test invalid shop
     with pytest.raises(HTTPException) as exc:
-        create_expense(session, test_user.id, ExpenseCreate(shop_id=999, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
+        create_expense(session, test_user.id, ExpenseCreate(shop_id=999, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
     assert "Invalid shop" in exc.value.detail
 
     # Test invalid currency
     with pytest.raises(HTTPException) as exc:
-        create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=999, expense_date=datetime.utcnow()))
+        create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=999, expense_date=datetime.now(UTC)))
     assert "Invalid currency" in exc.value.detail
 
 def test_expense_item_crud(session: Session, test_user: User, test_setup):
     shop, account, product = test_setup
-    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
+    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
     session.commit()
 
     item_in = ExpenseItemCreate(product_id=product.id, quantity=Decimal("2"), unit_price=Decimal("10"))
@@ -123,7 +123,7 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
 
 def test_expense_payment_split_crud(session: Session, test_user: User, test_setup):
     shop, account, product = test_setup
-    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
+    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
     session.commit()
 
     split_in = ExpensePaymentSplitCreate(bank_account_id=account.id, amount_in_transaction_currency=Decimal("20"), amount_in_bank_account_currency=Decimal("20"))
@@ -159,7 +159,7 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
 
 def test_delete_expense_cascade(session: Session, test_user: User, test_setup):
     shop, account, product = test_setup
-    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
+    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
     session.commit()
 
     item = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("10")))

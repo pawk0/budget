@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from decimal import Decimal
 
 import pytest
@@ -38,7 +38,7 @@ def test_create_income_crud(session: Session, test_user: User, test_setup):
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     income = create_income(session, test_user.id, income_in)
     session.commit()
@@ -55,7 +55,7 @@ def test_create_income_invalid_ba_crud(session: Session, test_user: User, test_s
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     with pytest.raises(HTTPException) as exc:
         create_income(session, test_user.id, income_in)
@@ -69,7 +69,7 @@ def test_create_income_invalid_cat_crud(session: Session, test_user: User, test_
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     with pytest.raises(HTTPException) as exc:
         create_income(session, test_user.id, income_in)
@@ -83,7 +83,7 @@ def test_create_income_invalid_curr_crud(session: Session, test_user: User, test
         transaction_currency_id=999,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     )
     with pytest.raises(HTTPException) as exc:
         create_income(session, test_user.id, income_in)
@@ -97,7 +97,7 @@ def test_get_income_crud(session: Session, test_user: User, test_setup):
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     ))
     session.commit()
 
@@ -112,7 +112,7 @@ def test_get_incomes_crud(session: Session, test_user: User, test_setup):
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     ))
     session.commit()
 
@@ -127,7 +127,7 @@ def test_update_income_crud(session: Session, test_user: User, test_setup):
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     ))
     session.commit()
 
@@ -143,7 +143,7 @@ def test_update_income_validate_crud(session: Session, test_user: User, test_set
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     ))
     session.commit()
 
@@ -159,7 +159,7 @@ def test_delete_income_crud(session: Session, test_user: User, test_setup):
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("100.00"),
         amount_in_bank_account_currency=Decimal("100.00"),
-        income_date=datetime.utcnow()
+        income_date=datetime.now(UTC)
     ))
     session.commit()
 
