@@ -1,4 +1,4 @@
-from datetime import datetime
+import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,7 +28,7 @@ def test_transfer_api(client: TestClient, test_user: User, test_setup):
         "to_account_id": acc2.id,
         "amount_in_source_currency": "50.00",
         "amount_in_destination_currency": "50.00",
-        "transfer_date": datetime.utcnow().isoformat()
+        "transfer_date": datetime.datetime.now(datetime.UTC).isoformat()
     })
     assert response.status_code == 201
     transfer_id = response.json()["id"]
