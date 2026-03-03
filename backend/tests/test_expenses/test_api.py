@@ -42,10 +42,10 @@ def test_expense_api(client: TestClient, test_user: User, test_setup):
     response = client.post(f"/api/expenses/{expense_id}/items", json={
         "product_id": product.id,
         "quantity": "2.0",
-        "unit_price": "10.00",
-        "total_price": "20.00"
+        "unit_price": "10.00"
     })
     assert response.status_code == 201
+    assert response.json()["total_price"] == "20.00"
     item_id = response.json()["id"]
 
     # Create Split

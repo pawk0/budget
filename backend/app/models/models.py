@@ -567,8 +567,6 @@ class ExpenseItem(SQLModel, table=True):
                               description="Quantity of the product purchased")
     unit_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
                                 description="Unit price of the product in expense currency")
-    total_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                 description="Total price (quantity * unit_price)")
 
     __table_args__ = (
         UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),
@@ -578,6 +576,12 @@ class ExpenseItem(SQLModel, table=True):
     user: "User" = Relationship(back_populates="expense_items")
     expense: "Expense" = Relationship(back_populates="expense_items")
     product: "Product" = Relationship(back_populates="expense_items")
+
+    @computed_field
+    @property
+    def total_price(self) -> Decimal:
+        value = self.quantity * self.unit_price
+        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @computed_field
     @property

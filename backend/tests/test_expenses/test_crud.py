@@ -71,7 +71,7 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
     expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
     session.commit()
 
-    item_in = ExpenseItemCreate(product_id=product.id, quantity=Decimal("2"), unit_price=Decimal("10"), total_price=Decimal("20"))
+    item_in = ExpenseItemCreate(product_id=product.id, quantity=Decimal("2"), unit_price=Decimal("10"))
     item = create_expense_item(session, test_user.id, expense.id, item_in)
     session.commit()
 
@@ -100,12 +100,12 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
 
     # Duplicate product in expense
     with pytest.raises(HTTPException) as exc:
-        create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product2.id, quantity=Decimal("1"), unit_price=Decimal("1"), total_price=Decimal("1")))
+        create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product2.id, quantity=Decimal("1"), unit_price=Decimal("1")))
     assert "already exists" in exc.value.detail
 
     # Test update_expense_item conflict
     # We need another item to conflict with.
-    item2 = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1"), total_price=Decimal("1")))
+    item2 = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")))
     session.commit()
     with pytest.raises(HTTPException) as exc:
         update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=product.id))
@@ -113,12 +113,12 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
 
     # Test invalid product in create_expense_item
     with pytest.raises(HTTPException) as exc:
-        create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=999, quantity=Decimal("1"), unit_price=Decimal("1"), total_price=Decimal("1")))
+        create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=999, quantity=Decimal("1"), unit_price=Decimal("1")))
     assert "Invalid product" in exc.value.detail
 
     # Test invalid expense in create_expense_item
     with pytest.raises(HTTPException) as exc:
-        create_expense_item(session, test_user.id, 999, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1"), total_price=Decimal("1")))
+        create_expense_item(session, test_user.id, 999, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")))
     assert "Invalid expense" in exc.value.detail
 
 def test_expense_payment_split_crud(session: Session, test_user: User, test_setup):
@@ -162,7 +162,7 @@ def test_delete_expense_cascade(session: Session, test_user: User, test_setup):
     expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.utcnow()))
     session.commit()
 
-    item = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("10"), total_price=Decimal("10")))
+    item = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("10")))
     split = create_expense_payment_split(session, test_user.id, expense.id, ExpensePaymentSplitCreate(bank_account_id=account.id, amount_in_transaction_currency=Decimal("10"), amount_in_bank_account_currency=Decimal("10")))
     session.commit()
 

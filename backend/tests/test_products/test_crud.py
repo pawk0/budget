@@ -173,8 +173,7 @@ def test_delete_product_with_expenses_crud(session: Session, test_user: User, te
         expense_id=expense.id,
         product_id=product.id,
         quantity=Decimal("1"),
-        unit_price=Decimal("10"),
-        total_price=Decimal("10")
+        unit_price=Decimal("10")
     )
     session.add(item)
     session.commit()

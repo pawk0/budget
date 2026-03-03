@@ -103,8 +103,7 @@ def test_e2e_create_resources(client, test_user):
     response = client.post(f"/api/expenses/{expense_id}/items", json={
         "product_id": product_id,
         "quantity": "2.0",
-        "unit_price": "3.99",
-        "total_price": "7.98"
+        "unit_price": "3.99"
     })
     assert response.status_code == status.HTTP_201_CREATED
 

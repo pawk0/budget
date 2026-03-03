@@ -127,7 +127,6 @@ class ExpenseItemBase(BaseSchema):
     product_id: int
     quantity: Annotated[Decimal, Field(max_digits=10, decimal_places=4)]
     unit_price: MONETARY_FIELD
-    total_price: MONETARY_FIELD
 
 
 class ExpenseItemCreate(ExpenseItemBase):
@@ -136,8 +135,7 @@ class ExpenseItemCreate(ExpenseItemBase):
             "example": {
                 "product_id": 1,
                 "quantity": "2.000",
-                "unit_price": "3.99",
-                "total_price": "7.98"
+                "unit_price": "3.99"
             }
         }
     )
@@ -147,6 +145,7 @@ class ExpenseItemResponse(ExpenseItemBase):
     id: int
     user_id: int
     expense_id: int
+    total_price: MONETARY_FIELD
     unit_price_in_user_currency: MONETARY_FIELD
     total_price_in_user_currency: MONETARY_FIELD
 
@@ -171,14 +170,12 @@ class ExpenseItemUpdate(BaseUpdateSchema):
     product_id: OptionalNotNull[int]
     quantity: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4)]
     unit_price: OptionalNotNull[MONETARY_FIELD]
-    total_price: OptionalNotNull[MONETARY_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "quantity": "3.000",
-                "unit_price": "3.99",
-                "total_price": "11.97"
+                "unit_price": "3.99"
             }
         }
     )
