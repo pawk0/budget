@@ -1,20 +1,59 @@
 import os
 import logging
 
+# General configuration
+ENV = os.getenv("ENV", "development").lower()
+
 # Security configuration
-# TODO: In production, ensure SECRET_KEY is set via environment variable
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-here")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
-# CORS configuration
-# BACKEND_CORS_ORIGINS is a comma-separated list of origins
-# e.g: "http://localhost,http://localhost:4200,http://localhost:3000"
-_cors_origins = os.getenv("BACKEND_CORS_ORIGINS", "")
-BACKEND_CORS_ORIGINS = [origin.strip() for origin in _cors_origins.split(",") if origin.strip()]
-
-if SECRET_KEY == "your-secret-key-here":
+# ────────────────────────────────────────────────
+# SECRET_KEY handling
+# ────────────────────────────────────────────────
+if ENV == "production":
+    if not SECRET_KEY or SECRET_KEY == "your-secret-key-here":
+        raise ValueError(
+            "SECRET_KEY must be set via environment variable in production. "
+            "It cannot be empty or the default placeholder value."
+        )
+elif SECRET_KEY == "your-secret-key-here":
     logging.warning(
-        "SECRET_KEY is using the default value. "
-        "For security, please set a unique SECRET_KEY in your environment variables."
+        "SECRET_KEY is using the default placeholder value. "
+        "This is acceptable only for local development. "
+        "Set a secure, unique SECRET_KEY in your environment for any real usage."
+    )
+
+# ────────────────────────────────────────────────
+# CORS configuration
+# ────────────────────────────────────────────────
+_cors_origins_raw = os.getenv("BACKEND_CORS_ORIGINS", "").strip()
+
+if _cors_origins_raw:
+    BACKEND_CORS_ORIGINS = [
+        origin.strip()
+        for origin in _cors_origins_raw.split(",")
+        if origin.strip()
+    ]
+else:
+    BACKEND_CORS_ORIGINS = []
+
+if ENV == "production":
+    if not BACKEND_CORS_ORIGINS:
+        raise ValueError(
+            "BACKEND_CORS_ORIGINS must be explicitly set in production. "
+            "Example: BACKEND_CORS_ORIGINS=https://app.example.com,https://www.example.com"
+        )
+    if "*" in BACKEND_CORS_ORIGINS:
+        raise ValueError(
+            "Wildcard origin '*' is not allowed in production for security reasons. "
+            "List specific allowed origins instead."
+        )
+elif not BACKEND_CORS_ORIGINS:
+    # Development mode: permissive default
+    BACKEND_CORS_ORIGINS = ["*"]
+    logging.info(
+        "BACKEND_CORS_ORIGINS was not set → allowing all origins (*) in development mode. "
+        "This is convenient for local frontends (e.g. Vite, Next.js, etc.) running on different ports."
     )
