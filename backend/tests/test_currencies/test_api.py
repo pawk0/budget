@@ -2,7 +2,7 @@ import pytest
 from decimal import Decimal
 from fastapi import status
 
-from backend.app.models import Currency, BankAccount, AccountGroup
+from backend.app.models import Currency, BankAccount, AccountGroup, Income, IncomeCategory, Shop, Expense
 
 
 @pytest.mark.parametrize("currency_data,expected_status", [
@@ -173,6 +173,82 @@ def test_currency_with_dependencies(client, test_user, session):
     response = client.delete(f"/api/currencies/{currency.id}")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "associated bank accounts" in response.json()["detail"]
+
+
+def test_delete_currency_with_income_api(client, test_user, session):
+    # Create currency
+    currency = Currency(
+        name="Income Currency",
+        iso_code="INC",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for income
+    ag = AccountGroup(user_id=test_user.id, name="Income Group")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Income Account",
+        currency_id=test_user.base_currency_id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.flush()
+
+    ic = IncomeCategory(user_id=test_user.id, name="Income Category")
+    session.add(ic)
+    session.flush()
+
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=ic.id,
+        transaction_currency_id=currency.id,
+        amount_in_transaction_currency=Decimal("100.00"),
+        amount_in_bank_account_currency=Decimal("100.00")
+    )
+    session.add(income)
+    session.commit()
+
+    # Attempt deletion
+    response = client.delete(f"/api/currencies/{currency.id}")
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "associated income transactions" in response.json()["detail"]
+
+
+def test_delete_currency_with_expense_api(client, test_user, session):
+    # Create currency
+    currency = Currency(
+        name="Expense Currency",
+        iso_code="EXP",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for expense
+    shop = Shop(user_id=test_user.id, name="Test Shop")
+    session.add(shop)
+    session.flush()
+
+    expense = Expense(
+        user_id=test_user.id,
+        shop_id=shop.id,
+        transaction_currency_id=currency.id
+    )
+    session.add(expense)
+    session.commit()
+
+    # Attempt deletion
+    response = client.delete(f"/api/currencies/{currency.id}")
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "associated expense transactions" in response.json()["detail"]
 
 
 def test_get_currencies(client, test_user):
