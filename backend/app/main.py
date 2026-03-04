@@ -8,6 +8,7 @@ import asyncio
 
 from .routers import api_router
 from .database import create_db_and_tables
+from .config import BACKEND_CORS_ORIGINS
 
 
 @asynccontextmanager
@@ -24,10 +25,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration remains unchanged
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=BACKEND_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
