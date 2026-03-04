@@ -32,7 +32,7 @@ def test_secret_key_dev_default_warning(caplog):
         importlib.reload(config)
 
     assert config.SECRET_KEY == "your-secret-key-here"
-    assert "SECRET_KEY is using the default value" in caplog.text
+    assert "SECRET_KEY is using the default placeholder" in caplog.text
 
 def test_secret_key_dev_custom():
     os.environ["ENV"] = "development"
