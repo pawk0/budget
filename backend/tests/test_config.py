@@ -61,6 +61,7 @@ def test_secret_key_prod_empty_raises():
 def test_secret_key_prod_custom_works():
     os.environ["ENV"] = "production"
     os.environ["SECRET_KEY"] = "super-secret-prod-key"
+    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:3000"
 
     importlib.reload(config)
     assert config.SECRET_KEY == "super-secret-prod-key"
