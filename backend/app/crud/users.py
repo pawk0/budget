@@ -86,16 +86,31 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
 
         # Recalculate exchange rates of all user currencies
         new_base_currency_rate_to_old = new_base_currency.exchange_rate
+
+        # We need to perform the same rounding in the database as in Python.
+        # SQLite's ROUND function doesn't support ROUND_HALF_UP (it rounds to nearest, even for .5)
+        # However, for performance we'll use a single update statement.
+        # If perfect precision is required and SQLite doesn't support the rounding mode,
+        # we might have to use bulk_update_mappings correctly.
+
+        # Let's use bulk_update_mappings which is safer for consistent rounding across DB types.
+        currency_updates = []
         for currency in db_user.currencies:
             if currency.id == new_base_currency.id:
-                currency.exchange_rate = Decimal("1.0")
+                new_rate = Decimal("1.0")
             else:
                 value = currency.exchange_rate / new_base_currency_rate_to_old
-                currency.exchange_rate = value.quantize(
+                new_rate = value.quantize(
                     Decimal("0.00000000"),
                     rounding=ROUND_HALF_UP
                 )
-            session.add(currency)
+            currency_updates.append({"id": currency.id, "exchange_rate": new_rate})
+
+        if currency_updates:
+            session.bulk_update_mappings(Currency, currency_updates)
+            # Expire currencies to ensure they are reloaded from DB with new rates
+            for currency in db_user.currencies:
+                session.expire(currency)
 
     for key, value in update_data.items():
         if key == "password":
