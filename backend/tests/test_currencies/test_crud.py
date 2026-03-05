@@ -252,3 +252,157 @@ def test_duplicate_validation(session: Session, test_user: User, field, value):
             new_currency.id
         )
     assert "already exists" in exc.value.detail
+
+def test_update_currency_with_income(session: Session, test_user: User):
+    # Create non-custom currency
+    currency = create_currency(session, test_user.id, CurrencyCreate(
+        name="Income Currency Update",
+        iso_code="INC",
+        exchange_rate=Decimal("1.0"),
+        is_custom=False
+    ))
+    session.add(currency)
+    session.flush()
+
+    # Setup for income
+    ag = AccountGroup(user_id=test_user.id, name="Income Group Update")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Income Account Update",
+        currency_id=test_user.base_currency_id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.flush()
+
+    ic = IncomeCategory(user_id=test_user.id, name="Income Category Update")
+    session.add(ic)
+    session.flush()
+
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=ic.id,
+        transaction_currency_id=currency.id,
+        amount_in_transaction_currency=Decimal("100.00"),
+        amount_in_bank_account_currency=Decimal("100.00")
+    )
+    session.add(income)
+    session.commit()
+
+    # Attempt update
+    with pytest.raises(HTTPException) as exc:
+        update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name INC"))
+    assert exc.value.status_code == 400
+    assert "Currency cannot be modified" in exc.value.detail
+
+
+def test_update_currency_with_expense(session: Session, test_user: User):
+    # Create non-custom currency
+    currency = create_currency(session, test_user.id, CurrencyCreate(
+        name="Expense Currency Update",
+        iso_code="EXP",
+        exchange_rate=Decimal("1.0"),
+        is_custom=False
+    ))
+    session.add(currency)
+    session.flush()
+
+    # Setup for expense
+    shop = Shop(user_id=test_user.id, name="Test Shop Update")
+    session.add(shop)
+    session.flush()
+
+    expense = Expense(
+        user_id=test_user.id,
+        shop_id=shop.id,
+        transaction_currency_id=currency.id
+    )
+    session.add(expense)
+    session.commit()
+
+    # Attempt update
+    with pytest.raises(HTTPException) as exc:
+        update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name EXP"))
+    assert exc.value.status_code == 400
+    assert "Currency cannot be modified" in exc.value.detail
+
+
+def test_update_currency_with_bank_account(session: Session, test_user: User):
+    # Create non-custom currency
+    currency = create_currency(session, test_user.id, CurrencyCreate(
+        name="Bank Account Currency Update",
+        iso_code="BKA",
+        exchange_rate=Decimal("1.0"),
+        is_custom=False
+    ))
+    session.add(currency)
+    session.flush()
+
+    # Setup for bank account
+    ag = AccountGroup(user_id=test_user.id, name="Bank Account Group Update")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Test Account Update",
+        currency_id=currency.id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.commit()
+
+    # Attempt update
+    with pytest.raises(HTTPException) as exc:
+        update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name BKA"))
+    assert exc.value.status_code == 400
+    assert "Currency cannot be modified" in exc.value.detail
+
+
+def test_update_custom_currency_with_transactions(session: Session, test_user: User):
+    # Create custom currency
+    currency = create_currency(session, test_user.id, CurrencyCreate(
+        name="Custom Currency Update",
+        iso_code="CUS",
+        exchange_rate=Decimal("1.0"),
+        is_custom=True
+    ))
+    session.add(currency)
+    session.flush()
+
+    # Setup for income (to link the currency)
+    ag = AccountGroup(user_id=test_user.id, name="Custom Income Group")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Custom Income Account",
+        currency_id=test_user.base_currency_id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.flush()
+
+    ic = IncomeCategory(user_id=test_user.id, name="Custom Income Category")
+    session.add(ic)
+    session.flush()
+
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=ic.id,
+        transaction_currency_id=currency.id,
+        amount_in_transaction_currency=Decimal("100.00"),
+        amount_in_bank_account_currency=Decimal("100.00")
+    )
+    session.add(income)
+    session.commit()
+
+    # Attempt update (should succeed since is_custom=True)
+    updated_currency = update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Custom Name"))
+    assert updated_currency.name == "Updated Custom Name"
