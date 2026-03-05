@@ -142,6 +142,38 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
     session.commit()
     assert updated.amount_in_transaction_currency == Decimal("25")
 
+    # Test duplicate expense payment split
+    with pytest.raises(HTTPException) as exc:
+        create_expense_payment_split(
+            session, test_user.id, expense.id,
+            ExpensePaymentSplitCreate(bank_account_id=account.id, amount_in_transaction_currency=Decimal("10"), amount_in_bank_account_currency=Decimal("10"))
+        )
+    assert exc.value.status_code == 400
+    assert "Bank account already has a payment split for this expense" in exc.value.detail
+
+    # Test update to duplicate expense payment split
+    # Create another bank account and a split for it
+    group = AccountGroup(user_id=test_user.id, name="Expense Group 2")
+    session.add(group)
+    session.flush()
+    account2 = BankAccount(user_id=test_user.id, name="Expense Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    session.add(account2)
+    session.flush()
+
+    split2 = create_expense_payment_split(
+        session, test_user.id, expense.id,
+        ExpensePaymentSplitCreate(bank_account_id=account2.id, amount_in_transaction_currency=Decimal("10"), amount_in_bank_account_currency=Decimal("10"))
+    )
+    session.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        update_expense_payment_split(
+            session, test_user.id, expense.id, split2.id,
+            ExpensePaymentSplitUpdate(bank_account_id=account.id)
+        )
+    assert exc.value.status_code == 400
+    assert "Bank account already has a payment split for this expense" in exc.value.detail
+
     # Test update expense payment split that doesn't exist
     with pytest.raises(HTTPException) as exc:
         update_expense_payment_split(session, test_user.id, expense.id, 999, ExpensePaymentSplitUpdate(amount_in_transaction_currency=Decimal("30")))
