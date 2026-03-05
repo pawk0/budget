@@ -65,6 +65,21 @@ def test_update_user(session: Session, test_user: User, update_data: dict, valid
         assert exc.value.status_code == 400
 
 
+def test_update_user_duplicate_login(session: Session, test_user: User):
+    # Create a second user
+    second_user_data = UserCreate(login="seconduser", password="password123")
+    create_user(session, second_user_data)
+
+    # Attempt to update the first user's login to the second user's login
+    update_data = UserUpdate(login="seconduser")
+
+    with pytest.raises(HTTPException) as exc:
+        update_user(session, update_data, test_user)
+
+    assert exc.value.status_code == 400
+    assert "already registered" in exc.value.detail
+
+
 def test_update_base_currency(session: Session, test_user: User):
     # Create new valid currency
 
