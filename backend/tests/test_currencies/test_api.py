@@ -284,6 +284,161 @@ def test_get_nonexistent_currency(client):
     response = client.get("/api/currencies/9999")
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
+def test_update_currency_with_income_api(client, test_user, session):
+    # Create non-custom currency
+    currency = Currency(
+        name="Income Currency Update API",
+        iso_code="INC",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id,
+        is_custom=False
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for income
+    ag = AccountGroup(user_id=test_user.id, name="Income Group Update API")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Income Account Update API",
+        currency_id=test_user.base_currency_id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.flush()
+
+    ic = IncomeCategory(user_id=test_user.id, name="Income Category Update API")
+    session.add(ic)
+    session.flush()
+
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=ic.id,
+        transaction_currency_id=currency.id,
+        amount_in_transaction_currency=Decimal("100.00"),
+        amount_in_bank_account_currency=Decimal("100.00")
+    )
+    session.add(income)
+    session.commit()
+
+    # Attempt update
+    response = client.patch(f"/api/currencies/{currency.id}", json={"name": "Updated Name INC"})
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "Currency cannot be modified" in response.json()["detail"]
+
+
+def test_update_currency_with_expense_api(client, test_user, session):
+    # Create non-custom currency
+    currency = Currency(
+        name="Expense Currency Update API",
+        iso_code="EXP",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id,
+        is_custom=False
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for expense
+    shop = Shop(user_id=test_user.id, name="Test Shop Update API")
+    session.add(shop)
+    session.flush()
+
+    expense = Expense(
+        user_id=test_user.id,
+        shop_id=shop.id,
+        transaction_currency_id=currency.id
+    )
+    session.add(expense)
+    session.commit()
+
+    # Attempt update
+    response = client.patch(f"/api/currencies/{currency.id}", json={"name": "Updated Name EXP"})
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "Currency cannot be modified" in response.json()["detail"]
+
+
+def test_update_currency_with_bank_account_api(client, test_user, session):
+    # Create non-custom currency
+    currency = Currency(
+        name="Bank Account Currency Update API",
+        iso_code="BKA",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id,
+        is_custom=False
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for bank account
+    ag = AccountGroup(user_id=test_user.id, name="Bank Account Group Update API")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Test Account Update API",
+        currency_id=currency.id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.commit()
+
+    # Attempt update
+    response = client.patch(f"/api/currencies/{currency.id}", json={"name": "Updated Name BKA"})
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "Currency cannot be modified" in response.json()["detail"]
+
+
+def test_update_custom_currency_with_transactions_api(client, test_user, session):
+    # Create custom currency
+    currency = Currency(
+        name="Custom Currency Update API",
+        iso_code="CUS",
+        exchange_rate=Decimal("1.0"),
+        user_id=test_user.id,
+        is_custom=True
+    )
+    session.add(currency)
+    session.flush()
+
+    # Setup for income (to link the currency)
+    ag = AccountGroup(user_id=test_user.id, name="Custom Income Group API")
+    session.add(ag)
+    session.flush()
+
+    account = BankAccount(
+        name="Custom Income Account API",
+        currency_id=test_user.base_currency_id,
+        user_id=test_user.id,
+        bank_account_group_id=ag.id
+    )
+    session.add(account)
+    session.flush()
+
+    ic = IncomeCategory(user_id=test_user.id, name="Custom Income Category API")
+    session.add(ic)
+    session.flush()
+
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=ic.id,
+        transaction_currency_id=currency.id,
+        amount_in_transaction_currency=Decimal("100.00"),
+        amount_in_bank_account_currency=Decimal("100.00")
+    )
+    session.add(income)
+    session.commit()
+
+    # Attempt update (should succeed since is_custom=True)
+    response = client.patch(f"/api/currencies/{currency.id}", json={"name": "Updated Custom Name"})
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["name"] == "Updated Custom Name"
 
 def test_currency_authentication(client):
     # Test all endpoints without authentication
