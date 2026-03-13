@@ -85,3 +85,12 @@ class CurrencyUpdate(BaseUpdateSchema):
             ]
         }
     )
+
+
+class CurrencyRateUpdate(BaseSchema):
+    iso_code: Annotated[str, ISO_CODE_CONSTRAINTS]
+    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)]
+
+
+class CurrencyBulkRateUpdate(BaseSchema):
+    updates: list[CurrencyRateUpdate]

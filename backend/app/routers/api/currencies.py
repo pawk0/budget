@@ -3,7 +3,12 @@ from sqlmodel import Session
 
 from backend.app.database import get_session
 from backend.app.dependencies import get_valid_user_id
-from backend.app.schemas import CurrencyCreate, CurrencyResponse, CurrencyUpdate
+from backend.app.schemas import (
+    CurrencyCreate,
+    CurrencyResponse,
+    CurrencyUpdate,
+    CurrencyBulkRateUpdate
+)
 from backend.app.crud import currencies as currency_crud
 from backend.app.utils import transactional_session
 
@@ -13,7 +18,23 @@ router = APIRouter(
 )
 
 
-# TODO endpoint for updating currency exchange rates for one currency or all currencies, remember to exclude base and custom
+@router.post("/update-rates", response_model=list[CurrencyResponse])
+def update_currency_rates(
+        bulk_update: CurrencyBulkRateUpdate,
+        user_id: int = Depends(get_valid_user_id),
+        session: Session = Depends(get_session)
+):
+    """Update currency exchange rates for multiple currencies, excluding base and custom ones."""
+    with transactional_session(session, error_message="Failed to update currency rates"):
+        updated_currencies = currency_crud.update_currency_rates(
+            session,
+            user_id,
+            bulk_update
+        )
+    # Refresh updated items
+    for currency in updated_currencies:
+        session.refresh(currency)
+    return updated_currencies
 
 
 @router.get("/{currency_id}", response_model=CurrencyResponse)
