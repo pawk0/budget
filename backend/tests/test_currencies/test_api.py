@@ -455,3 +455,63 @@ def test_currency_authentication(client):
     for method, url in endpoints:
         response = client.request(method, url)
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+def test_update_currency_rates_api(client, test_user, session):
+    from sqlmodel import select
+
+    # Setup: ensure we have a standard currency and a custom currency
+    standard_currency = Currency(
+        name="Euro",
+        iso_code="EUR",
+        exchange_rate=Decimal("4.3"),
+        user_id=test_user.id,
+        is_custom=False
+    )
+    custom_currency = Currency(
+        name="Custom Token",
+        iso_code="TOK",
+        exchange_rate=Decimal("100.0"),
+        user_id=test_user.id,
+        is_custom=True
+    )
+    session.add(standard_currency)
+    session.add(custom_currency)
+    session.commit()
+
+    base_currency = test_user.base_currency
+
+    update_payload = {
+        "updates": [
+            {"iso_code": "EUR", "exchange_rate": "4.5"},
+            {"iso_code": "TOK", "exchange_rate": "150.0"},
+            {"iso_code": base_currency.iso_code, "exchange_rate": "2.0"},
+            {"iso_code": "NON", "exchange_rate": "1.0"} # Non-existent
+        ]
+    }
+
+    response = client.post("/api/currencies/update-rates", json=update_payload)
+    assert response.status_code == status.HTTP_200_OK
+
+    updated_data = response.json()
+    # Should only return the updated standard currency
+    assert len(updated_data) == 1
+    assert updated_data[0]["iso_code"] == "EUR"
+    assert Decimal(updated_data[0]["exchange_rate"]) == Decimal("4.5")
+
+    # Verify in DB
+    session.expire_all()
+
+    # EUR should be updated
+    statement = select(Currency).where(Currency.iso_code == "EUR", Currency.user_id == test_user.id)
+    eur = session.exec(statement).one()
+    assert eur.exchange_rate == Decimal("4.5")
+
+    # TOK should NOT be updated
+    statement = select(Currency).where(Currency.iso_code == "TOK", Currency.user_id == test_user.id)
+    tok = session.exec(statement).one()
+    assert tok.exchange_rate == Decimal("100.0")
+
+    # Base currency should NOT be updated
+    statement = select(Currency).where(Currency.id == base_currency.id)
+    base = session.exec(statement).one()
+    assert base.exchange_rate == Decimal("1.0")

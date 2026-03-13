@@ -8,9 +8,10 @@ from backend.app.crud.currencies import (
     create_currency,
     update_currency,
     delete_currency,
-    validate_currency_data_duplicates
+    validate_currency_data_duplicates,
+    update_currency_rates
 )
-from backend.app.schemas.currency import CurrencyCreate, CurrencyUpdate
+from backend.app.schemas.currency import CurrencyCreate, CurrencyUpdate, CurrencyBulkRateUpdate, CurrencyRateUpdate
 
 
 @pytest.mark.parametrize("name, iso_code, exchange_rate, is_custom, valid", [
@@ -406,3 +407,22 @@ def test_update_custom_currency_with_transactions(session: Session, test_user: U
     # Attempt update (should succeed since is_custom=True)
     updated_currency = update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Custom Name"))
     assert updated_currency.name == "Updated Custom Name"
+
+def test_update_currency_rates_crud(session, test_user):
+    # Setup
+    eur = create_currency(session, test_user.id, CurrencyCreate(
+        name="Euro",
+        iso_code="EUR",
+        exchange_rate=Decimal("4.3"),
+        is_custom=False
+    ))
+    session.commit()
+
+    bulk_update = CurrencyBulkRateUpdate(updates=[
+        CurrencyRateUpdate(iso_code="EUR", exchange_rate=Decimal("4.6"))
+    ])
+
+    updated = update_currency_rates(session, test_user.id, bulk_update)
+    assert len(updated) == 1
+    assert updated[0].iso_code == "EUR"
+    assert updated[0].exchange_rate == Decimal("4.6")
