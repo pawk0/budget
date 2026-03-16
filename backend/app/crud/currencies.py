@@ -4,7 +4,7 @@ from typing import Sequence, Optional
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from ..models import Currency, User
-from ..schemas import CurrencyCreate, CurrencyUpdate
+from ..schemas import CurrencyCreate, CurrencyUpdate, CurrencyBulkRateUpdate
 from ..utils import utcnow
 
 
@@ -181,3 +181,45 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
         )
 
     session.delete(currency)
+
+
+def update_currency_rates(
+        session: Session,
+        user_id: int,
+        bulk_update: CurrencyBulkRateUpdate
+) -> list[Currency]:
+    """
+    Update exchange rates for multiple currencies.
+    Excludes base and custom currencies.
+    """
+    # Get user to find base currency
+    statement = select(User).where(User.id == user_id)
+    user = session.exec(statement).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    base_currency_id = user.base_currency_id
+
+    # Get all non-custom, non-base currencies for the user
+    statement = select(Currency).where(
+        Currency.user_id == user_id,
+        Currency.is_custom == False,
+        Currency.id != base_currency_id
+    )
+    eligible_currencies = session.exec(statement).all()
+    eligible_map = {c.iso_code: c for c in eligible_currencies}
+
+    updated_currencies = []
+    now = utcnow()
+
+    for update in bulk_update.updates:
+        if update.iso_code in eligible_map:
+            db_currency = eligible_map[update.iso_code]
+            db_currency.exchange_rate = update.exchange_rate
+            db_currency.updated_at = now
+            session.add(db_currency)
+            updated_currencies.append(db_currency)
+
+    return updated_currencies
