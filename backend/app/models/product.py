@@ -12,6 +12,7 @@ class ProductCategory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name")
+    parent_id: Optional[int] = Field(default=None, foreign_key="product_categories.id", ondelete="RESTRICT", description="Parent category")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
@@ -21,6 +22,8 @@ class ProductCategory(SQLModel, table=True):
     # Relationships:
     user: "User" = Relationship(back_populates="product_categories")
     products: list["Product"] = Relationship(back_populates="product_category", passive_deletes="all")
+    parent: Optional["ProductCategory"] = Relationship(back_populates="subcategories", sa_relationship_kwargs={"remote_side": "ProductCategory.id"})
+    subcategories: list["ProductCategory"] = Relationship(back_populates="parent")
 
 
 class Product(SQLModel, table=True):
