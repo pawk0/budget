@@ -8,6 +8,7 @@ class IncomeBase(BaseSchema):
     bank_account_id: int
     income_category_id: int
     transaction_currency_id: int
+    liability_id: int | None = None
     amount_in_transaction_currency: MONETARY_FIELD
     amount_in_bank_account_currency: MONETARY_FIELD
     income_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
@@ -59,6 +60,7 @@ class IncomeUpdate(BaseUpdateSchema):
     bank_account_id: OptionalNotNull[int]
     income_category_id: OptionalNotNull[int]
     transaction_currency_id: OptionalNotNull[int]
+    liability_id: int | None = None
     amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
     amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
     income_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]

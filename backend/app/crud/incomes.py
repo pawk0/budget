@@ -2,7 +2,7 @@ from typing import Sequence
 
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Income, BankAccount, IncomeCategory, Currency
+from ..models import Income, BankAccount, IncomeCategory, Currency, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
 
 
@@ -36,9 +36,10 @@ def validate_income_data(
         user_id: int,
         bank_account_id: int,
         income_category_id: int,
-        transaction_currency_id: int
+        transaction_currency_id: int,
+        liability_id: int | None = None
 ) -> tuple[BankAccount, IncomeCategory, Currency]:
-    """Validate bank account, income category, and currency belong to user."""
+    """Validate bank account, income category, currency and liability belong to user."""
 
     # Validate bank account
     statement_ba = select(BankAccount).where(
@@ -79,6 +80,20 @@ def validate_income_data(
             detail="Invalid currency"
         )
 
+    # Validate liability if provided
+    if liability_id is not None:
+        statement_l = select(Liability).where(
+            Liability.user_id == user_id,
+            Liability.id == liability_id
+        )
+        liability = session.exec(statement_l).first()
+
+        if not liability:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid liability"
+            )
+
     return bank_account, income_category, currency
 
 
@@ -94,7 +109,8 @@ def create_income(
         user_id,
         income.bank_account_id,
         income.income_category_id,
-        income.transaction_currency_id
+        income.transaction_currency_id,
+        income.liability_id
     )
 
     db_income = Income(
@@ -118,14 +134,18 @@ def update_income(
     if (
             income_update.bank_account_id or
             income_update.income_category_id or
-            income_update.transaction_currency_id
+            income_update.transaction_currency_id or
+            "liability_id" in income_update.model_fields_set
     ):
+        new_liability_id = income_update.liability_id if "liability_id" in income_update.model_fields_set else db_income.liability_id
+
         validate_income_data(
             session,
             user_id,
             income_update.bank_account_id or db_income.bank_account_id,
             income_update.income_category_id or db_income.income_category_id,
-            income_update.transaction_currency_id or db_income.transaction_currency_id
+            income_update.transaction_currency_id or db_income.transaction_currency_id,
+            new_liability_id
         )
 
     # Update fields

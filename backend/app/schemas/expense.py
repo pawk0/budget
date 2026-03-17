@@ -9,6 +9,7 @@ from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, dat
 class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
+    liability_id: int | None = None
     expense_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
     note: Annotated[str, Field(max_length=1000)] = ""
 
@@ -53,6 +54,7 @@ class ExpenseResponse(ExpenseBase):
 class ExpenseUpdate(BaseUpdateSchema):
     shop_id: OptionalNotNull[int]
     transaction_currency_id: OptionalNotNull[int]
+    liability_id: int | None = None
     expense_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
