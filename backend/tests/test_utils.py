@@ -34,7 +34,7 @@ def test_transactional_session_http_exception(session: Session):
     assert db_user is None
 
 def test_transactional_session_generic_exception(session: Session):
-    with pytest.raises(ValueError):
+    with pytest.raises(HTTPException):
         with transactional_session(session):
             user = User(login="fail_user_2", password_hash="hash")
             session.add(user)
@@ -44,3 +44,13 @@ def test_transactional_session_generic_exception(session: Session):
     from sqlmodel import select
     db_user = session.exec(select(User).where(User.login == "fail_user_2")).first()
     assert db_user is None
+
+
+def test_transactional_session_wraps_exception(session: Session):
+    # This test is expected to FAIL before the fix
+    with pytest.raises(HTTPException) as excinfo:
+        with transactional_session(session, error_message="Custom error"):
+            raise ValueError("Secret database details")
+
+    assert excinfo.value.status_code == 500
+    assert excinfo.value.detail == "Custom error"
