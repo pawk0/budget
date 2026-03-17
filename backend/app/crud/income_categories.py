@@ -52,6 +52,19 @@ def create_income_category(
             detail="Income category with this name already exists"
         )
 
+    if category.parent_id is not None:
+        # Check if parent exists and belongs to user
+        parent_statement = select(IncomeCategory).where(
+            IncomeCategory.user_id == user_id,
+            IncomeCategory.id == category.parent_id
+        )
+        parent = session.exec(parent_statement).first()
+        if not parent:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Parent income category not found"
+            )
+
     db_category = IncomeCategory(
         user_id=user_id,
         **category.model_dump()
@@ -86,8 +99,44 @@ def update_income_category(
                 detail="Income category with this name already exists"
             )
 
-    # Update fields
     update_data = category_update.model_dump(exclude_unset=True)
+
+    # If parent_id is being updated
+    if "parent_id" in update_data:
+        new_parent_id = update_data["parent_id"]
+        if new_parent_id is not None:
+            if new_parent_id == category_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Income category cannot be its own parent"
+                )
+
+            # Check if parent exists and belongs to user
+            parent_statement = select(IncomeCategory).where(
+                IncomeCategory.user_id == user_id,
+                IncomeCategory.id == new_parent_id
+            )
+            parent = session.exec(parent_statement).first()
+            if not parent:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Parent income category not found"
+                )
+
+            # Check for circular reference
+            current_parent = parent
+            while current_parent is not None:
+                if current_parent.id == category_id:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Cannot create a circular reference in subcategories"
+                    )
+                if current_parent.parent_id is not None:
+                    current_parent = get_income_category(session, user_id, current_parent.parent_id)
+                else:
+                    current_parent = None
+
+    # Update fields
     for key, value in update_data.items():
         setattr(db_category, key, value)
 
@@ -98,7 +147,7 @@ def update_income_category(
 def delete_income_category(session: Session, user_id: int, category_id: int):
     """Delete an income category.
     
-    This will fail if the category has any associated incomes.
+    This will fail if the category has any associated incomes or subcategories.
     """
     db_category = get_income_category(session, user_id, category_id)
 
@@ -107,6 +156,13 @@ def delete_income_category(session: Session, user_id: int, category_id: int):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete income category that has associated incomes"
+        )
+
+    # Check if category has any subcategories
+    if db_category.subcategories:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete income category that has subcategories"
         )
 
     session.delete(db_category)

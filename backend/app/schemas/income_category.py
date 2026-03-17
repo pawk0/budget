@@ -10,11 +10,14 @@ class IncomeCategoryBase(BaseSchema):
 
 
 class IncomeCategoryCreate(IncomeCategoryBase):
+    parent_id: int | None = None
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "name": "Salary",
                 "note": "Monthly salary",
+                "parent_id": None,
             }
         }
     )
@@ -23,6 +26,7 @@ class IncomeCategoryCreate(IncomeCategoryBase):
 class IncomeCategoryResponse(IncomeCategoryBase):
     id: int
     user_id: int
+    parent_id: int | None = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -31,6 +35,7 @@ class IncomeCategoryResponse(IncomeCategoryBase):
                 "user_id": 1,
                 "name": "Salary",
                 "note": "Monthly salary",
+                "parent_id": None,
             }
         }
     )
@@ -39,12 +44,14 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 class IncomeCategoryUpdate(BaseUpdateSchema):
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    parent_id: int | None = Field(default=None)
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "name": "Regular Salary",
                 "note": "Weekly salary",
+                "parent_id": 1,
             }
         }
     )

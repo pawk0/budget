@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlmodel import SQLModel, create_engine, Session
 from sqlmodel.pool import StaticPool
 
@@ -49,6 +50,9 @@ def session_fixture():
         yield session  # Test runs with this session
 
     # Cleanup after test completes
+    # Disable foreign keys before dropping tables to prevent IntegrityError with self-referential relationships
+    with engine.connect() as conn:
+        conn.execute(text("PRAGMA foreign_keys=OFF"))
     SQLModel.metadata.drop_all(engine)  # Drop all tables
     engine.dispose()  # Explicitly dispose the engine
 
