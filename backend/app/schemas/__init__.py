@@ -91,6 +91,18 @@ from .tag import (
     TransferTagResponse,
     ExpenseTagResponse,
 )
+from .liability_category import (
+    LiabilityCategoryBase,
+    LiabilityCategoryCreate,
+    LiabilityCategoryResponse,
+    LiabilityCategoryUpdate,
+)
+from .liability import (
+    LiabilityBase,
+    LiabilityCreate,
+    LiabilityResponse,
+    LiabilityUpdate,
+)
 from .auth import Token
 
 __all__ = [
@@ -187,6 +199,18 @@ __all__ = [
     "IncomeTagResponse",
     "TransferTagResponse",
     "ExpenseTagResponse",
+
+    # Liability Category Schemas
+    "LiabilityCategoryBase",
+    "LiabilityCategoryCreate",
+    "LiabilityCategoryResponse",
+    "LiabilityCategoryUpdate",
+
+    # Liability Schemas
+    "LiabilityBase",
+    "LiabilityCreate",
+    "LiabilityResponse",
+    "LiabilityUpdate",
 
     # Authentication Schemas
     "Token",

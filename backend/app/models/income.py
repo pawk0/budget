@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .currency import Currency
     from .bank_account import BankAccount
     from .tag import Tag
-    from .liabilities import Liability
+    from .liability import Liability
 
 
 class IncomeCategory(SQLModel, table=True):

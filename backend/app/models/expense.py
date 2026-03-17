@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .product import Product
     from .tag import Tag
-    from .liabilities import Liability
+    from .liability import Liability
 
 
 class ExpensePaymentSplit(SQLModel, table=True):
