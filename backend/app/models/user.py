@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .transfer import Transfer
     from .expense import Expense, ExpenseItem, ExpensePaymentSplit
     from .tag import Tag
+    from .liability import LiabilityCategory, Liability
 
 class User(SQLModel, table=True):
     __tablename__ = "users"
@@ -107,5 +108,15 @@ class User(SQLModel, table=True):
     tags: list["Tag"] = Relationship(
         back_populates="user",
         cascade_delete=True,  # Delete tags when user is deleted
+        passive_deletes=False
+    )
+    liability_categories: list["LiabilityCategory"] = Relationship(
+        back_populates="user",
+        cascade_delete=True,  # Delete categories when user is deleted
+        passive_deletes=False
+    )
+    liabilities: list["Liability"] = Relationship(
+        back_populates="user",
+        cascade_delete=True,  # Delete liabilities when user is deleted
         passive_deletes=False
     )

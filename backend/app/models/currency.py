@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .income import Income
     from .expense import Expense
+    from .liability import Liability
 
 class Currency(SQLModel, table=True):
     __tablename__ = "currencies"
@@ -43,3 +44,4 @@ class Currency(SQLModel, table=True):
     bank_accounts: list["BankAccount"] = Relationship(back_populates="currency", passive_deletes="all")
     incomes: list["Income"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
     expenses: list["Expense"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
+    liabilities: list["Liability"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
