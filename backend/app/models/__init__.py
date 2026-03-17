@@ -7,3 +7,4 @@ from .income import IncomeCategory, Income
 from .transfer import Transfer
 from .expense import Expense, ExpensePaymentSplit, ExpenseItem
 from .tag import IncomeTag, TransferTag, ExpenseTag, Tag
+from .liability import LiabilityCategory, Liability

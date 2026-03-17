@@ -6,6 +6,7 @@ from sqlalchemy import UniqueConstraint, Index, text
 if TYPE_CHECKING:
     from .user import User
     from .expense import ExpenseItem
+    from .liability import Liability
 
 class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"
@@ -56,3 +57,4 @@ class Product(SQLModel, table=True):
     user: "User" = Relationship(back_populates="products")
     product_category: "ProductCategory" = Relationship(back_populates="products")
     expense_items: list["ExpenseItem"] = Relationship(back_populates="product", passive_deletes="all")
+    liabilities: list["Liability"] = Relationship(back_populates="product", passive_deletes="all")

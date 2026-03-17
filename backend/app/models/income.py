@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from .currency import Currency
     from .bank_account import BankAccount
     from .tag import Tag
+    from .liability import Liability
 
 
 class IncomeCategory(SQLModel, table=True):
@@ -60,6 +61,12 @@ class Income(SQLModel, table=True):
     income_category: "IncomeCategory" = Relationship(back_populates="incomes")
     transaction_currency: "Currency" = Relationship(back_populates="incomes")
     tags: list["Tag"] = Relationship(back_populates="incomes", link_model=IncomeTag)
+
+    liability_id: Optional[int] = Field(
+        default=None, foreign_key="liabilities.id", nullable=True, ondelete="SET NULL",
+        description="Links this income (disbursement) to a liability"
+    )
+    liability: Optional["Liability"] = Relationship(back_populates="incomes")
 
     @computed_field
     @property

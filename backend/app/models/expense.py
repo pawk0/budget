@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .product import Product
     from .tag import Tag
+    from .liability import Liability
 
 
 class ExpensePaymentSplit(SQLModel, table=True):
@@ -122,6 +123,12 @@ class Expense(SQLModel, table=True):
         passive_deletes=False
     )
     tags: list["Tag"] = Relationship(back_populates="expenses", link_model=ExpenseTag)
+
+    liability_id: Optional[int] = Field(
+        default=None, foreign_key="liabilities.id", nullable=True, ondelete="SET NULL",
+        description="Links this expense (installment/repayment) to a liability"
+    )
+    liability: Optional["Liability"] = Relationship(back_populates="expenses")
 
     @computed_field
     @property

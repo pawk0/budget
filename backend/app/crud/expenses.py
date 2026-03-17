@@ -2,7 +2,7 @@ from typing import Sequence
 
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Expense, Shop, Currency
+from ..models import Expense, Shop, Currency, Liability
 from ..schemas import ExpenseCreate, ExpenseUpdate
 
 
@@ -35,9 +35,10 @@ def validate_expense_data(
         session: Session,
         user_id: int,
         shop_id: int,
-        transaction_currency_id: int
+        transaction_currency_id: int,
+        liability_id: int | None = None
 ) -> tuple[Shop, Currency]:
-    """Validate shop and currency belong to user."""
+    """Validate shop, currency and liability belong to user."""
     # Validate shop
     statement_s = select(Shop).where(
         Shop.user_id == user_id,
@@ -64,6 +65,20 @@ def validate_expense_data(
             detail="Invalid currency"
         )
 
+    # Validate liability if provided
+    if liability_id is not None:
+        statement_l = select(Liability).where(
+            Liability.user_id == user_id,
+            Liability.id == liability_id
+        )
+        liability = session.exec(statement_l).first()
+
+        if not liability:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid liability"
+            )
+
     return shop, currency
 
 
@@ -79,7 +94,8 @@ def create_expense(
         session,
         user_id,
         expense.shop_id,
-        expense.transaction_currency_id
+        expense.transaction_currency_id,
+        expense.liability_id
     )
 
     db_expense = Expense(
@@ -100,12 +116,18 @@ def update_expense(
     db_expense = get_expense(session, user_id, expense_id)
 
     # If any of the references are being updated, validate them
-    if expense_update.shop_id is not None or expense_update.transaction_currency_id is not None:
+    if (expense_update.shop_id is not None or
+        expense_update.transaction_currency_id is not None or
+        "liability_id" in expense_update.model_fields_set):
+
+        new_liability_id = expense_update.liability_id if "liability_id" in expense_update.model_fields_set else db_expense.liability_id
+
         validate_expense_data(
             session,
             user_id,
             expense_update.shop_id if expense_update.shop_id is not None else db_expense.shop_id,
-            expense_update.transaction_currency_id if expense_update.transaction_currency_id is not None else db_expense.transaction_currency_id
+            expense_update.transaction_currency_id if expense_update.transaction_currency_id is not None else db_expense.transaction_currency_id,
+            new_liability_id
         )
 
     # Update fields
