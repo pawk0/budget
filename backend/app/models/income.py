@@ -21,6 +21,7 @@ class IncomeCategory(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
+    parent_id: Optional[int] = Field(default=None, foreign_key="income_categories.id", ondelete="RESTRICT", description="Parent category")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     __table_args__ = (
@@ -31,6 +32,8 @@ class IncomeCategory(SQLModel, table=True):
     user: "User" = Relationship(back_populates="income_categories")
     incomes: list["Income"] = Relationship(
         back_populates="income_category", passive_deletes="all")
+    parent: Optional["IncomeCategory"] = Relationship(back_populates="subcategories", sa_relationship_kwargs={"remote_side": "IncomeCategory.id"})
+    subcategories: list["IncomeCategory"] = Relationship(back_populates="parent")
 
 
 class Income(SQLModel, table=True):

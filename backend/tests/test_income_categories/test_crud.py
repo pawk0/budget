@@ -102,3 +102,49 @@ def test_delete_income_category_with_incomes_crud(session: Session, test_user: U
         delete_income_category(session, test_user.id, cat.id)
     assert exc.value.status_code == 400
     assert "associated incomes" in exc.value.detail
+
+
+def test_create_income_category_with_parent(session: Session, test_user: User):
+    parent_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Parent Cat"))
+    session.commit()
+
+    child_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Cat", parent_id=parent_cat.id))
+    session.commit()
+
+    assert child_cat.parent_id == parent_cat.id
+
+def test_create_income_category_invalid_parent(session: Session, test_user: User):
+    with pytest.raises(HTTPException) as exc:
+        create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Cat", parent_id=9999))
+    assert exc.value.status_code == 404
+
+def test_update_income_category_parent(session: Session, test_user: User):
+    cat1 = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Cat 1"))
+    cat2 = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Cat 2"))
+    session.commit()
+
+    updated = update_income_category(session, test_user.id, cat2.id, IncomeCategoryUpdate(parent_id=cat1.id))
+    session.commit()
+    assert updated.parent_id == cat1.id
+
+def test_update_income_category_circular_reference(session: Session, test_user: User):
+    parent_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Parent"))
+    session.commit()
+    child_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child", parent_id=parent_cat.id))
+    session.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        update_income_category(session, test_user.id, parent_cat.id, IncomeCategoryUpdate(parent_id=child_cat.id))
+    assert exc.value.status_code == 400
+    assert "circular reference" in exc.value.detail
+
+def test_delete_income_category_with_subcategories(session: Session, test_user: User):
+    parent_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Parent to Delete"))
+    session.commit()
+    child_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Node", parent_id=parent_cat.id))
+    session.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        delete_income_category(session, test_user.id, parent_cat.id)
+    assert exc.value.status_code == 400
+    assert "subcategories" in exc.value.detail
