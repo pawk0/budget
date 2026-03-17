@@ -1,3 +1,4 @@
+import logging
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
@@ -8,20 +9,8 @@ from sqlmodel import Session
 def utcnow(): return datetime.now(timezone.utc)
 
 
-# @contextmanager
-# def transactional_session(session: Session, error_message: str = "Operation failed"):
-#     try:
-#         yield
-#         session.commit()
-#     except HTTPException:
-#         session.rollback()
-#         raise
-#     except Exception as ee:
-#         session.rollback()
-#         logger = getLogger('uvicorn.error')
-#         logger.setLevel(ERROR)
-#         logger.debug(f'{ee}')
-#         raise HTTPException(status_code=500, detail=error_message) from ee
+logger = logging.getLogger("uvicorn.error")
+
 
 @contextmanager
 def transactional_session(session: Session, error_message: str = "Operation failed"):
@@ -33,4 +22,5 @@ def transactional_session(session: Session, error_message: str = "Operation fail
         raise
     except Exception as ee:
         session.rollback()
-        raise
+        logger.error(f"Transaction failed: {ee}", exc_info=True)
+        raise HTTPException(status_code=500, detail=error_message) from ee
