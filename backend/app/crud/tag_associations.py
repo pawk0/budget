@@ -9,7 +9,13 @@ from ..models import (
 
 
 # Income Tag operations
-def get_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) -> IncomeTag:
+def get_income_tag(
+    session: Session,
+    user_id: int,
+    income_id: int,
+    tag_id: int,
+    raise_error: bool = True
+) -> IncomeTag | None:
     """Get a single tag association by its unique ID."""
     statement = select(IncomeTag).where(
         IncomeTag.income_id == income_id,
@@ -26,7 +32,7 @@ def get_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) 
 
     income_tag = session.exec(statement).first()
 
-    if not income_tag:
+    if not income_tag and raise_error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tag association not found"
@@ -106,7 +112,7 @@ def remove_income_tag(
         tag_id: int
 ):
     """Remove a tag from an income."""
-    assoc = get_income_tag(session, user_id, income_id, tag_id)
+    assoc = get_income_tag(session, user_id, income_id, tag_id, raise_error=False)
 
     if not assoc:
         raise HTTPException(
@@ -118,7 +124,13 @@ def remove_income_tag(
 
 
 # Transfer Tag operations
-def get_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: int) -> TransferTag:
+def get_transfer_tag(
+    session: Session,
+    user_id: int,
+    transfer_id: int,
+    tag_id: int,
+    raise_error: bool = True
+) -> TransferTag | None:
     """Get a single tag association."""
     statement = select(TransferTag).join(Transfer).where(
         Transfer.user_id == user_id,
@@ -127,7 +139,7 @@ def get_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: i
     )
     tag = session.exec(statement).first()
 
-    if not tag:
+    if not tag and raise_error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tag association not found"
@@ -209,7 +221,7 @@ def remove_transfer_tag(
 ):
     """Remove a tag from a transfer."""
 
-    assoc = get_transfer_tag(session, user_id, transfer_id, tag_id)
+    assoc = get_transfer_tag(session, user_id, transfer_id, tag_id, raise_error=False)
 
     if not assoc:
         raise HTTPException(
@@ -222,7 +234,13 @@ def remove_transfer_tag(
 
 # Expense Tag operations
 
-def get_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int) -> ExpenseTag:
+def get_expense_tag(
+    session: Session,
+    user_id: int,
+    expense_id: int,
+    tag_id: int,
+    raise_error: bool = True
+) -> ExpenseTag | None:
     """Get a single tag association."""
     statement = select(ExpenseTag).join(Expense).where(
         Expense.user_id == user_id,
@@ -231,7 +249,7 @@ def get_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int
     )
     tag = session.exec(statement).first()
 
-    if not tag:
+    if not tag and raise_error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tag association not found"
@@ -313,7 +331,7 @@ def remove_expense_tag(
 ):
     """Remove a tag from an expense."""
 
-    assoc = get_expense_tag(session, user_id, expense_id, tag_id)
+    assoc = get_expense_tag(session, user_id, expense_id, tag_id, raise_error=False)
 
     if not assoc:
         raise HTTPException(

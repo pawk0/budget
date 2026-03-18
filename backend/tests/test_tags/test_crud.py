@@ -3,9 +3,9 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.tag_associations import (
-    add_income_tag, get_income_tags, remove_income_tag,
-    add_expense_tag, get_expense_tags, remove_expense_tag,
-    add_transfer_tag, get_transfer_tags, remove_transfer_tag
+    get_income_tag, add_income_tag, get_income_tags, remove_income_tag,
+    get_expense_tag, add_expense_tag, get_expense_tags, remove_expense_tag,
+    get_transfer_tag, add_transfer_tag, get_transfer_tags, remove_transfer_tag
 )
 from backend.app.crud.tags import (
     get_tag, get_tags, create_tag, update_tag, delete_tag
@@ -107,6 +107,13 @@ def test_tag_crud_errors(session: Session, test_user: User, test_setup):
 
 def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     tag = test_setup
+
+    # Test get_*_tag raise_error=True (default)
+    with pytest.raises(HTTPException) as exc:
+        get_income_tag(session, test_user.id, 999, tag.id)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag association not found"
+
     # Invalid Income
     with pytest.raises(HTTPException) as exc:
         add_income_tag(session, test_user.id, 999, tag.id)
@@ -137,9 +144,12 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     assert exc.value.status_code == 400
 
     # Non-existent association removal
+    other_tag = create_tag(session, test_user.id, TagCreate(name="Other Tag"))
+    session.commit()
     with pytest.raises(HTTPException) as exc:
-        remove_income_tag(session, test_user.id, income.id, 999)
+        remove_income_tag(session, test_user.id, income.id, other_tag.id)
     assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag is not associated with this income"
 
     # Tag Associations List
     assert len(get_income_tags(session, test_user.id, income.id)) == 1
@@ -161,8 +171,15 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException):
         add_expense_tag(session, test_user.id, expense.id, tag.id)
     assert len(get_expense_tags(session, test_user.id, expense.id)) == 1
-    with pytest.raises(HTTPException):
-        remove_expense_tag(session, test_user.id, expense.id, 999)
+    with pytest.raises(HTTPException) as exc:
+        remove_expense_tag(session, test_user.id, expense.id, other_tag.id)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag is not associated with this expense"
+
+    with pytest.raises(HTTPException) as exc:
+        get_expense_tag(session, test_user.id, expense.id, other_tag.id)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag association not found"
 
     # Transfer Tag Association Error Cases
     acc1 = BankAccount(user_id=test_user.id, name="Error Acc 1", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
@@ -182,5 +199,12 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException):
         add_transfer_tag(session, test_user.id, transfer.id, tag.id)
     assert len(get_transfer_tags(session, test_user.id, transfer.id)) == 1
-    with pytest.raises(HTTPException):
-        remove_transfer_tag(session, test_user.id, transfer.id, 999)
+    with pytest.raises(HTTPException) as exc:
+        remove_transfer_tag(session, test_user.id, transfer.id, other_tag.id)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag is not associated with this transfer"
+
+    with pytest.raises(HTTPException) as exc:
+        get_transfer_tag(session, test_user.id, transfer.id, other_tag.id)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Tag association not found"
