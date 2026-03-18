@@ -1,6 +1,7 @@
 from typing import Sequence
 
 from sqlmodel import Session, select
+from sqlalchemy.orm import selectinload, joinedload
 from fastapi import HTTPException, status
 from ..models import BankAccount, AccountGroup, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
@@ -23,9 +24,18 @@ def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAcc
 
 
 def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
-    """Get all bank accounts for a user."""
-    statement = select(BankAccount).where(
-        BankAccount.user_id == user_id
+    """Get all bank accounts for a user with eager-loaded relationships to avoid N+1."""
+    statement = (
+        select(BankAccount)
+        .where(BankAccount.user_id == user_id)
+        .options(
+            joinedload(BankAccount.user),
+            joinedload(BankAccount.currency),
+            selectinload(BankAccount.incomes),
+            selectinload(BankAccount.expense_payment_splits),
+            selectinload(BankAccount.transfers_from),
+            selectinload(BankAccount.transfers_to),
+        )
     )
     bank_accounts = session.exec(statement).all()
     return bank_accounts
