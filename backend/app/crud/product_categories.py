@@ -30,30 +30,43 @@ def get_product_categories(session: Session, user_id: int) -> Sequence[ProductCa
     return session.exec(statement).all()
 
 
-def create_product_category(
+def _validate_product_category_data(
         session: Session,
         user_id: int,
-        category: ProductCategoryCreate
-) -> ProductCategory:
-    """Create a new product category for a user."""
+        name: str | None = None,
+        category_id: int | None = None,
+        parent_id: int | None = None
+) -> None:
+    """Validate product category data for creation or update."""
+
     # Check if category with same name exists
-    statement = select(ProductCategory).where(
-        ProductCategory.user_id == user_id,
-        ProductCategory.name == category.name
-    )
-    existing = session.exec(statement).first()
-
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Product category with this name already exists"
+    if name is not None:
+        statement = select(ProductCategory).where(
+            ProductCategory.user_id == user_id,
+            ProductCategory.name == name
         )
+        if category_id is not None:
+            statement = statement.where(ProductCategory.id != category_id)
 
-    if category.parent_id is not None:
+        existing = session.exec(statement).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Product category with this name already exists"
+            )
+
+    # Validate parent_id
+    if parent_id is not None:
+        if category_id is not None and parent_id == category_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Product category cannot be its own parent"
+            )
+
         # Check if parent exists and belongs to user
         parent_statement = select(ProductCategory).where(
             ProductCategory.user_id == user_id,
-            ProductCategory.id == category.parent_id
+            ProductCategory.id == parent_id
         )
         parent = session.exec(parent_statement).first()
         if not parent:
@@ -61,6 +74,35 @@ def create_product_category(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Parent product category not found"
             )
+
+        # Check for circular reference
+        if category_id is not None:
+            current_parent = parent
+            while current_parent is not None:
+                if current_parent.id == category_id:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Cannot create a circular reference in subcategories"
+                    )
+                if current_parent.parent_id is not None:
+                    current_parent = get_product_category(session, user_id, current_parent.parent_id)
+                else:
+                    current_parent = None
+
+
+def create_product_category(
+        session: Session,
+        user_id: int,
+        category: ProductCategoryCreate
+) -> ProductCategory:
+    """Create a new product category for a user."""
+
+    _validate_product_category_data(
+        session=session,
+        user_id=user_id,
+        name=category.name,
+        parent_id=category.parent_id
+    )
 
     db_category = ProductCategory(
         user_id=user_id,
@@ -79,57 +121,17 @@ def update_product_category(
     """Update a product category."""
     db_category = get_product_category(session, user_id, category_id)
 
-    # Check if update would create a duplicate name
-    if category_update.name:
-        statement = select(ProductCategory).where(
-            ProductCategory.user_id == user_id,
-            ProductCategory.id != category_id,
-            ProductCategory.name == category_update.name
-        )
-        existing = session.exec(statement).first()
-
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Product category with this name already exists"
-            )
-
     update_data = category_update.model_dump(exclude_unset=True)
 
-    # If parent_id is being updated
-    if "parent_id" in update_data:
-        new_parent_id = update_data["parent_id"]
-        if new_parent_id is not None:
-            if new_parent_id == category_id:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Product category cannot be its own parent"
-                )
-
-            # Check if parent exists and belongs to user
-            parent_statement = select(ProductCategory).where(
-                ProductCategory.user_id == user_id,
-                ProductCategory.id == new_parent_id
-            )
-            parent = session.exec(parent_statement).first()
-            if not parent:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Parent product category not found"
-                )
-
-            # Check for circular reference
-            current_parent = parent
-            while current_parent is not None:
-                if current_parent.id == category_id:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Cannot create a circular reference in subcategories"
-                    )
-                if current_parent.parent_id is not None:
-                    current_parent = get_product_category(session, user_id, current_parent.parent_id)
-                else:
-                    current_parent = None
+    # Validate name and parent if they are being updated
+    if "name" in update_data or "parent_id" in update_data:
+        _validate_product_category_data(
+            session=session,
+            user_id=user_id,
+            name=update_data.get("name"),
+            category_id=category_id,
+            parent_id=update_data.get("parent_id")
+        )
 
     # Update fields
     for key, value in update_data.items():
