@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from backend.app.database import get_session
 from backend.app.dependencies import get_valid_user_id
+from backend.app.models import Currency
 from backend.app.schemas import (
     CurrencyCreate,
     CurrencyResponse,
@@ -31,9 +32,13 @@ def update_currency_rates(
             user_id,
             bulk_update
         )
-    # Refresh updated items
-    for currency in updated_currencies:
-        session.refresh(currency)
+
+    # Refresh updated items using a single bulk query to avoid N+1 queries
+    if updated_currencies:
+        ids = [c.id for c in updated_currencies]
+        statement = select(Currency).where(Currency.id.in_(ids))
+        updated_currencies = session.exec(statement).all()
+
     return updated_currencies
 
 
