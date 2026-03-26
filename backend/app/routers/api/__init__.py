@@ -4,11 +4,12 @@ from . import (
     auth, users, currencies, account_groups,
     bank_accounts, product_categories, products, shops,
     income_categories, incomes, transfers, expenses, tags,
-    liability_categories, liabilities
+    liability_categories, liabilities, health
 )
 
 router = APIRouter(prefix="/api")
 
+router.include_router(health.router)
 router.include_router(auth.router)
 router.include_router(users.router)
 router.include_router(currencies.router)

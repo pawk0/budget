@@ -10,7 +10,7 @@ from backend.app.crud.liability_categories import (
     update_liability_category,
     delete_liability_category
 )
-from backend.app.models import User, Liability, LiabilityCategory
+from backend.app.models import User, Liability
 from backend.app.schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
 
 
