@@ -1,13 +1,14 @@
+from decimal import Decimal
 from typing import Optional
-from sqlmodel import Session, select, update
+
 from fastapi import HTTPException, status
-from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import case, func
+from sqlmodel import Session, select, update
 
 from ..models import User, Currency
-from ..utils import utcnow
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
+from ..utils import utcnow
 
 
 def get_user_by_login(session: Session, login: str) -> Optional[User]:
