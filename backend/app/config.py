@@ -51,9 +51,9 @@ if ENV == "production":
             "List specific allowed origins instead."
         )
 elif not BACKEND_CORS_ORIGINS:
-    # Development mode: permissive default
-    BACKEND_CORS_ORIGINS = ["*"]
+    # Development mode: restricted localhost defaults
+    BACKEND_CORS_ORIGINS = ["http://localhost:3000", "http://localhost:5173"]
     logging.info(
-        "BACKEND_CORS_ORIGINS was not set → allowing all origins (*) in development mode. "
+        "BACKEND_CORS_ORIGINS was not set → allowing common localhost origins in development mode. "
         "This is convenient for local frontends (e.g. Vite, Next.js, etc.) running on different ports."
     )

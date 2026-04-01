@@ -65,3 +65,21 @@ def test_secret_key_prod_custom_works():
 
     importlib.reload(config)
     assert config.SECRET_KEY == "super-secret-prod-key"
+
+def test_cors_origins_dev_default(caplog):
+    os.environ["ENV"] = "development"
+    if "BACKEND_CORS_ORIGINS" in os.environ:
+        del os.environ["BACKEND_CORS_ORIGINS"]
+
+    with caplog.at_level(logging.INFO):
+        importlib.reload(config)
+
+    assert config.BACKEND_CORS_ORIGINS == ["http://localhost:3000", "http://localhost:5173"]
+    assert "allowing common localhost origins in development mode" in caplog.text
+
+def test_cors_origins_dev_custom():
+    os.environ["ENV"] = "development"
+    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:8000"
+
+    importlib.reload(config)
+    assert config.BACKEND_CORS_ORIGINS == ["http://localhost:8000"]
