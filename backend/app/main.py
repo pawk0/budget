@@ -1,8 +1,5 @@
-# main.py
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 import asyncio
 
@@ -35,10 +32,5 @@ app.add_middleware(
 )
 
 
-# Include routers (no changes here)
-@app.post("/token", include_in_schema=False)  # Temporary fix for swagger auth
-def redirect_to_new():
-    return RedirectResponse(url="/api/token", status_code=308)
-
-
+# Include routers
 app.include_router(api_router)
