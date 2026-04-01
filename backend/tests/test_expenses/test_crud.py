@@ -121,6 +121,40 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
         create_expense_item(session, test_user.id, 999, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")))
     assert "Invalid expense" in exc.value.detail
 
+def test_update_expense_item_invalid_product(session: Session, test_user: User, test_setup):
+    shop, account, product = test_setup
+    expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
+    session.commit()
+
+    item_in = ExpenseItemCreate(product_id=product.id, quantity=Decimal("2"), unit_price=Decimal("10"))
+    item = create_expense_item(session, test_user.id, expense.id, item_in)
+    session.commit()
+
+    # Test update_expense_item with non-existent product
+    with pytest.raises(HTTPException) as exc:
+        update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=999))
+    assert exc.value.status_code == 400
+    assert "Invalid product" in exc.value.detail
+
+    # Test update_expense_item with product belonging to another user
+    other_user = User(login="otheruser", password_hash="hash")
+    session.add(other_user)
+    session.flush()
+    other_product = Product(
+        user_id=other_user.id,
+        name="Other Prod",
+        product_category_id=product.product_category_id,
+        package_size=Decimal("1"),
+        unit="pcs"
+    )
+    session.add(other_product)
+    session.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=other_product.id))
+    assert exc.value.status_code == 400
+    assert "Invalid product" in exc.value.detail
+
 def test_expense_payment_split_crud(session: Session, test_user: User, test_setup):
     shop, account, product = test_setup
     expense = create_expense(session, test_user.id, ExpenseCreate(shop_id=shop.id, transaction_currency_id=test_user.base_currency_id, expense_date=datetime.now(UTC)))
