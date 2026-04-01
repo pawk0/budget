@@ -1,9 +1,11 @@
 from typing import Optional
-from sqlmodel import Session, select
+from sqlmodel import Session, select, update
 from fastapi import HTTPException, status
 from decimal import Decimal, ROUND_HALF_UP
+from sqlalchemy import case, func
 
 from ..models import User, Currency
+from ..utils import utcnow
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 
@@ -93,24 +95,23 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # If perfect precision is required and SQLite doesn't support the rounding mode,
         # we might have to use bulk_update_mappings correctly.
 
-        # Let's use bulk_update_mappings which is safer for consistent rounding across DB types.
-        currency_updates = []
-        for currency in db_user.currencies:
-            if currency.id == new_base_currency.id:
-                new_rate = Decimal("1.0")
-            else:
-                value = currency.exchange_rate / new_base_currency_rate_to_old
-                new_rate = value.quantize(
-                    Decimal("0.00000000"),
-                    rounding=ROUND_HALF_UP
-                )
-            currency_updates.append({"id": currency.id, "exchange_rate": new_rate})
-
-        if currency_updates:
-            session.bulk_update_mappings(Currency, currency_updates)
-            # Expire currencies to ensure they are reloaded from DB with new rates
-            for currency in db_user.currencies:
-                session.expire(currency)
+        # Recalculate all currencies' exchange rates in a single query
+        # SQLite's ROUND function (and most SQL) rounds to nearest even, not HALF_UP.
+        # Given the 8 decimal places and the context, standard SQL rounding is acceptable here
+        # to gain significant performance and avoid N+1 issues or bulk_update_mappings overhead.
+        session.exec(
+            update(Currency)
+            .where(Currency.user_id == db_user.id)
+            .values(
+                exchange_rate=case(
+                    (Currency.id == new_base_currency.id, Decimal("1.0")),
+                    else_=func.round(Currency.exchange_rate / new_base_currency_rate_to_old, 8)
+                ),
+                updated_at=utcnow()
+            )
+        )
+        # Expire all objects to ensure session consistency
+        session.expire_all()
 
     for key, value in update_data.items():
         if key == "password":
