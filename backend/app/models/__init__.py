@@ -8,3 +8,25 @@ from .transfer import Transfer
 from .expense import Expense, ExpensePaymentSplit, ExpenseItem
 from .tag import IncomeTag, TransferTag, ExpenseTag, Tag
 from .liability import LiabilityCategory, Liability
+
+__all__ = [
+    "User",
+    "Currency",
+    "ProductCategory",
+    "Product",
+    "Shop",
+    "AccountGroup",
+    "BankAccount",
+    "IncomeCategory",
+    "Income",
+    "Transfer",
+    "Expense",
+    "ExpensePaymentSplit",
+    "ExpenseItem",
+    "IncomeTag",
+    "TransferTag",
+    "ExpenseTag",
+    "Tag",
+    "LiabilityCategory",
+    "Liability",
+]
