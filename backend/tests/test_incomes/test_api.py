@@ -18,8 +18,10 @@ def test_setup(session: Session, test_user: User):
     session.commit()
     return account, cat
 
-def test_create_income_api(client: TestClient, test_user: User, test_setup):
+def test_income_api(client: TestClient, test_user: User, test_setup):
     account, cat = test_setup
+
+    # Create Income
     response = client.post(
         "/api/incomes",
         json={
@@ -33,81 +35,30 @@ def test_create_income_api(client: TestClient, test_user: User, test_setup):
     )
     assert response.status_code == 201
     assert response.json()["amount_in_transaction_currency"] == "200.00"
+    income_id = response.json()["id"]
 
-def test_get_income_api(client: TestClient, session: Session, test_user: User, test_setup):
-    account, cat = test_setup
-    income = Income(
-        user_id=test_user.id,
-        bank_account_id=account.id,
-        income_category_id=cat.id,
-        transaction_currency_id=test_user.base_currency_id,
-        amount_in_transaction_currency=100,
-        amount_in_bank_account_currency=100,
-        income_date=datetime.now(UTC)
-    )
-    session.add(income)
-    session.commit()
-
-    response = client.get(f"/api/incomes/{income.id}")
+    # Get Income
+    response = client.get(f"/api/incomes/{income_id}")
     assert response.status_code == 200
-    assert response.json()["amount_in_transaction_currency"] == "100.00"
+    assert response.json()["amount_in_transaction_currency"] == "200.00"
 
-def test_get_incomes_api(client: TestClient, session: Session, test_user: User, test_setup):
-    account, cat = test_setup
-    income = Income(
-        user_id=test_user.id,
-        bank_account_id=account.id,
-        income_category_id=cat.id,
-        transaction_currency_id=test_user.base_currency_id,
-        amount_in_transaction_currency=100,
-        amount_in_bank_account_currency=100,
-        income_date=datetime.now(UTC)
-    )
-    session.add(income)
-    session.commit()
-
+    # List Incomes
     response = client.get("/api/incomes")
     assert response.status_code == 200
     assert len(response.json()) >= 1
 
-def test_update_income_api(client: TestClient, session: Session, test_user: User, test_setup):
-    account, cat = test_setup
-    income = Income(
-        user_id=test_user.id,
-        bank_account_id=account.id,
-        income_category_id=cat.id,
-        transaction_currency_id=test_user.base_currency_id,
-        amount_in_transaction_currency=100,
-        amount_in_bank_account_currency=100,
-        income_date=datetime.now(UTC)
-    )
-    session.add(income)
-    session.commit()
-
+    # Update Income
     response = client.patch(
-        f"/api/incomes/{income.id}",
+        f"/api/incomes/{income_id}",
         json={"amount_in_transaction_currency": "250.00"}
     )
     assert response.status_code == 200
     assert response.json()["amount_in_transaction_currency"] == "250.00"
 
-def test_delete_income_api(client: TestClient, session: Session, test_user: User, test_setup):
-    account, cat = test_setup
-    income = Income(
-        user_id=test_user.id,
-        bank_account_id=account.id,
-        income_category_id=cat.id,
-        transaction_currency_id=test_user.base_currency_id,
-        amount_in_transaction_currency=100,
-        amount_in_bank_account_currency=100,
-        income_date=datetime.now(UTC)
-    )
-    session.add(income)
-    session.commit()
-
-    response = client.delete(f"/api/incomes/{income.id}")
+    # Delete Income
+    response = client.delete(f"/api/incomes/{income_id}")
     assert response.status_code == 204
 
     # Verify deletion
-    response = client.get(f"/api/incomes/{income.id}")
+    response = client.get(f"/api/incomes/{income_id}")
     assert response.status_code == 404
