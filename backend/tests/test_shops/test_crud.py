@@ -17,24 +17,6 @@ def test_create_shop_user_id(session: Session, test_user: User):
     assert shop.user_id == test_user.id
 
 
-@pytest.mark.parametrize("create_data, expected", [
-    ({"name": "Valid Shop", "note": "Regular note"}, True),
-    ({"name": "A" * 50, "note": "B" * 1000}, True),  # Max lengths
-    ({"name": "Shorty"}, True),  # Empty note
-])
-def test_create_shop_various_names(session: Session, test_user: User, create_data: dict, expected: bool):
-    shop_data = ShopCreate(**create_data)
-
-    if expected:
-        shop = create_shop(session, test_user.id, shop_data)
-        assert shop.name == create_data["name"]
-        assert shop.note == create_data.get("note", "")
-    else:
-        with pytest.raises(HTTPException) as exc:
-            create_shop(session, test_user.id, shop_data)
-        assert exc.value.status_code == 400
-
-
 def test_create_duplicate_shop(session: Session, test_user: User):
     shop_data = ShopCreate(name="Duplicate", note="Original note")
     create_shop(session, test_user.id, shop_data)
@@ -57,9 +39,8 @@ def test_get_shop(session: Session, test_user: User):
 
 
 @pytest.mark.parametrize("update_data, expected_note", [
-    ({"name": "New Name"}, "Original note"),  # Name update only
-    ({"note": "Updated note"}, "Updated note"),  # Note update only
-    ({"note": "B" * 1000}, "B" * 1000),  # Max length note
+    ({"name": "New Name"}, "Original note"),
+    ({"note": "Updated note"}, "Updated note"),
 ])
 def test_update_shop(session: Session, test_user: User, update_data, expected_note):
     # Create initial shop

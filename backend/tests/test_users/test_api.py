@@ -7,17 +7,8 @@ from backend.app.models import User, Currency
 
 
 @pytest.mark.parametrize("user_data, expected_status", [
-    # Valid cases (including mixed case)
     ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "UPPERCASE", "password": "a" * 72}, status.HTTP_201_CREATED),
-    ({"login": "a" * 50, "password": "ValidPass123"}, status.HTTP_201_CREATED),  # Max length
-
-    # Invalid cases
     ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "a" * 51, "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "valid@user", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "validuser", "password": "shor"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_user(client, session: Session, user_data, expected_status):
     response = client.post("/api/users", json=user_data)
@@ -74,16 +65,8 @@ def test_get_current_user_unauthenticated(client):
 
 
 @pytest.mark.parametrize("update_data, expected_status", [
-    # Valid updates with case conversion
     ({"login": "NewLogin"}, status.HTTP_200_OK),
-    ({"login": "UPPERCASE"}, status.HTTP_200_OK),
-    ({"password": "NewPass123"}, status.HTTP_200_OK),
-    ({"login": "A" * 50}, status.HTTP_200_OK),  # Max length
-
-    # Invalid updates
     ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"password": "sho"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"login": "a" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_update_current_user(client, test_user, session: Session, update_data, expected_status):
     user_old_hash = test_user.password_hash

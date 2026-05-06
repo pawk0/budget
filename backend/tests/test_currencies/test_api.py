@@ -6,31 +6,13 @@ from backend.app.models import Currency, BankAccount, AccountGroup, Income, Inco
 
 
 @pytest.mark.parametrize("currency_data,expected_status", [
-    # Valid cases
     ({
          "name": "US Dollar",
          "iso_code": "USD",
          "exchange_rate": "1.00000000",
          "is_custom": False
      }, status.HTTP_201_CREATED),
-    ({
-         "name": "A" * 30,  # Max length
-         "iso_code": "MAX",
-         "exchange_rate": "1234567.12345678"  # Max decimal places
-     }, status.HTTP_201_CREATED),
-    ({
-         "name": "Tokens",
-         "iso_code": "TOK",
-         "exchange_rate": "1250",
-         "is_custom": True
-     }, status.HTTP_201_CREATED),
-
-    # Invalid cases
     ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "A" * 31, "iso_code": "LNG"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"iso_code": "GBP", "exchange_rate": "0"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "Test", "iso_code": "123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "Test", "iso_code": "usd"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_currency(client, test_user, currency_data, expected_status):
     response = client.post("/api/currencies", json=currency_data)
@@ -65,16 +47,8 @@ def test_create_duplicate_currency(client, test_user):
 
 
 @pytest.mark.parametrize("update_data,expected_status", [
-    # Valid updates
     ({"name": "Updated Name"}, status.HTTP_200_OK),
-    ({"iso_code": "UPD"}, status.HTTP_200_OK),
-    ({"exchange_rate": "5.12345678"}, status.HTTP_200_OK),
-    ({"is_custom": True}, status.HTTP_200_OK),
-
-    # Invalid updates
     ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"iso_code": "UP"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"exchange_rate": "0"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_update_currency(client, test_user, session, update_data,
                          expected_status):

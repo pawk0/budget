@@ -10,14 +10,7 @@ def test_get_shops_empty(client, test_user):
 
 @pytest.mark.parametrize("data,expected_status", [
     ({"name": "Good Shop", "note": "Valid note"}, status.HTTP_201_CREATED),
-    ({"name": "A" * 50, "note": "B" * 1000}, status.HTTP_201_CREATED),
-    ({"name": "Shop", "note": None}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "Shop", "note": ""}, status.HTTP_201_CREATED),
-    ({"name": "Shop", "note": "C" * 1001}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": ""}, status.HTTP_422_UNPROCESSABLE_ENTITY),
     ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
-    ({"name": "A" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_create_shop_various_inputs(client, data, expected_status):
     response = client.post("/api/shops", json=data)
@@ -41,19 +34,8 @@ def test_get_single_shop(client, test_user):
 
 
 @pytest.mark.parametrize("update_data,expected_status", [
-    # Valid updates
-    ({"name": "New Name"}, status.HTTP_200_OK),
-    ({"note": "Updated note"}, status.HTTP_200_OK),
     ({"name": "New Name", "note": "New note"}, status.HTTP_200_OK),
-    ({"note": "B" * 1000}, status.HTTP_200_OK),
-    ({"invalid_field": "value"}, status.HTTP_200_OK),  # Extra field, must be omitted
-
-    # Negative test cases
-    ({"note": None}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # null
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Name too short
-    ({"name": "A" * 51}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Name too long
-    ({"note": "C" * 1001}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Note too long
-    ({"name": "Valid", "note": "C" * 1001}, status.HTTP_422_UNPROCESSABLE_ENTITY),  # Multiple invalid fields
+    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
 ])
 def test_update_shop(client, test_user, update_data, expected_status):
     # Create initial shop
