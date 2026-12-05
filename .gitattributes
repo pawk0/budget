@@ -1,0 +1,25 @@
+# Store text files with LF in the repo and check them out with LF on every OS,
+# whatever the local core.autocrlf setting is. Git detects binaries automatically.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Never touch binary files.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.pdf  binary
+*.woff binary
+*.woff2 binary
+*.db   binary
+*.sqlite binary
+
+# Generated files: collapsed in GitHub diffs and left out of language stats.
+uv.lock               linguist-generated=true
+pyrefly-baseline.json linguist-generated=true
