@@ -8,7 +8,7 @@ from backend.app.models import User, Currency
 
 @pytest.mark.parametrize("user_data, expected_status", [
     ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_create_user(client, session: Session, user_data, expected_status):
     response = client.post("/api/users", json=user_data)
@@ -66,7 +66,7 @@ def test_get_current_user_unauthenticated(client):
 
 @pytest.mark.parametrize("update_data, expected_status", [
     ({"login": "NewLogin"}, status.HTTP_200_OK),
-    ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_update_current_user(client, test_user, session: Session, update_data, expected_status):
     user_old_hash = test_user.password_hash

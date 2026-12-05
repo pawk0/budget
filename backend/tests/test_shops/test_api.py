@@ -10,7 +10,7 @@ def test_get_shops_empty(client, test_user):
 
 @pytest.mark.parametrize("data,expected_status", [
     ({"name": "Good Shop", "note": "Valid note"}, status.HTTP_201_CREATED),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_create_shop_various_inputs(client, data, expected_status):
     response = client.post("/api/shops", json=data)
@@ -35,7 +35,7 @@ def test_get_single_shop(client, test_user):
 
 @pytest.mark.parametrize("update_data,expected_status", [
     ({"name": "New Name", "note": "New note"}, status.HTTP_200_OK),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_update_shop(client, test_user, update_data, expected_status):
     # Create initial shop
@@ -78,7 +78,7 @@ def test_shop_operations_with_invalid_id(client):
     # Test GET, PATCH, DELETE with non-existent ID
     for method in [client.get, client.patch, client.delete]:
         response = method("/api/shops/999")
-        assert response.status_code in [status.HTTP_404_NOT_FOUND, status.HTTP_422_UNPROCESSABLE_ENTITY]
+        assert response.status_code in [status.HTTP_404_NOT_FOUND, status.HTTP_422_UNPROCESSABLE_CONTENT]
 
 
 def test_shop_operations_unauthorized(client):

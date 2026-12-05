@@ -12,7 +12,7 @@ from backend.app.models import Currency, BankAccount, AccountGroup, Income, Inco
          "exchange_rate": "1.00000000",
          "is_custom": False
      }, status.HTTP_201_CREATED),
-    ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_create_currency(client, test_user, currency_data, expected_status):
     response = client.post("/api/currencies", json=currency_data)
@@ -48,7 +48,7 @@ def test_create_duplicate_currency(client, test_user):
 
 @pytest.mark.parametrize("update_data,expected_status", [
     ({"name": "Updated Name"}, status.HTTP_200_OK),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_ENTITY),
+    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
 ])
 def test_update_currency(client, test_user, session, update_data,
                          expected_status):
