@@ -40,8 +40,8 @@ class ExpensePaymentSplit(Base):
         if self.bank_account.currency_id == self.user.base_currency_id:
             return self.amount_in_bank_account_currency
 
-        # amount / EURPLN rate
-        value = self.amount_in_transaction_currency / self.expense.transaction_currency.exchange_rate
+        # amount * EURPLN rate
+        value = self.amount_in_transaction_currency * self.expense.transaction_currency.exchange_rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
@@ -71,7 +71,7 @@ class ExpenseItem(Base):
         if self.expense.transaction_currency_id == self.user.base_currency_id:
             return self.unit_price
 
-        value = self.unit_price / self.expense.transaction_currency.exchange_rate
+        value = self.unit_price * self.expense.transaction_currency.exchange_rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @property
@@ -79,7 +79,7 @@ class ExpenseItem(Base):
         if self.expense.transaction_currency_id == self.user.base_currency_id:
             return self.total_price
 
-        value = self.total_price / self.expense.transaction_currency.exchange_rate
+        value = self.total_price * self.expense.transaction_currency.exchange_rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
@@ -136,7 +136,7 @@ class Expense(Base):
         if self.transaction_currency_id == self.user.base_currency_id:
             return self.amount_in_transaction_currency
 
-        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate
+        value = self.amount_in_transaction_currency * self.transaction_currency.exchange_rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @property

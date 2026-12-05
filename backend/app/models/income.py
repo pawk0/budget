@@ -75,7 +75,7 @@ class Income(Base):
         if self.bank_account.currency_id == self.user.base_currency_id:
             return self.amount_in_bank_account_currency
 
-        value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate  # amount / EURPLN rate
+        value = self.amount_in_transaction_currency * self.transaction_currency.exchange_rate  # amount * EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @property
