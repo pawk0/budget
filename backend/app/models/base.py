@@ -1,0 +1,67 @@
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Annotated, Any
+
+from sqlalchemy import ColumnDefault, DateTime, Dialect, ForeignKey, Numeric, String, inspect
+from sqlalchemy.orm import DeclarativeBase, mapped_column
+from sqlalchemy.types import TypeDecorator
+
+
+class UTCDateTime(TypeDecorator[datetime]):
+    """Timezone-aware datetime, stored in UTC.
+
+    Naive datetimes are rejected on write. SQLite keeps no offset, so values read back are marked as UTC.
+    """
+
+    impl = DateTime
+    cache_ok = True
+
+    def __init__(self) -> None:
+        super().__init__(timezone=True)
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.utcoffset() is None:
+            raise ValueError("Datetime values must have timezone information, e.g. datetime.now(UTC)")
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.utcoffset() is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime: UTCDateTime()}
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Keyword constructor that also fills Python-side column defaults.
+
+        SQLAlchemy applies `default=` only at INSERT time; setting it here means a freshly built object already
+        carries e.g. `note=""` or `created_at` before it is flushed.
+        """
+        cls = type(self)
+        for key, column in inspect(cls).columns.items():
+            default = column.default
+            if key in kwargs or not isinstance(default, ColumnDefault):
+                continue
+            if default.is_scalar:
+                setattr(self, key, default.arg)
+            elif default.is_callable:
+                setattr(self, key, default.arg(None))
+
+        for key, value in kwargs.items():
+            if not hasattr(cls, key):
+                raise TypeError(f"{key!r} is an invalid keyword argument for {cls.__name__}")
+            setattr(self, key, value)
+
+
+# Reusable column types, used as e.g. `id: Mapped[IntPK]`. Arguments of a `mapped_column()` on the right-hand side
+# are merged into these, e.g. `amount: Mapped[Money] = mapped_column(doc="...")`.
+IntPK = Annotated[int, mapped_column(primary_key=True)]
+UserFK = Annotated[int, mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")]
+Note = Annotated[str, mapped_column(String(1000), default="", doc="Additional notes")]
+Money = Annotated[Decimal, mapped_column(Numeric(15, 2))]

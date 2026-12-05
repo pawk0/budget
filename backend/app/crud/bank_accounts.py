@@ -1,8 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlalchemy.orm import joinedload, selectinload
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
@@ -11,7 +11,7 @@ from ..schemas import BankAccountCreate, BankAccountUpdate
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
     """Get a specific bank account by ID for a user."""
     statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == account_id)
-    account = session.exec(statement).first()
+    account = session.scalars(statement).first()
 
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bank account not found")
@@ -32,7 +32,7 @@ def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
             selectinload(BankAccount.transfers_to),
         )
     )
-    bank_accounts = session.exec(statement).all()
+    bank_accounts = session.scalars(statement).all()
     return bank_accounts
 
 
@@ -41,12 +41,12 @@ def validate_account_data(session: Session, user_id: int, bank_account_group_id:
     validate_group_statement = select(AccountGroup).where(
         AccountGroup.user_id == user_id, AccountGroup.id == bank_account_group_id
     )
-    group = session.exec(validate_group_statement).first()
+    group = session.scalars(validate_group_statement).first()
 
     if not group:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid account group")
     validate_currency_statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
-    currency = session.exec(validate_currency_statement).first()
+    currency = session.scalars(validate_currency_statement).first()
 
     if not currency:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
@@ -59,7 +59,7 @@ def create_bank_account(session: Session, user_id: int, account: BankAccountCrea
 
     # Check if account with same name exists
     statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.name == account.name)
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(
@@ -93,7 +93,7 @@ def update_bank_account(
         statement = select(BankAccount).where(
             BankAccount.user_id == user_id, BankAccount.id != account_id, BankAccount.name == account_update.name
         )
-        existing = session.exec(statement).first()
+        existing = session.scalars(statement).first()
 
         if existing:
             raise HTTPException(

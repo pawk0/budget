@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import ProductCategory
 from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
@@ -10,7 +11,7 @@ from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
 def get_product_category(session: Session, user_id: int, category_id: int) -> ProductCategory:
     """Get a specific product category by ID for a user."""
     statement = select(ProductCategory).where(ProductCategory.user_id == user_id, ProductCategory.id == category_id)
-    category = session.exec(statement).first()
+    category = session.scalars(statement).first()
 
     if not category:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product category not found")
@@ -20,7 +21,7 @@ def get_product_category(session: Session, user_id: int, category_id: int) -> Pr
 def get_product_categories(session: Session, user_id: int) -> Sequence[ProductCategory]:
     """Get all product categories for a user."""
     statement = select(ProductCategory).where(ProductCategory.user_id == user_id)
-    return session.exec(statement).all()
+    return session.scalars(statement).all()
 
 
 def _validate_product_category_data(
@@ -38,7 +39,7 @@ def _validate_product_category_data(
         if category_id is not None:
             statement = statement.where(ProductCategory.id != category_id)
 
-        existing = session.exec(statement).first()
+        existing = session.scalars(statement).first()
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Product category with this name already exists"
@@ -55,7 +56,7 @@ def _validate_product_category_data(
         parent_statement = select(ProductCategory).where(
             ProductCategory.user_id == user_id, ProductCategory.id == parent_id
         )
-        parent = session.exec(parent_statement).first()
+        parent = session.scalars(parent_statement).first()
         if not parent:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent product category not found")
 

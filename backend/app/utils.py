@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 
 def utcnow():

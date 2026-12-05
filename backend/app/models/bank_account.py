@@ -1,12 +1,12 @@
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from pydantic import computed_field
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
+from .base import Base, IntPK, Note, UserFK
 
 if TYPE_CHECKING:
     from .currency import Currency
@@ -16,65 +16,60 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class AccountGroup(SQLModel, table=True):
+class AccountGroup(Base):
     __tablename__ = "account_groups"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    name: Mapped[str] = mapped_column(String(30), doc="Account group name")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),)
 
     # Relationships:
-    user: "User" = Relationship(back_populates="account_groups")
-    bank_accounts: list["BankAccount"] = Relationship(back_populates="account_group", passive_deletes="all")
+    user: Mapped[User] = relationship(back_populates="account_groups")
+    bank_accounts: Mapped[list[BankAccount]] = relationship(back_populates="account_group", passive_deletes="all")
 
 
-class BankAccount(SQLModel, table=True):
+class BankAccount(Base):
     __tablename__ = "bank_accounts"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    bank_account_group_id: int = Field(
-        foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT", description="Associated account group"
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    bank_account_group_id: Mapped[int] = mapped_column(
+        ForeignKey("account_groups.id", ondelete="RESTRICT"), doc="Associated account group"
     )
-    currency_id: int = Field(
-        foreign_key="currencies.id", nullable=False, ondelete="RESTRICT", description="Currency of the bank account"
+    currency_id: Mapped[int] = mapped_column(
+        ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the bank account"
     )
-    name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
-    is_included_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
-    is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False, description="Account creation date")
+    name: Mapped[str] = mapped_column(String(50), doc="Bank account name")
+    note: Mapped[Note]
+    is_included_in_total: Mapped[bool] = mapped_column(default=True, doc="Include in total calculations")
+    is_visible: Mapped[bool] = mapped_column(default=True, doc="Visibility status of the account")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, doc="Account creation date")
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_bank_account_user_name"),)
 
     # Relationships:
-    user: "User" = Relationship(back_populates="bank_accounts")
-    account_group: "AccountGroup" = Relationship(back_populates="bank_accounts")
-    currency: "Currency" = Relationship(back_populates="bank_accounts")
+    user: Mapped[User] = relationship(back_populates="bank_accounts")
+    account_group: Mapped[AccountGroup] = relationship(back_populates="bank_accounts")
+    currency: Mapped[Currency] = relationship(back_populates="bank_accounts")
 
-    incomes: list["Income"] = Relationship(back_populates="bank_account", passive_deletes="all")
-    transfers_from: list["Transfer"] = Relationship(
+    incomes: Mapped[list[Income]] = relationship(back_populates="bank_account", passive_deletes="all")
+    transfers_from: Mapped[list[Transfer]] = relationship(
         back_populates="from_account",
         passive_deletes="all",
-        sa_relationship_kwargs={
-            "foreign_keys": "[Transfer.from_account_id]",
-            "primaryjoin": "BankAccount.id == Transfer.from_account_id",
-        },
+        foreign_keys="[Transfer.from_account_id]",
+        primaryjoin="BankAccount.id == Transfer.from_account_id",
     )
-    transfers_to: list["Transfer"] = Relationship(
+    transfers_to: Mapped[list[Transfer]] = relationship(
         back_populates="to_account",
         passive_deletes="all",
-        sa_relationship_kwargs={
-            "foreign_keys": "[Transfer.to_account_id]",
-            "primaryjoin": "BankAccount.id == Transfer.to_account_id",
-        },
+        foreign_keys="[Transfer.to_account_id]",
+        primaryjoin="BankAccount.id == Transfer.to_account_id",
     )
-    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
+    expense_payment_splits: Mapped[list[ExpensePaymentSplit]] = relationship(
         back_populates="bank_account", passive_deletes="all"
     )
 
-    @computed_field
     @property
     def balance(self) -> Decimal:
         balance = Decimal(0)
@@ -90,7 +85,6 @@ class BankAccount(SQLModel, table=True):
 
         return balance.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def balance_in_user_currency(self) -> Decimal:
         if self.currency_id != self.user.base_currency_id:

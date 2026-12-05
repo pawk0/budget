@@ -2,7 +2,8 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Currency, User
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
@@ -24,7 +25,7 @@ def validate_currency_data_duplicates(
         statement = select(Currency).where(Currency.user_id == user_id, Currency.name == name)
         if currency_id is not None:
             statement = statement.where(Currency.id != currency_id)
-        existing_currency = session.exec(statement).first()
+        existing_currency = session.scalars(statement).first()
         if existing_currency:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this name already exists."
@@ -35,7 +36,7 @@ def validate_currency_data_duplicates(
         statement = select(Currency).where(Currency.user_id == user_id, Currency.iso_code == iso_code)
         if currency_id is not None:
             statement = statement.where(Currency.id != currency_id)
-        existing_currency = session.exec(statement).first()
+        existing_currency = session.scalars(statement).first()
         if existing_currency:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this ISO code already exists."
@@ -45,7 +46,7 @@ def validate_currency_data_duplicates(
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     """Get a specific currency by ID for a user."""
     statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
-    currency = session.exec(statement).first()
+    currency = session.scalars(statement).first()
 
     if not currency:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
@@ -55,7 +56,7 @@ def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
 def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     """Get all currencies for a user."""
     statement = select(Currency).where(Currency.user_id == user_id)
-    currencies = session.exec(statement).all()
+    currencies = session.scalars(statement).all()
     return currencies
 
 
@@ -83,7 +84,7 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
     statement = select(User).where(
         User.id == user_id,
     )
-    user: User = session.exec(statement).first()
+    user: User = session.scalars(statement).first()
     is_base: bool = user.base_currency_id == currency_id
 
     if is_base:
@@ -122,7 +123,7 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
 
     # Check if this is user's base currency
     statement = select(User).where(User.base_currency_id == currency_id)
-    user = session.exec(statement).first()
+    user = session.scalars(statement).first()
 
     if user:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete base currency")
@@ -157,7 +158,7 @@ def update_currency_rates(session: Session, user_id: int, bulk_update: CurrencyB
     """
     # Get user to find base currency
     statement = select(User).where(User.id == user_id)
-    user = session.exec(statement).first()
+    user = session.scalars(statement).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     base_currency_id = user.base_currency_id
@@ -168,7 +169,7 @@ def update_currency_rates(session: Session, user_id: int, bulk_update: CurrencyB
         Currency.is_custom == False,  # noqa: E712 (SQL expression)
         Currency.id != base_currency_id,
     )
-    eligible_currencies = session.exec(statement).all()
+    eligible_currencies = session.scalars(statement).all()
     eligible_map = {c.iso_code: c for c in eligible_currencies}
 
     updated_currencies = []

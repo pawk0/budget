@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import Tag
 from ..schemas import TagCreate, TagUpdate
@@ -10,7 +11,7 @@ from ..schemas import TagCreate, TagUpdate
 def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
     """Get a specific tag by ID for a user."""
     statement = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.exec(statement).first()
+    tag = session.scalars(statement).first()
 
     if not tag:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag not found")
@@ -19,8 +20,17 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
 
 def get_tags(session: Session, user_id: int) -> Sequence[Tag]:
     """Get all tags for a user."""
-    statement = select(Tag).where(Tag.user_id == user_id)
-    tags = session.exec(statement).all()
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Tag)
+        .where(Tag.user_id == user_id)
+        .options(
+            selectinload(Tag.incomes),
+            selectinload(Tag.expenses),
+            selectinload(Tag.transfers),
+        )
+    )
+    tags = session.scalars(statement).all()
     return tags
 
 
@@ -29,7 +39,7 @@ def create_tag(session: Session, user_id: int, tag: TagCreate) -> Tag:
 
     # Check if tag with same name exists
     statement = select(Tag).where(Tag.user_id == user_id, Tag.name == tag.name)
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tag with this name already exists")
@@ -51,7 +61,7 @@ def update_tag(session: Session, user_id: int, tag_id: int, tag_update: TagUpdat
     # Check if update would create a duplicate name
     if tag_update.name:
         statement_existing = select(Tag).where(Tag.user_id == user_id, Tag.id != tag_id, Tag.name == tag_update.name)
-        existing = session.exec(statement_existing).first()
+        existing = session.scalars(statement_existing).first()
 
         if existing:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tag with this name already exists")

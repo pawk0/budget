@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.expense_items import (
     create_expense_item,

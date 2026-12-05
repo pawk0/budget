@@ -1,6 +1,6 @@
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.shops import create_shop, delete_shop, get_shop, get_shops, update_shop
 from backend.app.models import Shop, User

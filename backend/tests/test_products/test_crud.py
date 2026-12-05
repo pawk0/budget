@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.products import create_product, delete_product, get_product, get_products, update_product
 from backend.app.models import Expense, ExpenseItem, ProductCategory, Shop, User

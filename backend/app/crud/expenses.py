@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import Currency, Expense, Liability, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
@@ -10,7 +11,7 @@ from ..schemas import ExpenseCreate, ExpenseUpdate
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     """Get a specific expense by ID for a user."""
     statement = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
-    expense = session.exec(statement).first()
+    expense = session.scalars(statement).first()
 
     if not expense:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
@@ -19,8 +20,19 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
 
 def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
     """Get all expenses for a user."""
-    statement = select(Expense).where(Expense.user_id == user_id)
-    expenses = session.exec(statement).all()
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Expense)
+        .where(Expense.user_id == user_id)
+        .options(
+            joinedload(Expense.user),
+            joinedload(Expense.transaction_currency),
+            selectinload(Expense.expense_payment_splits),
+            selectinload(Expense.expense_items),
+            selectinload(Expense.tags),
+        )
+    )
+    expenses = session.scalars(statement).all()
     return expenses
 
 
@@ -30,14 +42,14 @@ def validate_expense_data(
     """Validate shop, currency and liability belong to user."""
     # Validate shop
     statement_s = select(Shop).where(Shop.user_id == user_id, Shop.id == shop_id)
-    shop = session.exec(statement_s).first()
+    shop = session.scalars(statement_s).first()
 
     if not shop:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid shop")
 
     # Validate currency
     statement_c = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
-    currency = session.exec(statement_c).first()
+    currency = session.scalars(statement_c).first()
 
     if not currency:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
@@ -45,7 +57,7 @@ def validate_expense_data(
     # Validate liability if provided
     if liability_id is not None:
         statement_l = select(Liability).where(Liability.user_id == user_id, Liability.id == liability_id)
-        liability = session.exec(statement_l).first()
+        liability = session.scalars(statement_l).first()
 
         if not liability:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability")

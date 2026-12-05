@@ -2,7 +2,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.app.crud.users import create_user, get_user_by_id, get_user_by_login, update_user
 from backend.app.models import Currency, User
@@ -24,7 +25,7 @@ def test_create_user(session: Session, login: str, password: str, valid: bool):
         assert user.password_hash != password  # Verify hashing
 
         # Verify default currency creation
-        currency = session.exec(select(Currency).where(Currency.user_id == user.id)).first()
+        currency = session.scalars(select(Currency).where(Currency.user_id == user.id)).first()
         assert currency.iso_code == "PLN"
         assert user.base_currency_id == currency.id
     else:
@@ -96,7 +97,7 @@ def test_update_base_currency(session: Session, test_user: User):
     assert updated_user.base_currency_id == new_currency.id
 
     # Verify exchange rates were recalculated
-    currencies = session.exec(select(Currency)).all()
+    currencies = session.scalars(select(Currency)).all()
     for currency in currencies:
         if currency.id == new_currency.id:
             assert currency.exchange_rate == Decimal("1.0")
@@ -151,6 +152,6 @@ def test_password_hashing(session: Session):
 
 def test_user_relationships(session: Session, test_user: User):
     # Verify currency relationship
-    currency = session.exec(select(Currency).where(Currency.user_id == test_user.id)).first()
+    currency = session.scalars(select(Currency).where(Currency.user_id == test_user.id)).first()
     assert currency.user == test_user
     assert test_user.currencies != []

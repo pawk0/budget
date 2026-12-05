@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import AccountGroup
 from ..schemas import AccountGroupCreate, AccountGroupUpdate
@@ -10,7 +11,7 @@ from ..schemas import AccountGroupCreate, AccountGroupUpdate
 def get_account_group(session: Session, user_id: int, group_id: int) -> AccountGroup:
     """Get a specific account group by ID for a user."""
     statement = select(AccountGroup).where(AccountGroup.user_id == user_id, AccountGroup.id == group_id)
-    group = session.exec(statement).first()
+    group = session.scalars(statement).first()
 
     if not group:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account group not found")
@@ -22,7 +23,7 @@ def get_account_groups(session: Session, user_id: int) -> Sequence[AccountGroup]
     statement = select(AccountGroup).where(
         AccountGroup.user_id == user_id,
     )
-    groups = session.exec(statement).all()
+    groups = session.scalars(statement).all()
     return groups
 
 
@@ -30,7 +31,7 @@ def create_account_group(session: Session, user_id: int, group: AccountGroupCrea
     """Create a new account group for a user."""
     # Check if group with same name exists
     statement = select(AccountGroup).where(AccountGroup.user_id == user_id, AccountGroup.name == group.name)
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(
@@ -53,7 +54,7 @@ def update_account_group(
         statement = select(AccountGroup).where(
             AccountGroup.user_id == user_id, AccountGroup.id != group_id, AccountGroup.name == group_update.name
         )
-        existing = session.exec(statement).first()
+        existing = session.scalars(statement).first()
 
         if existing:
             raise HTTPException(

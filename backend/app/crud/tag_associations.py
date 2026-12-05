@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag
 
@@ -23,7 +24,7 @@ def get_income_tag(
         .where(Income.user_id == user_id)
     )
 
-    income_tag = session.exec(statement).first()
+    income_tag = session.scalars(statement).first()
 
     if not income_tag and raise_error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
@@ -34,28 +35,28 @@ def get_income_tag(
 def get_income_tags(session: Session, user_id: int, income_id: int) -> Sequence[IncomeTag]:
     """Get all tags associated with a specific income."""
     statement = select(IncomeTag).join(Income).where(Income.user_id == user_id, IncomeTag.income_id == income_id)
-    tags = session.exec(statement).all()
+    tags = session.scalars(statement).all()
     return tags
 
 
 def add_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) -> Tag:
     """Add a tag to an income."""
     statement_income = select(Income).where(Income.user_id == user_id, Income.id == income_id)
-    income = session.exec(statement_income).first()
+    income = session.scalars(statement_income).first()
 
     if not income:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid income")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.exec(statement_tag).first()
+    tag = session.scalars(statement_tag).first()
 
     if not tag:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
 
     # Check if association already exists
     statement_association = select(IncomeTag).where(IncomeTag.income_id == income_id, IncomeTag.tag_id == tag_id)
-    existing = session.exec(statement_association).first()
+    existing = session.scalars(statement_association).first()
 
     if existing:
         raise HTTPException(
@@ -91,7 +92,7 @@ def get_transfer_tag(
         .join(Transfer)
         .where(Transfer.user_id == user_id, TransferTag.transfer_id == transfer_id, TransferTag.tag_id == tag_id)
     )
-    tag = session.exec(statement).first()
+    tag = session.scalars(statement).first()
 
     if not tag and raise_error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
@@ -103,7 +104,7 @@ def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> Seque
     statement = (
         select(TransferTag).join(Transfer).where(Transfer.user_id == user_id, TransferTag.transfer_id == transfer_id)
     )
-    tags = session.exec(statement).all()
+    tags = session.scalars(statement).all()
     return tags
 
 
@@ -112,21 +113,21 @@ def add_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: i
 
     # Validate transfer
     statement_transfer = select(Transfer).where(Transfer.user_id == user_id, Transfer.id == transfer_id)
-    transfer = session.exec(statement_transfer).first()
+    transfer = session.scalars(statement_transfer).first()
 
     if not transfer:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid transfer")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.exec(statement_tag).first()
+    tag = session.scalars(statement_tag).first()
 
     if not tag:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
 
     # Check if association already exists
     statement_assoc = select(TransferTag).where(TransferTag.transfer_id == transfer_id, TransferTag.tag_id == tag_id)
-    existing = session.exec(statement_assoc).first()
+    existing = session.scalars(statement_assoc).first()
 
     if existing:
         raise HTTPException(
@@ -165,7 +166,7 @@ def get_expense_tag(
         .join(Expense)
         .where(Expense.user_id == user_id, ExpenseTag.expense_id == expense_id, ExpenseTag.tag_id == tag_id)
     )
-    tag = session.exec(statement).first()
+    tag = session.scalars(statement).first()
 
     if not tag and raise_error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
@@ -175,7 +176,7 @@ def get_expense_tag(
 def get_expense_tags(session: Session, user_id: int, expense_id: int) -> Sequence[ExpenseTag]:
     """Get all tags associated with a specific expense."""
     statement = select(ExpenseTag).join(Expense).where(Expense.user_id == user_id, ExpenseTag.expense_id == expense_id)
-    tags = session.exec(statement).all()
+    tags = session.scalars(statement).all()
     return tags
 
 
@@ -184,21 +185,21 @@ def add_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int
 
     # Validate expense
     statement_expense = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
-    expense = session.exec(statement_expense).first()
+    expense = session.scalars(statement_expense).first()
 
     if not expense:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.exec(statement_tag).first()
+    tag = session.scalars(statement_tag).first()
 
     if not tag:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
 
     # Check if association already exists
     statement_assoc = select(ExpenseTag).where(ExpenseTag.expense_id == expense_id, ExpenseTag.tag_id == tag_id)
-    existing = session.exec(statement_assoc).first()
+    existing = session.scalars(statement_assoc).first()
 
     if existing:
         raise HTTPException(

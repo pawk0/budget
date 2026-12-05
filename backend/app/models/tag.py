@@ -1,8 +1,9 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from pydantic import computed_field
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base, IntPK, Note, UserFK
 
 if TYPE_CHECKING:
     from .expense import Expense
@@ -11,68 +12,55 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class IncomeTag(SQLModel, table=True):
+class IncomeTag(Base):
     __tablename__ = "income_tags"
-    income_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="incomes.id", description="Reference to the income"
-    )
-    tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
-    )
+    income_id: Mapped[int] = mapped_column(ForeignKey("incomes.id"), primary_key=True, doc="Reference to the income")
+    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
 
     __table_args__ = (UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),)
 
 
-class TransferTag(SQLModel, table=True):
+class TransferTag(Base):
     __tablename__ = "transfer_tags"
-    transfer_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="transfers.id", description="Reference to the transfer"
+    transfer_id: Mapped[int] = mapped_column(
+        ForeignKey("transfers.id"), primary_key=True, doc="Reference to the transfer"
     )
-    tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
-    )
+    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
 
     __table_args__ = (UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),)
 
 
-class ExpenseTag(SQLModel, table=True):
+class ExpenseTag(Base):
     __tablename__ = "expense_tags"
-    expense_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="expenses.id", description="Reference to the expense"
-    )
-    tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
-    )
+    expense_id: Mapped[int] = mapped_column(ForeignKey("expenses.id"), primary_key=True, doc="Reference to the expense")
+    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
 
     __table_args__ = (UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),)
 
 
-class Tag(SQLModel, table=True):
+class Tag(Base):
     __tablename__ = "tags"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    name: Mapped[str] = mapped_column(String(30), doc="Tag name (e.g., 'Groceries', 'Tax')")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_tag_user_name"),)
 
     # Relationships
-    user: "User" = Relationship(back_populates="tags")
-    incomes: list["Income"] = Relationship(back_populates="tags", link_model=IncomeTag)
-    transfers: list["Transfer"] = Relationship(back_populates="tags", link_model=TransferTag)
-    expenses: list["Expense"] = Relationship(back_populates="tags", link_model=ExpenseTag)
+    user: Mapped[User] = relationship(back_populates="tags")
+    incomes: Mapped[list[Income]] = relationship(back_populates="tags", secondary="income_tags")
+    transfers: Mapped[list[Transfer]] = relationship(back_populates="tags", secondary="transfer_tags")
+    expenses: Mapped[list[Expense]] = relationship(back_populates="tags", secondary="expense_tags")
 
-    @computed_field
     @property
     def income_ids(self) -> list[int]:
         return [i.id for i in self.incomes]
 
-    @computed_field
     @property
     def expense_ids(self) -> list[int]:
         return [i.id for i in self.expenses]
 
-    @computed_field
     @property
     def transfer_ids(self) -> list[int]:
         return [i.id for i in self.transfers]

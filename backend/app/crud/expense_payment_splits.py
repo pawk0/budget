@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import BankAccount, Expense, ExpensePaymentSplit
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
@@ -14,7 +15,7 @@ def get_expense_payment_split(session: Session, user_id: int, expense_id: int, s
         ExpensePaymentSplit.expense_id == expense_id,
         ExpensePaymentSplit.id == split_id,
     )
-    split = session.exec(statement).first()
+    split = session.scalars(statement).first()
 
     if not split:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense payment split not found")
@@ -26,7 +27,7 @@ def get_expense_payment_splits(session: Session, user_id: int, expense_id: int) 
     statement = select(ExpensePaymentSplit).where(
         ExpensePaymentSplit.user_id == user_id, ExpensePaymentSplit.expense_id == expense_id
     )
-    splits = session.exec(statement).all()
+    splits = session.scalars(statement).all()
     return splits
 
 
@@ -37,14 +38,14 @@ def validate_expense_payment_split_data(
 
     # Validate expense
     statement_e = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
-    expense = session.exec(statement_e).first()
+    expense = session.scalars(statement_e).first()
 
     if not expense:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
 
     # Validate bank account
     statement_a = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == bank_account_id)
-    bank_account = session.exec(statement_a).first()
+    bank_account = session.scalars(statement_a).first()
 
     if not bank_account:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid bank account")
@@ -56,7 +57,7 @@ def validate_expense_payment_split_data(
     if exclude_split_id:
         statement = statement.where(ExpensePaymentSplit.id != exclude_split_id)
 
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(

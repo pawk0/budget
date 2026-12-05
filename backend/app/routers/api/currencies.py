@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.app.crud import currencies as currency_crud
 from backend.app.database import get_session
@@ -25,7 +26,7 @@ def update_currency_rates(
     if updated_currencies:
         ids = [c.id for c in updated_currencies]
         statement = select(Currency).where(Currency.id.in_(ids))
-        updated_currencies = session.exec(statement).all()
+        updated_currencies = session.scalars(statement).all()
 
     return updated_currencies
 

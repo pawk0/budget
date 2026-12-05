@@ -3,13 +3,12 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
-from sqlmodel import Session, SQLModel, create_engine
-from sqlmodel.pool import StaticPool
+from sqlalchemy import StaticPool, create_engine, text
+from sqlalchemy.orm import Session
 
 from backend.app.database import get_session as get_prod_session
 from backend.app.main import app
-from backend.app.models import Currency, User
+from backend.app.models import Base, Currency, User
 from backend.app.security import create_access_token, get_password_hash
 
 # Configurable test credentials
@@ -41,7 +40,7 @@ def session_fixture():
         cursor.close()
 
     # Create fresh tables for each test
-    SQLModel.metadata.create_all(engine)
+    Base.metadata.create_all(engine)
 
     with Session(engine) as session:
         yield session  # Test runs with this session
@@ -50,7 +49,7 @@ def session_fixture():
     # Disable foreign keys before dropping tables to prevent IntegrityError with self-referential relationships
     with engine.connect() as conn:
         conn.execute(text("PRAGMA foreign_keys=OFF"))
-    SQLModel.metadata.drop_all(engine)  # Drop all tables
+    Base.metadata.drop_all(engine)  # Drop all tables
     engine.dispose()  # Explicitly dispose the engine
 
 

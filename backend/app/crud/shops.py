@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Shop
 from ..schemas import ShopCreate, ShopUpdate
@@ -10,7 +11,7 @@ from ..schemas import ShopCreate, ShopUpdate
 def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     """Get a specific shop by ID for a user."""
     statement = select(Shop).where(Shop.user_id == user_id, Shop.id == shop_id)
-    shop = session.exec(statement).first()
+    shop = session.scalars(statement).first()
 
     if not shop:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shop not found")
@@ -20,7 +21,7 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
 def get_shops(session: Session, user_id: int) -> Sequence[Shop]:
     """Get all shops for a user."""
     statement = select(Shop).where(Shop.user_id == user_id)
-    shops = session.exec(statement).all()
+    shops = session.scalars(statement).all()
     return shops
 
 
@@ -28,7 +29,7 @@ def create_shop(session: Session, user_id: int, shop: ShopCreate) -> Shop:
     """Create a new shop for a user."""
     # Check if shop with same name exists
     statement = select(Shop).where(Shop.user_id == user_id, Shop.name == shop.name)
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop with this name already exists")
@@ -51,7 +52,7 @@ def update_shop(session: Session, user_id: int, shop_id: int, shop_update: ShopU
         statement_existing = select(Shop).where(
             Shop.user_id == user_id, Shop.id != shop_id, Shop.name == shop_update.name
         )
-        existing = session.exec(statement_existing).first()
+        existing = session.scalars(statement_existing).first()
 
         if existing:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop with this name already exists")

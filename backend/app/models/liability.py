@@ -1,12 +1,12 @@
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from pydantic import computed_field
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .currency import Currency
@@ -16,52 +16,45 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class LiabilityCategory(SQLModel, table=True):
+class LiabilityCategory(Base):
     __tablename__ = "liability_categories"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
-    name: str = Field(min_length=3, max_length=30, nullable=False)  # e.g. "Hire Purchase", "Cash Loan"
-    note: str = Field(default="", max_length=1000, nullable=False)
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    name: Mapped[str] = mapped_column(String(30))  # e.g. "Hire Purchase", "Cash Loan"
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_liability_category_user_name"),)
 
-    user: "User" = Relationship(back_populates="liability_categories")
-    liabilities: list["Liability"] = Relationship(back_populates="liability_category", passive_deletes="all")
+    user: Mapped[User] = relationship(back_populates="liability_categories")
+    liabilities: Mapped[list[Liability]] = relationship(back_populates="liability_category", passive_deletes="all")
 
 
-class Liability(SQLModel, table=True):
+class Liability(Base):
     __tablename__ = "liabilities"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
-    liability_category_id: int = Field(foreign_key="liability_categories.id", nullable=False, ondelete="RESTRICT")
-    transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT")
-    product_id: Optional[int] = Field(default=None, foreign_key="products.id", nullable=True, ondelete="SET NULL")
-    name: str = Field(min_length=3, max_length=100, nullable=False)  # e.g. "iPhone 15 Pro - MediaExpert HP"
-    principal_amount: Decimal = Field(
-        max_digits=15,
-        decimal_places=2,
-        nullable=False,
-        description="Original borrowed/financed amount, excluding interest",
-    )
-    liability_date: datetime = Field(default_factory=utcnow, nullable=False)
-    note: str = Field(default="", max_length=1000, nullable=False)
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    liability_category_id: Mapped[int] = mapped_column(ForeignKey("liability_categories.id", ondelete="RESTRICT"))
+    transaction_currency_id: Mapped[int] = mapped_column(ForeignKey("currencies.id", ondelete="RESTRICT"))
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(100))  # e.g. "iPhone 15 Pro - MediaExpert HP"
+    principal_amount: Mapped[Money] = mapped_column(doc="Original borrowed/financed amount, excluding interest")
+    liability_date: Mapped[datetime] = mapped_column(default=utcnow)
+    note: Mapped[Note]
 
     # Relationships
-    user: "User" = Relationship(back_populates="liabilities")
-    liability_category: "LiabilityCategory" = Relationship(back_populates="liabilities")
-    transaction_currency: "Currency" = Relationship(back_populates="liabilities")
-    product: Optional["Product"] = Relationship(back_populates="liabilities")
-    expenses: list["Expense"] = Relationship(back_populates="liability", passive_deletes="all")
-    incomes: list["Income"] = Relationship(back_populates="liability", passive_deletes="all")
+    user: Mapped[User] = relationship(back_populates="liabilities")
+    liability_category: Mapped[LiabilityCategory] = relationship(back_populates="liabilities")
+    transaction_currency: Mapped[Currency] = relationship(back_populates="liabilities")
+    product: Mapped[Product | None] = relationship(back_populates="liabilities")
+    expenses: Mapped[list[Expense]] = relationship(back_populates="liability", passive_deletes="all")
+    incomes: Mapped[list[Income]] = relationship(back_populates="liability", passive_deletes="all")
 
-    @computed_field
     @property
     def total_disbursed(self) -> Decimal:
         """Total cash received against this liability (relevant for Cash Loans)."""
         total = sum((i.amount_in_transaction_currency for i in self.incomes), Decimal("0.00"))
         return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def total_repaid(self) -> Decimal:
         """Sum of all linked expense payments (installments / repayments)."""
@@ -70,18 +63,15 @@ class Liability(SQLModel, table=True):
         )
         return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def total_interest(self) -> Decimal:
         """Total paid minus principal — i.e. the cost of borrowing."""
         return (self.total_repaid - self.principal_amount).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def remaining_balance(self) -> Decimal:
         return (self.principal_amount - self.total_repaid).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def is_settled(self) -> bool:
         return self.remaining_balance <= Decimal("0.00")

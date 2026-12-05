@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud import tag_associations as tag_assoc_crud
 from backend.app.crud import tags as tag_crud

@@ -1,11 +1,12 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import Numeric, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
+from .base import Base, IntPK, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -15,22 +16,19 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class Currency(SQLModel, table=True):
+class Currency(Base):
     __tablename__ = "currencies"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Currency name")
-    iso_code: str = Field(min_length=3, max_length=3, nullable=False, description="ISO currency code (e.g., USD, EUR)")
-    is_custom: bool = Field(default=False, nullable=False, description="Flag used to differentiate custom currencies")
-    exchange_rate: Decimal = Field(
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    name: Mapped[str] = mapped_column(String(30), doc="Currency name")
+    iso_code: Mapped[str] = mapped_column(String(3), doc="ISO currency code (e.g., USD, EUR)")
+    is_custom: Mapped[bool] = mapped_column(default=False, doc="Flag used to differentiate custom currencies")
+    exchange_rate: Mapped[Decimal] = mapped_column(
+        Numeric(15, 8),
         default=Decimal("1.0"),
-        max_digits=15,
-        decimal_places=8,
-        nullable=False,
-        description="Latest Mid-market rate representing the amount of Base User currency per Currency"
-        "(EURPLN, USDPLN etc.)",
+        doc="Latest Mid-market rate representing the amount of Base User currency per Currency(EURPLN, USDPLN etc.)",
     )
-    updated_at: datetime = Field(default_factory=utcnow, nullable=False, description="Exchange rate last updated at")
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, doc="Exchange rate last updated at")
 
     __table_args__ = (
         UniqueConstraint("user_id", "iso_code", name="uq_currency_user_iso_code"),
@@ -38,11 +36,12 @@ class Currency(SQLModel, table=True):
     )
 
     # Relationships:
-    user: "User" = Relationship(
+    user: Mapped[User] = relationship(
         back_populates="currencies",
-        sa_relationship_kwargs={"foreign_keys": "[Currency.user_id]", "primaryjoin": "User.id == Currency.user_id"},
+        foreign_keys="[Currency.user_id]",
+        primaryjoin="User.id == Currency.user_id",
     )
-    bank_accounts: list["BankAccount"] = Relationship(back_populates="currency", passive_deletes="all")
-    incomes: list["Income"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
-    expenses: list["Expense"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
-    liabilities: list["Liability"] = Relationship(back_populates="transaction_currency", passive_deletes="all")
+    bank_accounts: Mapped[list[BankAccount]] = relationship(back_populates="currency", passive_deletes="all")
+    incomes: Mapped[list[Income]] = relationship(back_populates="transaction_currency", passive_deletes="all")
+    expenses: Mapped[list[Expense]] = relationship(back_populates="transaction_currency", passive_deletes="all")
+    liabilities: Mapped[list[Liability]] = relationship(back_populates="transaction_currency", passive_deletes="all")

@@ -1,13 +1,12 @@
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from pydantic import computed_field
-from sqlalchemy import UniqueConstraint
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .tag import IncomeTag
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -17,69 +16,57 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class IncomeCategory(SQLModel, table=True):
+class IncomeCategory(Base):
     __tablename__ = "income_categories"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name (e.g., Salary, Gift)")
-    parent_id: Optional[int] = Field(
-        default=None, foreign_key="income_categories.id", ondelete="RESTRICT", description="Parent category"
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    name: Mapped[str] = mapped_column(String(30), doc="Category name (e.g., Salary, Gift)")
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("income_categories.id", ondelete="RESTRICT"), doc="Parent category"
     )
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),)
 
     # Relationships:
-    user: "User" = Relationship(back_populates="income_categories")
-    incomes: list["Income"] = Relationship(back_populates="income_category", passive_deletes="all")
-    parent: Optional["IncomeCategory"] = Relationship(
-        back_populates="subcategories", sa_relationship_kwargs={"remote_side": "IncomeCategory.id"}
+    user: Mapped[User] = relationship(back_populates="income_categories")
+    incomes: Mapped[list[Income]] = relationship(back_populates="income_category", passive_deletes="all")
+    parent: Mapped[IncomeCategory | None] = relationship(
+        back_populates="subcategories", remote_side="IncomeCategory.id"
     )
-    subcategories: list["IncomeCategory"] = Relationship(back_populates="parent")
+    subcategories: Mapped[list[IncomeCategory]] = relationship(back_populates="parent")
 
 
-class Income(SQLModel, table=True):
+class Income(Base):
     __tablename__ = "incomes"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    bank_account_id: int = Field(
-        foreign_key="bank_accounts.id",
-        nullable=False,
-        ondelete="RESTRICT",
-        description="Bank account credited for the income",
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
+    bank_account_id: Mapped[int] = mapped_column(
+        ForeignKey("bank_accounts.id", ondelete="RESTRICT"), doc="Bank account credited for the income"
     )
-    income_category_id: int = Field(
-        foreign_key="income_categories.id", nullable=False, ondelete="RESTRICT", description="Income category"
+    income_category_id: Mapped[int] = mapped_column(
+        ForeignKey("income_categories.id", ondelete="RESTRICT"), doc="Income category"
     )
-    transaction_currency_id: int = Field(
-        foreign_key="currencies.id", nullable=False, ondelete="RESTRICT", description="Currency of the income"
+    transaction_currency_id: Mapped[int] = mapped_column(
+        ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the income"
     )
-    amount_in_transaction_currency: Decimal = Field(
-        max_digits=15, decimal_places=2, nullable=False, description="Income amount in currency of the income"
+    amount_in_transaction_currency: Mapped[Money] = mapped_column(doc="Income amount in currency of the income")
+    amount_in_bank_account_currency: Mapped[Money] = mapped_column(doc="Income amount in bank account currency")
+    income_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Date the income was received")
+    note: Mapped[Note]
+    liability_id: Mapped[int | None] = mapped_column(
+        ForeignKey("liabilities.id", ondelete="SET NULL"),
+        doc="Links this income (disbursement) to a liability",
     )
-    amount_in_bank_account_currency: Decimal = Field(
-        max_digits=15, decimal_places=2, nullable=False, description="Income amount in bank account currency"
-    )
-    income_date: datetime = Field(default_factory=utcnow, nullable=False, description="Date the income was received")
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships:
-    user: "User" = Relationship(back_populates="incomes")
-    bank_account: "BankAccount" = Relationship(back_populates="incomes")
-    income_category: "IncomeCategory" = Relationship(back_populates="incomes")
-    transaction_currency: "Currency" = Relationship(back_populates="incomes")
-    tags: list["Tag"] = Relationship(back_populates="incomes", link_model=IncomeTag)
+    user: Mapped[User] = relationship(back_populates="incomes")
+    bank_account: Mapped[BankAccount] = relationship(back_populates="incomes")
+    income_category: Mapped[IncomeCategory] = relationship(back_populates="incomes")
+    transaction_currency: Mapped[Currency] = relationship(back_populates="incomes")
+    tags: Mapped[list[Tag]] = relationship(back_populates="incomes", secondary="income_tags")
+    liability: Mapped[Liability | None] = relationship(back_populates="incomes")
 
-    liability_id: Optional[int] = Field(
-        default=None,
-        foreign_key="liabilities.id",
-        nullable=True,
-        ondelete="SET NULL",
-        description="Links this income (disbursement) to a liability",
-    )
-    liability: Optional["Liability"] = Relationship(back_populates="incomes")
-
-    @computed_field
     @property
     def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
         if self.transaction_currency_id == self.user.base_currency_id:
@@ -91,7 +78,6 @@ class Income(SQLModel, table=True):
         value = self.amount_in_transaction_currency / self.transaction_currency.exchange_rate  # amount / EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
-    @computed_field
     @property
     def tag_ids(self) -> list[int]:
         return [i.id for i in self.tags]

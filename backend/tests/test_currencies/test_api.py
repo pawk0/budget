@@ -387,7 +387,7 @@ def test_currency_authentication(client):
 
 
 def test_update_currency_rates_api(client, test_user, session):
-    from sqlmodel import select
+    from sqlalchemy import select
 
     # Setup: ensure we have a standard currency and a custom currency
     standard_currency = Currency(
@@ -425,15 +425,15 @@ def test_update_currency_rates_api(client, test_user, session):
 
     # EUR should be updated
     statement = select(Currency).where(Currency.iso_code == "EUR", Currency.user_id == test_user.id)
-    eur = session.exec(statement).one()
+    eur = session.scalars(statement).one()
     assert eur.exchange_rate == Decimal("4.5")
 
     # TOK should NOT be updated
     statement = select(Currency).where(Currency.iso_code == "TOK", Currency.user_id == test_user.id)
-    tok = session.exec(statement).one()
+    tok = session.scalars(statement).one()
     assert tok.exchange_rate == Decimal("100.0")
 
     # Base currency should NOT be updated
     statement = select(Currency).where(Currency.id == base_currency.id)
-    base = session.exec(statement).one()
+    base = session.scalars(statement).one()
     assert base.exchange_rate == Decimal("1.0")

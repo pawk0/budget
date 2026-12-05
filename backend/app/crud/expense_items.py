@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Expense, ExpenseItem, Product
 from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
@@ -14,7 +15,7 @@ def get_expense_item(session: Session, user_id: int, expense_id: int, item_id: i
         ExpenseItem.id == item_id,
         ExpenseItem.expense_id == expense_id,
     )
-    item = session.exec(statement).first()
+    item = session.scalars(statement).first()
 
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense item not found")
@@ -24,7 +25,7 @@ def get_expense_item(session: Session, user_id: int, expense_id: int, item_id: i
 def get_expense_items(session: Session, user_id: int, expense_id: int) -> Sequence[ExpenseItem]:
     """Get all expense items for a specific expense."""
     statement = select(ExpenseItem).where(ExpenseItem.user_id == user_id, ExpenseItem.expense_id == expense_id)
-    items = session.exec(statement).all()
+    items = session.scalars(statement).all()
     return items
 
 
@@ -35,14 +36,14 @@ def validate_expense_item_data(
 
     # Validate expense
     statement_e = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
-    expense = session.exec(statement_e).first()
+    expense = session.scalars(statement_e).first()
 
     if not expense:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
 
     # Validate product
     statement_p = select(Product).where(Product.user_id == user_id, Product.id == product_id)
-    product = session.exec(statement_p).first()
+    product = session.scalars(statement_p).first()
 
     if not product:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid product")
@@ -60,7 +61,7 @@ def create_expense_item(session: Session, user_id: int, expense_id: int, item: E
     statement = select(ExpenseItem).where(
         ExpenseItem.expense_id == expense_id, ExpenseItem.product_id == item.product_id
     )
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Product already exists in this expense")
@@ -81,7 +82,7 @@ def update_expense_item(
     if item_update.product_id:
         # Validate that the new product belongs to the user
         statement_p = select(Product).where(Product.user_id == user_id, Product.id == item_update.product_id)
-        product = session.exec(statement_p).first()
+        product = session.scalars(statement_p).first()
 
         if not product:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid product")
@@ -92,7 +93,7 @@ def update_expense_item(
             ExpenseItem.product_id == item_update.product_id,
             ExpenseItem.id != item_id,
         )
-        existing = session.exec(statement_existing).first()
+        existing = session.scalars(statement_existing).first()
 
         if existing:
             raise HTTPException(
