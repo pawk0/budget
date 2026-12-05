@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
-from . import get_product_category
+from .product_categories import get_product_category
 
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
