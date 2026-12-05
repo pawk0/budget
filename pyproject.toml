@@ -16,10 +16,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "flake8>=7.5.0",
     "httpx2>=2.18.0",
+    "pyrefly>=1.5.2",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
 ]
 
 [tool.uv]
@@ -31,3 +32,33 @@ testpaths = ["backend/tests"]
 filterwarnings = [
     "ignore:datetime.datetime.utcnow:DeprecationWarning",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["."]
+extend-exclude = ["frontend", "temp", "docs"]
+
+[tool.ruff.format]
+# Matches .gitattributes (eol=lf).
+line-ending = "lf"
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes (same coverage as the old flake8 setup), I: isort,
+# B: bugbear, UP: pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+# B008: FastAPI's `Depends(...)` / `Query(...)` defaults are intentional.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Re-exports live here, and import order matters (schemas/models depend on it).
+"__init__.py" = ["F401", "I001"]
+# SQLModel resolves relationship annotations at runtime: `Optional["X"]` works, `"X | None"` does not.
+"backend/app/models/*.py" = ["UP037", "UP045"]
+
+[tool.pyrefly]
+project-includes = ["backend"]
+search-path = ["."]
+# Errors that existed when pyrefly was adopted; only new errors fail the check.
+# Regenerate after fixing some: `uv run pyrefly check --update-baseline`
+baseline = "pyrefly-baseline.json"
