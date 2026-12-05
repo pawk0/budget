@@ -35,7 +35,7 @@ def test_secret_key_dev_default_warning(caplog):
     with caplog.at_level(logging.WARNING):
         importlib.reload(config)
 
-    assert config.SECRET_KEY == "your-secret-key-here"
+    assert config.SECRET_KEY == config.DEV_SECRET_KEY_PLACEHOLDER
     assert "SECRET_KEY is using the default placeholder" in caplog.text
 
 
@@ -68,11 +68,21 @@ def test_secret_key_prod_empty_raises():
 
 def test_secret_key_prod_custom_works():
     os.environ["ENV"] = "production"
-    os.environ["SECRET_KEY"] = "super-secret-prod-key"
+    os.environ["SECRET_KEY"] = "super-secret-prod-key-0123456789abcdef"
     os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:3000"
 
     importlib.reload(config)
-    assert config.SECRET_KEY == "super-secret-prod-key"
+    assert config.SECRET_KEY == "super-secret-prod-key-0123456789abcdef"
+
+
+def test_secret_key_prod_too_short_raises():
+    os.environ["ENV"] = "production"
+    os.environ["SECRET_KEY"] = "short-prod-key"
+    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:3000"
+
+    with pytest.raises(ValueError) as exc:
+        importlib.reload(config)
+    assert "at least 32 bytes" in str(exc.value)
 
 
 def test_cors_origins_dev_default(caplog):

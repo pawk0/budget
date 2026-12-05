@@ -12,7 +12,10 @@ DEFAULT_CURRENCY_NAME = os.getenv("DEFAULT_CURRENCY_NAME", "Polski Złoty")
 DEFAULT_CURRENCY_ISO_CODE = os.getenv("DEFAULT_CURRENCY_ISO_CODE", "PLN")
 
 # Security configuration
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-here")
+# Placeholder for local development only; refused in production. HS256 wants a key of at least 32 bytes.
+DEV_SECRET_KEY_PLACEHOLDER = "insecure-development-secret-key-do-not-use"
+MIN_SECRET_KEY_BYTES = 32
+SECRET_KEY = os.getenv("SECRET_KEY", DEV_SECRET_KEY_PLACEHOLDER)
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
@@ -20,12 +23,17 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 # SECRET_KEY handling
 # ────────────────────────────────────────────────
 if ENV == "production":
-    if not SECRET_KEY or SECRET_KEY == "your-secret-key-here":
+    if not SECRET_KEY or SECRET_KEY == DEV_SECRET_KEY_PLACEHOLDER:
         raise ValueError(
             "SECRET_KEY must be set via environment variable in production. "
             "It cannot be empty or the default placeholder value."
         )
-elif SECRET_KEY == "your-secret-key-here":
+    if len(SECRET_KEY.encode()) < MIN_SECRET_KEY_BYTES:
+        raise ValueError(
+            f"SECRET_KEY must be at least {MIN_SECRET_KEY_BYTES} bytes long in production. "
+            'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
+elif SECRET_KEY == DEV_SECRET_KEY_PLACEHOLDER:
     logging.warning(
         "SECRET_KEY is using the default placeholder value. "
         "This is acceptable only for local development. "

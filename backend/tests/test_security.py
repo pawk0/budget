@@ -1,8 +1,8 @@
 from datetime import timedelta
 
+import jwt
 import pytest
 from fastapi import HTTPException
-from jose import jwt
 from sqlalchemy.orm import Session
 
 from backend.app.config import ALGORITHM, SECRET_KEY

@@ -2,9 +2,9 @@ import logging
 from datetime import timedelta
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from .config import ALGORITHM, SECRET_KEY
@@ -53,7 +53,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), session: Session = Dep
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload["sub"])
-    except JWTError, KeyError, TypeError, ValueError:
+    except jwt.InvalidTokenError, KeyError, TypeError, ValueError:
         raise credentials_exception from None
 
     user = session.get(User, user_id)
