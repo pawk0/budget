@@ -6,12 +6,7 @@ from pydantic import ConfigDict, Field, StringConstraints
 
 from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
-ISO_CODE_CONSTRAINTS = StringConstraints(
-    to_upper=True,
-    min_length=3,
-    max_length=3,
-    pattern="^[A-Z]{3}$"
-)
+ISO_CODE_CONSTRAINTS = StringConstraints(to_upper=True, min_length=3, max_length=3, pattern="^[A-Z]{3}$")
 
 
 class CurrencyBase(BaseSchema):
@@ -24,12 +19,7 @@ class CurrencyBase(BaseSchema):
 class CurrencyCreate(CurrencyBase):
     model_config = ConfigDict(
         json_schema_extra={
-            "example": {
-                "name": "Euro",
-                "iso_code": "EUR",
-                "exchange_rate": "4.3721",
-                "is_custom": False
-            }
+            "example": {"name": "Euro", "iso_code": "EUR", "exchange_rate": "4.3721", "is_custom": False}
         }
     )
 
@@ -48,7 +38,7 @@ class CurrencyResponse(CurrencyBase):
                 "iso_code": "EUR",
                 "is_custom": False,
                 "exchange_rate": "4.3721",
-                "updated_at": "2024-02-16T10:00:00Z"
+                "updated_at": "2024-02-16T10:00:00Z",
             }
         }
     )
@@ -81,7 +71,7 @@ class CurrencyUpdate(BaseUpdateSchema):
                     "exchange_rate": "1000",
                     "iso_code": "TOK",
                     "is_custom": True,
-                }
+                },
             ]
         }
     )

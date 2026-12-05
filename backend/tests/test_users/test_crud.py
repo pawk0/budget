@@ -9,9 +9,12 @@ from backend.app.models import Currency, User
 from backend.app.schemas.user import UserCreate, UserUpdate
 
 
-@pytest.mark.parametrize("login, password, valid", [
-    ("validuser", "strongpass123", True),
-])
+@pytest.mark.parametrize(
+    "login, password, valid",
+    [
+        ("validuser", "strongpass123", True),
+    ],
+)
 def test_create_user(session: Session, login: str, password: str, valid: bool):
     user_data = UserCreate(login=login, password=password)
 
@@ -21,9 +24,7 @@ def test_create_user(session: Session, login: str, password: str, valid: bool):
         assert user.password_hash != password  # Verify hashing
 
         # Verify default currency creation
-        currency = session.exec(
-            select(Currency).where(Currency.user_id == user.id)
-        ).first()
+        currency = session.exec(select(Currency).where(Currency.user_id == user.id)).first()
         assert currency.iso_code == "PLN"
         assert user.base_currency_id == currency.id
     else:
@@ -42,10 +43,13 @@ def test_create_duplicate_user(session: Session):
     assert "already registered" in exc.value.detail
 
 
-@pytest.mark.parametrize("update_data,valid", [
-    ({"login": "NeWlOgIn"}, True),
-    ({"password": "newpassword123"}, True),
-])
+@pytest.mark.parametrize(
+    "update_data,valid",
+    [
+        ({"login": "NeWlOgIn"}, True),
+        ({"password": "newpassword123"}, True),
+    ],
+)
 def test_update_user(session: Session, test_user: User, update_data: dict, valid: bool):
     if valid:
         updated_user = update_user(session, UserUpdate(**update_data), test_user)
@@ -80,11 +84,7 @@ def test_update_base_currency(session: Session, test_user: User):
 
     eur_rate_to_old_base = Decimal("4.5")
     new_currency = Currency(
-        name="Euro",
-        iso_code="EUR",
-        exchange_rate=eur_rate_to_old_base,
-        user_id=test_user.id,
-        is_custom=False
+        name="Euro", iso_code="EUR", exchange_rate=eur_rate_to_old_base, user_id=test_user.id, is_custom=False
     )
     session.add(new_currency)
     session.flush()
@@ -102,19 +102,14 @@ def test_update_base_currency(session: Session, test_user: User):
             assert currency.exchange_rate == Decimal("1.0")
         else:
             assert currency.exchange_rate == (Decimal("1.0") / eur_rate_to_old_base).quantize(
-                Decimal("0.00000000"),
-                rounding=ROUND_HALF_UP
+                Decimal("0.00000000"), rounding=ROUND_HALF_UP
             )
 
 
 def test_update_to_invalid_base_currency(session: Session, test_user: User):
     # Create custom currency
     custom_currency = Currency(
-        name="Custom",
-        iso_code="CST",
-        exchange_rate=Decimal("1.0"),
-        user_id=test_user.id,
-        is_custom=True
+        name="Custom", iso_code="CST", exchange_rate=Decimal("1.0"), user_id=test_user.id, is_custom=True
     )
     session.add(custom_currency)
     session.commit()
@@ -156,8 +151,6 @@ def test_password_hashing(session: Session):
 
 def test_user_relationships(session: Session, test_user: User):
     # Verify currency relationship
-    currency = session.exec(
-        select(Currency).where(Currency.user_id == test_user.id)
-    ).first()
+    currency = session.exec(select(Currency).where(Currency.user_id == test_user.id)).first()
     assert currency.user == test_user
     assert test_user.currencies != []

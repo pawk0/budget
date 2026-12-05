@@ -25,13 +25,14 @@ def test_group(session: Session, test_user: User):
     session.refresh(group)
     return group
 
+
 def test_bank_account_balance_calculation(session: Session, test_user: User, test_group: AccountGroup):
     # 1. Create a bank account
     account = BankAccount(
         user_id=test_user.id,
         bank_account_group_id=test_group.id,
         currency_id=test_user.base_currency_id,
-        name="Balance Test Account"
+        name="Balance Test Account",
     )
     session.add(account)
     session.commit()
@@ -50,7 +51,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
         income_category_id=cat.id,
         transaction_currency_id=test_user.base_currency_id,
         amount_in_transaction_currency=Decimal("1000.00"),
-        amount_in_bank_account_currency=Decimal("1000.00")
+        amount_in_bank_account_currency=Decimal("1000.00"),
     )
     session.add(income)
     session.commit()
@@ -63,11 +64,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
     session.add(shop)
     session.flush()
 
-    expense = Expense(
-        user_id=test_user.id,
-        shop_id=shop.id,
-        transaction_currency_id=test_user.base_currency_id
-    )
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=test_user.base_currency_id)
     session.add(expense)
     session.flush()
 
@@ -76,7 +73,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
         expense_id=expense.id,
         bank_account_id=account.id,
         amount_in_transaction_currency=Decimal("150.50"),
-        amount_in_bank_account_currency=Decimal("150.50")
+        amount_in_bank_account_currency=Decimal("150.50"),
     )
     session.add(split)
     session.commit()
@@ -89,7 +86,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
         user_id=test_user.id,
         bank_account_group_id=test_group.id,
         currency_id=test_user.base_currency_id,
-        name="Other Account"
+        name="Other Account",
     )
     session.add(other_account)
     session.commit()
@@ -99,7 +96,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
         from_account_id=account.id,
         to_account_id=other_account.id,
         amount_in_source_currency=Decimal("200.00"),
-        amount_in_destination_currency=Decimal("200.00")
+        amount_in_destination_currency=Decimal("200.00"),
     )
     session.add(transfer_out)
     session.commit()
@@ -113,7 +110,7 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
         from_account_id=other_account.id,
         to_account_id=account.id,
         amount_in_source_currency=Decimal("50.25"),
-        amount_in_destination_currency=Decimal("50.25")
+        amount_in_destination_currency=Decimal("50.25"),
     )
     session.add(transfer_in)
     session.commit()
@@ -121,14 +118,11 @@ def test_bank_account_balance_calculation(session: Session, test_user: User, tes
 
     assert account.balance == Decimal("699.75")
 
+
 def test_bank_account_balance_in_user_currency(session: Session, test_user: User, test_group: AccountGroup):
     # 1. Create a custom currency (e.g. USD) with exchange rate 4.0 (4 PLN for 1 USD)
     usd_currency = Currency(
-        user_id=test_user.id,
-        name="US Dollar",
-        iso_code="USD",
-        exchange_rate=Decimal("4.0"),
-        is_custom=True
+        user_id=test_user.id, name="US Dollar", iso_code="USD", exchange_rate=Decimal("4.0"), is_custom=True
     )
     session.add(usd_currency)
     session.commit()
@@ -136,10 +130,7 @@ def test_bank_account_balance_in_user_currency(session: Session, test_user: User
 
     # 2. Create a bank account in USD
     account = BankAccount(
-        user_id=test_user.id,
-        bank_account_group_id=test_group.id,
-        currency_id=usd_currency.id,
-        name="USD Account"
+        user_id=test_user.id, bank_account_group_id=test_group.id, currency_id=usd_currency.id, name="USD Account"
     )
     session.add(account)
     session.commit()
@@ -156,7 +147,7 @@ def test_bank_account_balance_in_user_currency(session: Session, test_user: User
         income_category_id=cat.id,
         transaction_currency_id=usd_currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()

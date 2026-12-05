@@ -9,8 +9,9 @@ SQLITE_DATABASE_URL = "sqlite:///./budget.db"
 engine = create_engine(
     SQLITE_DATABASE_URL,
     connect_args={"check_same_thread": False},  # Needed for SQLite
-    echo=False  # Set to True to see SQL queries
+    echo=False,  # Set to True to see SQL queries
 )
+
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):

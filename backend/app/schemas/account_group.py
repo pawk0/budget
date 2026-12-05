@@ -12,12 +12,7 @@ class AccountGroupBase(BaseSchema):
 
 class AccountGroupCreate(AccountGroupBase):
     model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "name": "Personal Accounts",
-                "note": "My personal bank accounts"
-            }
-        }
+        json_schema_extra={"example": {"name": "Personal Accounts", "note": "My personal bank accounts"}}
     )
 
 
@@ -27,12 +22,7 @@ class AccountGroupResponse(AccountGroupBase):
 
     model_config = ConfigDict(
         json_schema_extra={
-            "example": {
-                "id": 1,
-                "user_id": 1,
-                "name": "Personal Accounts",
-                "note": "My personal bank accounts"
-            }
+            "example": {"id": 1, "user_id": 1, "name": "Personal Accounts", "note": "My personal bank accounts"}
         }
     )
 
@@ -42,10 +32,5 @@ class AccountGroupUpdate(BaseUpdateSchema):
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
     model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "name": "Personal Banking",
-                "note": "Updated note for personal accounts"
-            }
-        }
+        json_schema_extra={"example": {"name": "Personal Banking", "note": "Updated note for personal accounts"}}
     )

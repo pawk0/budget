@@ -23,7 +23,7 @@ class TransferCreate(TransferBase):
                 "amount_in_source_currency": "1000.00",
                 "amount_in_destination_currency": "230.00",
                 "transfer_date": "2024-02-16T10:00:00Z",
-                "note": "Transfer to EUR account"
+                "note": "Transfer to EUR account",
             }
         }
     )
@@ -66,7 +66,7 @@ class TransferUpdate(BaseUpdateSchema):
             "example": {
                 "amount_in_source_currency": "1200.00",
                 "amount_in_destination_currency": "276.00",
-                "note": "Updated transfer amount"
+                "note": "Updated transfer amount",
             }
         }
     )

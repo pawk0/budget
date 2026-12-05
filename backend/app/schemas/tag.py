@@ -61,6 +61,7 @@ class TagUpdate(BaseUpdateSchema):
 
 class IncomeTagResponse(BaseSchema):
     """Response for successful tag association with income"""
+
     income_id: int
     tag_id: int
 
@@ -76,6 +77,7 @@ class IncomeTagResponse(BaseSchema):
 
 class ExpenseTagResponse(BaseSchema):
     """Response for successful tag association with expense"""
+
     expense_id: int
     tag_id: int
 
@@ -91,6 +93,7 @@ class ExpenseTagResponse(BaseSchema):
 
 class TransferTagResponse(BaseSchema):
     """Response for successful tag association with transfer"""
+
     transfer_id: int
     tag_id: int
 

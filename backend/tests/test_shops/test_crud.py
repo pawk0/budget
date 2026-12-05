@@ -36,10 +36,13 @@ def test_get_shop(session: Session, test_user: User):
     assert result.note == "Test note"
 
 
-@pytest.mark.parametrize("update_data, expected_note", [
-    ({"name": "New Name"}, "Original note"),
-    ({"note": "Updated note"}, "Updated note"),
-])
+@pytest.mark.parametrize(
+    "update_data, expected_note",
+    [
+        ({"name": "New Name"}, "Original note"),
+        ({"note": "Updated note"}, "Updated note"),
+    ],
+)
 def test_update_shop(session: Session, test_user: User, update_data, expected_note):
     # Create initial shop
     shop = Shop(name="Old Name", note="Original note", user_id=test_user.id)

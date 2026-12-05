@@ -22,6 +22,7 @@ def test_create_product_category_crud(session: Session, test_user: User):
     assert cat.name == "Groceries"
     assert cat.user_id == test_user.id
 
+
 def test_create_duplicate_product_category_crud(session: Session, test_user: User):
     cat_in = ProductCategoryCreate(name="Groceries")
     create_product_category(session, test_user.id, cat_in)
@@ -31,12 +32,14 @@ def test_create_duplicate_product_category_crud(session: Session, test_user: Use
         create_product_category(session, test_user.id, cat_in)
     assert exc.value.status_code == 400
 
+
 def test_get_product_category_crud(session: Session, test_user: User):
     cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Get Me"))
     session.commit()
 
     fetched = get_product_category(session, test_user.id, cat.id)
     assert fetched.id == cat.id
+
 
 def test_get_product_categories_crud(session: Session, test_user: User):
     create_product_category(session, test_user.id, ProductCategoryCreate(name="Cat 1"))
@@ -46,6 +49,7 @@ def test_get_product_categories_crud(session: Session, test_user: User):
     cats = get_product_categories(session, test_user.id)
     assert len(cats) >= 2
 
+
 def test_update_product_category_crud(session: Session, test_user: User):
     cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Old Name"))
     session.commit()
@@ -53,6 +57,7 @@ def test_update_product_category_crud(session: Session, test_user: User):
     updated = update_product_category(session, test_user.id, cat.id, ProductCategoryUpdate(name="New Name"))
     session.commit()
     assert updated.name == "New Name"
+
 
 def test_update_product_category_duplicate_crud(session: Session, test_user: User):
     create_product_category(session, test_user.id, ProductCategoryCreate(name="Cat 1"))
@@ -62,6 +67,7 @@ def test_update_product_category_duplicate_crud(session: Session, test_user: Use
     with pytest.raises(HTTPException) as exc:
         update_product_category(session, test_user.id, cat2.id, ProductCategoryUpdate(name="Cat 1"))
     assert exc.value.status_code == 400
+
 
 def test_delete_product_category_crud(session: Session, test_user: User):
     cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Delete Me"))
@@ -74,17 +80,15 @@ def test_delete_product_category_crud(session: Session, test_user: User):
         get_product_category(session, test_user.id, cat.id)
     assert exc.value.status_code == 404
 
+
 def test_delete_product_category_with_products_crud(session: Session, test_user: User):
     cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Has Products"))
     session.commit()
 
     from decimal import Decimal
+
     product = Product(
-        user_id=test_user.id,
-        name="Milk",
-        product_category_id=cat.id,
-        package_size=Decimal("1.0"),
-        unit="L"
+        user_id=test_user.id, name="Milk", product_category_id=cat.id, package_size=Decimal("1.0"), unit="L"
     )
     session.add(product)
     session.commit()
@@ -99,15 +103,19 @@ def test_create_product_category_with_parent(session: Session, test_user: User):
     parent_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Parent Cat"))
     session.commit()
 
-    child_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Cat", parent_id=parent_cat.id))
+    child_cat = create_product_category(
+        session, test_user.id, ProductCategoryCreate(name="Child Cat", parent_id=parent_cat.id)
+    )
     session.commit()
 
     assert child_cat.parent_id == parent_cat.id
+
 
 def test_create_product_category_invalid_parent(session: Session, test_user: User):
     with pytest.raises(HTTPException) as exc:
         create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Cat", parent_id=9999))
     assert exc.value.status_code == 404
+
 
 def test_update_product_category_parent(session: Session, test_user: User):
     cat1 = create_product_category(session, test_user.id, ProductCategoryCreate(name="Cat 1"))
@@ -118,16 +126,20 @@ def test_update_product_category_parent(session: Session, test_user: User):
     session.commit()
     assert updated.parent_id == cat1.id
 
+
 def test_update_product_category_circular_reference(session: Session, test_user: User):
     parent_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Parent"))
     session.commit()
-    child_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Child", parent_id=parent_cat.id))
+    child_cat = create_product_category(
+        session, test_user.id, ProductCategoryCreate(name="Child", parent_id=parent_cat.id)
+    )
     session.commit()
 
     with pytest.raises(HTTPException) as exc:
         update_product_category(session, test_user.id, parent_cat.id, ProductCategoryUpdate(parent_id=child_cat.id))
     assert exc.value.status_code == 400
     assert "circular reference" in exc.value.detail
+
 
 def test_delete_product_category_with_subcategories(session: Session, test_user: User):
     parent_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Parent to Delete"))

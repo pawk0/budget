@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .transfer import Transfer
     from .user import User
 
+
 class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -22,9 +23,7 @@ class AccountGroup(SQLModel, table=True):
     name: str = Field(min_length=3, max_length=30, nullable=False, description="Account group name")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),)
 
     # Relationships:
     user: "User" = Relationship(back_populates="account_groups")
@@ -35,20 +34,19 @@ class BankAccount(SQLModel, table=True):
     __tablename__ = "bank_accounts"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    bank_account_group_id: int = Field(foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT",
-                                       description="Associated account group")
-    currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
-                             description="Currency of the bank account")
+    bank_account_group_id: int = Field(
+        foreign_key="account_groups.id", nullable=False, ondelete="RESTRICT", description="Associated account group"
+    )
+    currency_id: int = Field(
+        foreign_key="currencies.id", nullable=False, ondelete="RESTRICT", description="Currency of the bank account"
+    )
     name: str = Field(min_length=3, max_length=50, nullable=False, description="Bank account name")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
     is_included_in_total: bool = Field(default=True, nullable=False, description="Include in total calculations")
     is_visible: bool = Field(default=True, nullable=False, description="Visibility status of the account")
-    created_at: datetime = Field(default_factory=utcnow, nullable=False,
-                                 description="Account creation date")
+    created_at: datetime = Field(default_factory=utcnow, nullable=False, description="Account creation date")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_bank_account_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_bank_account_user_name"),)
 
     # Relationships:
     user: "User" = Relationship(back_populates="bank_accounts")
@@ -56,23 +54,24 @@ class BankAccount(SQLModel, table=True):
     currency: "Currency" = Relationship(back_populates="bank_accounts")
 
     incomes: list["Income"] = Relationship(back_populates="bank_account", passive_deletes="all")
-    transfers_from: list['Transfer'] = Relationship(
-        back_populates='from_account', passive_deletes="all",
+    transfers_from: list["Transfer"] = Relationship(
+        back_populates="from_account",
+        passive_deletes="all",
         sa_relationship_kwargs={
-            "foreign_keys": '[Transfer.from_account_id]',
-            "primaryjoin": "BankAccount.id == Transfer.from_account_id"
-        }
+            "foreign_keys": "[Transfer.from_account_id]",
+            "primaryjoin": "BankAccount.id == Transfer.from_account_id",
+        },
     )
-    transfers_to: list['Transfer'] = Relationship(
-        back_populates='to_account', passive_deletes="all",
+    transfers_to: list["Transfer"] = Relationship(
+        back_populates="to_account",
+        passive_deletes="all",
         sa_relationship_kwargs={
-            "foreign_keys": '[Transfer.to_account_id]',
-            "primaryjoin": "BankAccount.id == Transfer.to_account_id"
-        }
+            "foreign_keys": "[Transfer.to_account_id]",
+            "primaryjoin": "BankAccount.id == Transfer.to_account_id",
+        },
     )
     expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
-        back_populates="bank_account",
-        passive_deletes="all"
+        back_populates="bank_account", passive_deletes="all"
     )
 
     @computed_field

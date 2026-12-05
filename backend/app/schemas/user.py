@@ -12,10 +12,7 @@ LOGIN_CONSTRAINTS = StringConstraints(
     max_length=50,
 )
 
-PASSWORD_CONSTRAINTS = StringConstraints(
-    min_length=5,
-    max_length=255
-)
+PASSWORD_CONSTRAINTS = StringConstraints(min_length=5, max_length=255)
 
 
 class UserBase(BaseSchema):
@@ -29,7 +26,7 @@ class UserCreate(UserBase):
         json_schema_extra={
             "example": {
                 "login": "JohnDoe",  # Will be converted to lowercase
-                "password": "SecretPassword123!"
+                "password": "SecretPassword123!",
             }
         }
     )
@@ -60,7 +57,7 @@ class UserUpdate(BaseUpdateSchema):
             "example": {
                 "login": "JohnDoe_New",  # Will be converted to lowercase
                 "password": "NewPassword456!",
-                "base_currency_id": 2
+                "base_currency_id": 2,
             }
         }
     )

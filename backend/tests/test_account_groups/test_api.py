@@ -6,10 +6,7 @@ from backend.app.models import User
 
 def test_account_group_api(client: TestClient, session: Session, test_user: User):
     # Create
-    response = client.post(
-        "/api/account-groups",
-        json={"name": "API Group", "note": "API Note"}
-    )
+    response = client.post("/api/account-groups", json={"name": "API Group", "note": "API Note"})
     assert response.status_code == 201
     data = response.json()
     assert data["name"] == "API Group"
@@ -27,10 +24,7 @@ def test_account_group_api(client: TestClient, session: Session, test_user: User
     assert len(response.json()) >= 1
 
     # Update
-    response = client.patch(
-        f"/api/account-groups/{group_id}",
-        json={"name": "New Name"}
-    )
+    response = client.patch(f"/api/account-groups/{group_id}", json={"name": "New Name"})
     assert response.status_code == 200
     assert response.json()["name"] == "New Name"
 

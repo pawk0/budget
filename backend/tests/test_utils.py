@@ -12,6 +12,7 @@ def test_utcnow():
     now = utcnow()
     assert now.tzinfo == UTC
 
+
 def test_transactional_session_success(session: Session):
     with transactional_session(session):
         user = User(login="trans_user", password_hash="hash")
@@ -19,8 +20,10 @@ def test_transactional_session_success(session: Session):
 
     # Should be committed
     from sqlmodel import select
+
     db_user = session.exec(select(User).where(User.login == "trans_user")).first()
     assert db_user is not None
+
 
 def test_transactional_session_http_exception(session: Session):
     with pytest.raises(HTTPException):
@@ -31,8 +34,10 @@ def test_transactional_session_http_exception(session: Session):
 
     # Should be rolled back
     from sqlmodel import select
+
     db_user = session.exec(select(User).where(User.login == "fail_user")).first()
     assert db_user is None
+
 
 def test_transactional_session_generic_exception(session: Session):
     with pytest.raises(HTTPException):
@@ -43,6 +48,7 @@ def test_transactional_session_generic_exception(session: Session):
 
     # Should be rolled back
     from sqlmodel import select
+
     db_user = session.exec(select(User).where(User.login == "fail_user_2")).first()
     assert db_user is None
 

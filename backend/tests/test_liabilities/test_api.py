@@ -17,25 +17,36 @@ def test_setup(session: Session, test_user: User):
     session.add(prod_cat)
     session.flush()
 
-    product = Product(user_id=test_user.id, name="Liability API Prod", product_category_id=prod_cat.id, package_size=Decimal("1"), unit="pcs", barcode=None)
+    product = Product(
+        user_id=test_user.id,
+        name="Liability API Prod",
+        product_category_id=prod_cat.id,
+        package_size=Decimal("1"),
+        unit="pcs",
+        barcode=None,
+    )
     session.add(product)
 
     session.commit()
     return cat, product
 
+
 def test_liability_api(client: TestClient, test_user: User, test_setup):
     cat, product = test_setup
 
     # Create Liability
-    response = client.post("/api/liabilities", json={
-        "liability_category_id": cat.id,
-        "transaction_currency_id": test_user.base_currency_id,
-        "product_id": product.id,
-        "name": "Macbook HP",
-        "principal_amount": "5000.00",
-        "liability_date": datetime.now(UTC).isoformat(),
-        "note": "0% APR"
-    })
+    response = client.post(
+        "/api/liabilities",
+        json={
+            "liability_category_id": cat.id,
+            "transaction_currency_id": test_user.base_currency_id,
+            "product_id": product.id,
+            "name": "Macbook HP",
+            "principal_amount": "5000.00",
+            "liability_date": datetime.now(UTC).isoformat(),
+            "note": "0% APR",
+        },
+    )
     assert response.status_code == 201
     liability_id = response.json()["id"]
 

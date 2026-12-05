@@ -24,7 +24,7 @@ class BankAccountCreate(BankAccountBase):
                 "name": "Savings Account",
                 "note": "Main savings account",
                 "is_included_in_total": True,
-                "is_visible": True
+                "is_visible": True,
             }
         }
     )
@@ -70,7 +70,7 @@ class BankAccountUpdate(BaseUpdateSchema):
             "example": {
                 "name": "Premium Savings Account",
                 "note": "Upgraded savings account with better interest rate",
-                "is_included_in_total": True
+                "is_included_in_total": True,
             }
         }
     )

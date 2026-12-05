@@ -1,10 +1,22 @@
 from fastapi import APIRouter
 
 from . import (
-    auth, users, currencies, account_groups,
-    bank_accounts, product_categories, products, shops,
-    income_categories, incomes, transfers, expenses, tags,
-    liability_categories, liabilities, health
+    auth,
+    users,
+    currencies,
+    account_groups,
+    bank_accounts,
+    product_categories,
+    products,
+    shops,
+    income_categories,
+    incomes,
+    transfers,
+    expenses,
+    tags,
+    liability_categories,
+    liabilities,
+    health,
 )
 
 router = APIRouter(prefix="/api")

@@ -22,7 +22,7 @@ class ExpenseCreate(ExpenseBase):
                 "shop_id": 1,
                 "transaction_currency_id": 1,
                 "expense_date": "2024-02-16T10:00:00Z",
-                "note": "Weekly grocery shopping"
+                "note": "Weekly grocery shopping",
             }
         }
     )
@@ -59,13 +59,7 @@ class ExpenseUpdate(BaseUpdateSchema):
     expense_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
     note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
 
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "note": "Added some items to the grocery list"
-            }
-        }
-    )
+    model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
 
 
 # Expense Payment Split Schemas
@@ -102,7 +96,7 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
                 "bank_account_id": 1,
                 "amount_in_transaction_currency": "100.00",
                 "amount_in_bank_account_currency": "100.00",
-                "amount_in_user_currency": "100.00"
+                "amount_in_user_currency": "100.00",
             }
         }
     )
@@ -133,13 +127,7 @@ class ExpenseItemBase(BaseSchema):
 
 class ExpenseItemCreate(ExpenseItemBase):
     model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "product_id": 1,
-                "quantity": "2.000",
-                "unit_price": "3.99"
-            }
-        }
+        json_schema_extra={"example": {"product_id": 1, "quantity": "2.000", "unit_price": "3.99"}}
     )
 
 
@@ -162,7 +150,7 @@ class ExpenseItemResponse(ExpenseItemBase):
                 "unit_price": "3.99",
                 "total_price": "7.98",
                 "unit_price_in_user_currency": "3.99",
-                "total_price_in_user_currency": "7.98"
+                "total_price_in_user_currency": "7.98",
             }
         }
     )
@@ -173,11 +161,4 @@ class ExpenseItemUpdate(BaseUpdateSchema):
     quantity: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4)]
     unit_price: OptionalNotNull[MONETARY_FIELD]
 
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "quantity": "3.000",
-                "unit_price": "3.99"
-            }
-        }
-    )
+    model_config = ConfigDict(json_schema_extra={"example": {"quantity": "3.000", "unit_price": "3.99"}})

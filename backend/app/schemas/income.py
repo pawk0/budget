@@ -26,7 +26,7 @@ class IncomeCreate(IncomeBase):
                 "amount_in_transaction_currency": "5000.00",
                 "amount_in_bank_account_currency": "5000.00",
                 "income_date": "2024-02-16T10:00:00Z",
-                "note": "Monthly salary for February"
+                "note": "Monthly salary for February",
             }
         }
     )
@@ -73,7 +73,7 @@ class IncomeUpdate(BaseUpdateSchema):
                 "amount_in_transaction_currency": "5500.00",
                 "amount_in_user_currency": "5500.00",
                 "amount_in_bank_account_currency": "5500.00",
-                "note": "Updated salary amount for February"
+                "note": "Updated salary amount for February",
             }
         }
     )

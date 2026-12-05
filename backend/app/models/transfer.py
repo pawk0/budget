@@ -19,13 +19,23 @@ class Transfer(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
     from_account_id: int = Field(
-        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Source bank account")
+        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Source bank account"
+    )
     to_account_id: int = Field(
-        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Destination bank account")
-    amount_in_source_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                               description="Amount deducted from source account (in source account currency)")
-    amount_in_destination_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                    description="Amount credited to destination account (in destination account currency)")
+        foreign_key="bank_accounts.id", nullable=False, ondelete="RESTRICT", description="Destination bank account"
+    )
+    amount_in_source_currency: Decimal = Field(
+        max_digits=15,
+        decimal_places=2,
+        nullable=False,
+        description="Amount deducted from source account (in source account currency)",
+    )
+    amount_in_destination_currency: Decimal = Field(
+        max_digits=15,
+        decimal_places=2,
+        nullable=False,
+        description="Amount credited to destination account (in destination account currency)",
+    )
     transfer_date: datetime = Field(default_factory=utcnow, nullable=False, description="Transfer creation timestamp")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
@@ -35,15 +45,15 @@ class Transfer(SQLModel, table=True):
         back_populates="transfers_from",
         sa_relationship_kwargs={
             "foreign_keys": "[Transfer.from_account_id]",
-            "primaryjoin": "Transfer.from_account_id == BankAccount.id"
-        }
+            "primaryjoin": "Transfer.from_account_id == BankAccount.id",
+        },
     )
     to_account: "BankAccount" = Relationship(
         back_populates="transfers_to",
         sa_relationship_kwargs={
             "foreign_keys": "[Transfer.to_account_id]",
-            "primaryjoin": "Transfer.to_account_id == BankAccount.id"
-        }
+            "primaryjoin": "Transfer.to_account_id == BankAccount.id",
+        },
     )
     tags: list["Tag"] = Relationship(back_populates="transfers", link_model=TransferTag)
 

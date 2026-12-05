@@ -13,6 +13,7 @@ def test_cat(session: Session, test_user: User):
     session.refresh(cat)
     return cat
 
+
 def test_create_product_api(client: TestClient, test_cat: ProductCategory, test_user: User):
     response = client.post(
         "/api/products",
@@ -21,11 +22,12 @@ def test_create_product_api(client: TestClient, test_cat: ProductCategory, test_
             "barcode": None,
             "product_category_id": test_cat.id,
             "package_size": 1.0,
-            "unit": "L"
-        }
+            "unit": "L",
+        },
     )
     assert response.status_code == 201
     assert response.json()["name"] == "API Milk"
+
 
 def test_get_product_api(client: TestClient, session: Session, test_cat: ProductCategory, test_user: User):
     product = Product(
@@ -34,7 +36,7 @@ def test_get_product_api(client: TestClient, session: Session, test_cat: Product
         barcode=None,
         product_category_id=test_cat.id,
         package_size=1.0,
-        unit="pcs"
+        unit="pcs",
     )
     session.add(product)
     session.commit()
@@ -43,6 +45,7 @@ def test_get_product_api(client: TestClient, session: Session, test_cat: Product
     assert response.status_code == 200
     assert response.json()["name"] == "Get API P"
 
+
 def test_get_products_api(client: TestClient, session: Session, test_cat: ProductCategory, test_user: User):
     product = Product(
         user_id=test_user.id,
@@ -50,7 +53,7 @@ def test_get_products_api(client: TestClient, session: Session, test_cat: Produc
         barcode=None,
         product_category_id=test_cat.id,
         package_size=1.0,
-        unit="pcs"
+        unit="pcs",
     )
     session.add(product)
     session.commit()
@@ -59,6 +62,7 @@ def test_get_products_api(client: TestClient, session: Session, test_cat: Produc
     assert response.status_code == 200
     assert len(response.json()) >= 1
 
+
 def test_update_product_api(client: TestClient, session: Session, test_cat: ProductCategory, test_user: User):
     product = Product(
         user_id=test_user.id,
@@ -66,17 +70,15 @@ def test_update_product_api(client: TestClient, session: Session, test_cat: Prod
         barcode=None,
         product_category_id=test_cat.id,
         package_size=1.0,
-        unit="pcs"
+        unit="pcs",
     )
     session.add(product)
     session.commit()
 
-    response = client.patch(
-        f"/api/products/{product.id}",
-        json={"name": "New Name API"}
-    )
+    response = client.patch(f"/api/products/{product.id}", json={"name": "New Name API"})
     assert response.status_code == 200
     assert response.json()["name"] == "New Name API"
+
 
 def test_delete_product_api(client: TestClient, session: Session, test_cat: ProductCategory, test_user: User):
     product = Product(
@@ -85,7 +87,7 @@ def test_delete_product_api(client: TestClient, session: Session, test_cat: Prod
         barcode=None,
         product_category_id=test_cat.id,
         package_size=1.0,
-        unit="pcs"
+        unit="pcs",
     )
     session.add(product)
     session.commit()

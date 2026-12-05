@@ -23,9 +23,7 @@ class LiabilityCategory(SQLModel, table=True):
     name: str = Field(min_length=3, max_length=30, nullable=False)  # e.g. "Hire Purchase", "Cash Loan"
     note: str = Field(default="", max_length=1000, nullable=False)
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_liability_category_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_liability_category_user_name"),)
 
     user: "User" = Relationship(back_populates="liability_categories")
     liabilities: list["Liability"] = Relationship(back_populates="liability_category", passive_deletes="all")
@@ -39,8 +37,12 @@ class Liability(SQLModel, table=True):
     transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT")
     product_id: Optional[int] = Field(default=None, foreign_key="products.id", nullable=True, ondelete="SET NULL")
     name: str = Field(min_length=3, max_length=100, nullable=False)  # e.g. "iPhone 15 Pro - MediaExpert HP"
-    principal_amount: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                      description="Original borrowed/financed amount, excluding interest")
+    principal_amount: Decimal = Field(
+        max_digits=15,
+        decimal_places=2,
+        nullable=False,
+        description="Original borrowed/financed amount, excluding interest",
+    )
     liability_date: datetime = Field(default_factory=utcnow, nullable=False)
     note: str = Field(default="", max_length=1000, nullable=False)
 
@@ -63,9 +65,9 @@ class Liability(SQLModel, table=True):
     @property
     def total_repaid(self) -> Decimal:
         """Sum of all linked expense payments (installments / repayments)."""
-        total = sum((s.amount_in_transaction_currency
-                     for e in self.expenses
-                     for s in e.expense_payment_splits), Decimal("0.00"))
+        total = sum(
+            (s.amount_in_transaction_currency for e in self.expenses for s in e.expense_payment_splits), Decimal("0.00")
+        )
         return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @computed_field

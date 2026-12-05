@@ -10,17 +10,11 @@ from backend.app.schemas import UserCreate, UserResponse, UserUpdate
 from backend.app.security import get_current_user
 from backend.app.utils import transactional_session
 
-router = APIRouter(
-    prefix="/users",
-    tags=["users"]
-)
+router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_user(
-        user: UserCreate,
-        session: Session = Depends(get_session)
-):
+def create_user(user: UserCreate, session: Session = Depends(get_session)):
     """Create a new user."""
 
     with transactional_session(session, error_message="Failed to create User"):
@@ -30,18 +24,16 @@ def create_user(
 
 
 @router.get("/me", response_model=UserResponse)
-def read_users_me(
-        current_user: Annotated[User, Depends(get_current_user)]
-):
+def read_users_me(current_user: Annotated[User, Depends(get_current_user)]):
     """Get current user information."""
     return current_user
 
 
 @router.patch("/me", response_model=UserResponse)
 def update_user(
-        user_update: UserUpdate,
-        current_user: Annotated[User, Depends(get_current_user)],
-        session: Session = Depends(get_session)
+    user_update: UserUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Session = Depends(get_session),
 ):
     """Update a user."""
     with transactional_session(session, error_message="Failed to update User"):

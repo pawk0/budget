@@ -10,79 +10,56 @@ from ..utils import utcnow
 
 
 def validate_currency_data_duplicates(
-        session: Session,
-        user_id: int,
-        currency_data: CurrencyCreate | CurrencyUpdate,
-        currency_id: int | None = None
+    session: Session, user_id: int, currency_data: CurrencyCreate | CurrencyUpdate, currency_id: int | None = None
 ) -> None:
     """
     Validate currency data to ensure no duplication of name or ISO code.
     If currency_id is provided, exclude that currency from the check (useful for updates).
     """
-    name = getattr(currency_data, 'name', None)
-    iso_code = getattr(currency_data, 'iso_code', None)
+    name = getattr(currency_data, "name", None)
+    iso_code = getattr(currency_data, "iso_code", None)
 
     # Check for duplicate name
     if name:
-        statement = select(Currency).where(
-            Currency.user_id == user_id,
-            Currency.name == name
-        )
+        statement = select(Currency).where(Currency.user_id == user_id, Currency.name == name)
         if currency_id is not None:
             statement = statement.where(Currency.id != currency_id)
         existing_currency = session.exec(statement).first()
         if existing_currency:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A currency with this name already exists."
+                status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this name already exists."
             )
 
     # Check for duplicate ISO code
     if iso_code:
-        statement = select(Currency).where(
-            Currency.user_id == user_id,
-            Currency.iso_code == iso_code
-        )
+        statement = select(Currency).where(Currency.user_id == user_id, Currency.iso_code == iso_code)
         if currency_id is not None:
             statement = statement.where(Currency.id != currency_id)
         existing_currency = session.exec(statement).first()
         if existing_currency:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A currency with this ISO code already exists."
+                status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this ISO code already exists."
             )
 
 
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     """Get a specific currency by ID for a user."""
-    statement = select(Currency).where(
-        Currency.user_id == user_id,
-        Currency.id == currency_id
-    )
+    statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
     currency = session.exec(statement).first()
 
     if not currency:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Currency not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
     return currency
 
 
 def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     """Get all currencies for a user."""
-    statement = select(Currency).where(
-        Currency.user_id == user_id
-    )
+    statement = select(Currency).where(Currency.user_id == user_id)
     currencies = session.exec(statement).all()
     return currencies
 
 
-def create_currency(
-        session: Session,
-        user_id: int,
-        currency: CurrencyCreate
-) -> Currency:
+def create_currency(session: Session, user_id: int, currency: CurrencyCreate) -> Currency:
     """Create a new currency for a user."""
     validate_currency_data_duplicates(session, user_id, currency)
 
@@ -97,12 +74,7 @@ def create_currency(
     return db_currency
 
 
-def update_currency(
-        session: Session,
-        user_id: int,
-        currency_id: int,
-        currency_update: CurrencyUpdate
-) -> Currency:
+def update_currency(session: Session, user_id: int, currency_id: int, currency_update: CurrencyUpdate) -> Currency:
     """Update a currency."""
     db_currency: Currency = get_currency(session, user_id, currency_id)
     validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
@@ -118,22 +90,20 @@ def update_currency(
         # Prevent updating exchange rate of User's base currency
         if "exchange_rate" in update_data and update_data["exchange_rate"] != Decimal("1.0"):
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Base currency exchange rate must remain 1.0"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Base currency exchange rate must remain 1.0"
             )
 
         # Prevent changing user's base currency to custom currency
         if "is_custom" in update_data and update_data["is_custom"] is True:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Base currency cannot be changed to custom currency"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Base currency cannot be changed to custom currency"
             )
 
     # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
     if not db_currency.is_custom and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Currency cannot be modified as it has linked transactions, accounts, or expenses."
+            detail="Currency cannot be modified as it has linked transactions, accounts, or expenses.",
         )
 
     # Update fields
@@ -155,40 +125,32 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
     user = session.exec(statement).first()
 
     if user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete base currency"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete base currency")
 
     # Check for associated bank accounts
     if currency.bank_accounts:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete currency that has associated bank accounts"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete currency that has associated bank accounts"
         )
 
     # Check for associated incomes
     if currency.incomes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete currency that has associated income transactions"
+            detail="Cannot delete currency that has associated income transactions",
         )
 
     # Check for associated expenses
     if currency.expenses:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete currency that has associated expense transactions"
+            detail="Cannot delete currency that has associated expense transactions",
         )
 
     session.delete(currency)
 
 
-def update_currency_rates(
-        session: Session,
-        user_id: int,
-        bulk_update: CurrencyBulkRateUpdate
-) -> list[Currency]:
+def update_currency_rates(session: Session, user_id: int, bulk_update: CurrencyBulkRateUpdate) -> list[Currency]:
     """
     Update exchange rates for multiple currencies.
     Excludes base and custom currencies.
@@ -197,17 +159,14 @@ def update_currency_rates(
     statement = select(User).where(User.id == user_id)
     user = session.exec(statement).first()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     base_currency_id = user.base_currency_id
 
     # Get all non-custom, non-base currencies for the user
     statement = select(Currency).where(
         Currency.user_id == user_id,
         Currency.is_custom == False,  # noqa: E712 (SQL expression)
-        Currency.id != base_currency_id
+        Currency.id != base_currency_id,
     )
     eligible_currencies = session.exec(statement).all()
     eligible_map = {c.iso_code: c for c in eligible_currencies}

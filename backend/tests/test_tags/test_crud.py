@@ -27,6 +27,7 @@ def test_setup(session: Session, test_user: User):
     session.commit()
     return tag
 
+
 def test_tag_crud(session: Session, test_user: User):
     tag_in = TagCreate(name="New Tag", note="Tag Note")
     tag = create_tag(session, test_user.id, tag_in)
@@ -44,6 +45,7 @@ def test_tag_crud(session: Session, test_user: User):
     with pytest.raises(HTTPException):
         get_tag(session, test_user.id, tag.id)
 
+
 def test_tag_associations_crud(session: Session, test_user: User, test_setup):
     tag = test_setup
 
@@ -51,12 +53,21 @@ def test_tag_associations_crud(session: Session, test_user: User, test_setup):
     group = AccountGroup(user_id=test_user.id, name="Tag Group")
     session.add(group)
     session.flush()
-    account = BankAccount(user_id=test_user.id, name="Tag Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    account = BankAccount(
+        user_id=test_user.id, name="Tag Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
     session.add(account)
     cat = IncomeCategory(user_id=test_user.id, name="Tag Cat")
     session.add(cat)
     session.flush()
-    income = Income(user_id=test_user.id, bank_account_id=account.id, income_category_id=cat.id, transaction_currency_id=test_user.base_currency_id, amount_in_transaction_currency=10, amount_in_bank_account_currency=10)
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=cat.id,
+        transaction_currency_id=test_user.base_currency_id,
+        amount_in_transaction_currency=10,
+        amount_in_bank_account_currency=10,
+    )
     session.add(income)
     session.commit()
 
@@ -83,10 +94,18 @@ def test_tag_associations_crud(session: Session, test_user: User, test_setup):
     session.commit()
 
     # Transfer Tag
-    acc2 = BankAccount(user_id=test_user.id, name="Tag Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    acc2 = BankAccount(
+        user_id=test_user.id, name="Tag Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
     session.add(acc2)
     session.flush()
-    transfer = Transfer(user_id=test_user.id, from_account_id=account.id, to_account_id=acc2.id, amount_in_source_currency=5, amount_in_destination_currency=5)
+    transfer = Transfer(
+        user_id=test_user.id,
+        from_account_id=account.id,
+        to_account_id=acc2.id,
+        amount_in_source_currency=5,
+        amount_in_destination_currency=5,
+    )
     session.add(transfer)
     session.commit()
 
@@ -95,6 +114,7 @@ def test_tag_associations_crud(session: Session, test_user: User, test_setup):
     assert len(get_transfer_tags(session, test_user.id, transfer.id)) == 1
     remove_transfer_tag(session, test_user.id, transfer.id, tag.id)
     session.commit()
+
 
 def test_tag_crud_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException) as exc:
@@ -110,6 +130,7 @@ def test_tag_crud_errors(session: Session, test_user: User, test_setup):
     with pytest.raises(HTTPException) as exc:
         update_tag(session, test_user.id, tag2.id, TagUpdate(name="Test Tag"))
     assert exc.value.status_code == 400
+
 
 def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     tag = test_setup
@@ -129,12 +150,21 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     group = AccountGroup(user_id=test_user.id, name="Error Group")
     session.add(group)
     session.flush()
-    account = BankAccount(user_id=test_user.id, name="Error Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    account = BankAccount(
+        user_id=test_user.id, name="Error Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
     session.add(account)
     cat = IncomeCategory(user_id=test_user.id, name="Error Cat")
     session.add(cat)
     session.flush()
-    income = Income(user_id=test_user.id, bank_account_id=account.id, income_category_id=cat.id, transaction_currency_id=test_user.base_currency_id, amount_in_transaction_currency=10, amount_in_bank_account_currency=10)
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=cat.id,
+        transaction_currency_id=test_user.base_currency_id,
+        amount_in_transaction_currency=10,
+        amount_in_bank_account_currency=10,
+    )
     session.add(income)
     session.commit()
 
@@ -188,12 +218,22 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     assert exc.value.detail == "Tag association not found"
 
     # Transfer Tag Association Error Cases
-    acc1 = BankAccount(user_id=test_user.id, name="Error Acc 1", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
-    acc2 = BankAccount(user_id=test_user.id, name="Error Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    acc1 = BankAccount(
+        user_id=test_user.id, name="Error Acc 1", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
+    acc2 = BankAccount(
+        user_id=test_user.id, name="Error Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
     session.add(acc1)
     session.add(acc2)
     session.flush()
-    transfer = Transfer(user_id=test_user.id, from_account_id=acc1.id, to_account_id=acc2.id, amount_in_source_currency=5, amount_in_destination_currency=5)
+    transfer = Transfer(
+        user_id=test_user.id,
+        from_account_id=acc1.id,
+        to_account_id=acc2.id,
+        amount_in_source_currency=5,
+        amount_in_destination_currency=5,
+    )
     session.add(transfer)
     session.commit()
     with pytest.raises(HTTPException):

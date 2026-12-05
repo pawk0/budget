@@ -23,6 +23,7 @@ def test_create_account_group_crud(session: Session, test_user: User):
     assert group.note == "Test Note"
     assert group.user_id == test_user.id
 
+
 def test_create_duplicate_account_group_crud(session: Session, test_user: User):
     group_in = AccountGroupCreate(name="Duplicate Group")
     create_account_group(session, test_user.id, group_in)
@@ -33,6 +34,7 @@ def test_create_duplicate_account_group_crud(session: Session, test_user: User):
     assert exc.value.status_code == 400
     assert "already exists" in exc.value.detail
 
+
 def test_get_account_group_crud(session: Session, test_user: User):
     group_in = AccountGroupCreate(name="Get Group")
     group = create_account_group(session, test_user.id, group_in)
@@ -42,10 +44,12 @@ def test_get_account_group_crud(session: Session, test_user: User):
     assert fetched_group.id == group.id
     assert fetched_group.name == "Get Group"
 
+
 def test_get_nonexistent_account_group_crud(session: Session, test_user: User):
     with pytest.raises(HTTPException) as exc:
         get_account_group(session, test_user.id, 999)
     assert exc.value.status_code == 404
+
 
 def test_get_account_groups_crud(session: Session, test_user: User):
     group_in1 = AccountGroupCreate(name="Group 1")
@@ -59,6 +63,7 @@ def test_get_account_groups_crud(session: Session, test_user: User):
     assert any(g.name == "Group 1" for g in groups)
     assert any(g.name == "Group 2" for g in groups)
 
+
 def test_update_account_group_crud(session: Session, test_user: User):
     group_in = AccountGroupCreate(name="Original Name")
     group = create_account_group(session, test_user.id, group_in)
@@ -71,6 +76,7 @@ def test_update_account_group_crud(session: Session, test_user: User):
     assert updated_group.name == "Updated Name"
     assert updated_group.note == "Updated Note"
 
+
 def test_update_account_group_duplicate_name_crud(session: Session, test_user: User):
     create_account_group(session, test_user.id, AccountGroupCreate(name="Group 1"))
     group2 = create_account_group(session, test_user.id, AccountGroupCreate(name="Group 2"))
@@ -80,6 +86,7 @@ def test_update_account_group_duplicate_name_crud(session: Session, test_user: U
     with pytest.raises(HTTPException) as exc:
         update_account_group(session, test_user.id, group2.id, update_in)
     assert exc.value.status_code == 400
+
 
 def test_delete_account_group_crud(session: Session, test_user: User):
     group = create_account_group(session, test_user.id, AccountGroupCreate(name="To Delete"))
@@ -92,6 +99,7 @@ def test_delete_account_group_crud(session: Session, test_user: User):
         get_account_group(session, test_user.id, group.id)
     assert exc.value.status_code == 404
 
+
 def test_delete_account_group_with_accounts_crud(session: Session, test_user: User):
     group = create_account_group(session, test_user.id, AccountGroupCreate(name="Has Accounts"))
     session.commit()
@@ -100,7 +108,7 @@ def test_delete_account_group_with_accounts_crud(session: Session, test_user: Us
         name="Test Account",
         user_id=test_user.id,
         bank_account_group_id=group.id,
-        currency_id=test_user.base_currency_id
+        currency_id=test_user.base_currency_id,
     )
     session.add(account)
     session.commit()

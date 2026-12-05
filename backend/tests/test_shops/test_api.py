@@ -8,10 +8,13 @@ def test_get_shops_empty(client, test_user):
     assert response.json() == []
 
 
-@pytest.mark.parametrize("data,expected_status", [
-    ({"name": "Good Shop", "note": "Valid note"}, status.HTTP_201_CREATED),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
+@pytest.mark.parametrize(
+    "data,expected_status",
+    [
+        ({"name": "Good Shop", "note": "Valid note"}, status.HTTP_201_CREATED),
+        ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
 def test_create_shop_various_inputs(client, data, expected_status):
     response = client.post("/api/shops", json=data)
     assert response.status_code == expected_status
@@ -33,10 +36,13 @@ def test_get_single_shop(client, test_user):
     assert data["note"] == "Test note"
 
 
-@pytest.mark.parametrize("update_data,expected_status", [
-    ({"name": "New Name", "note": "New note"}, status.HTTP_200_OK),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
+@pytest.mark.parametrize(
+    "update_data,expected_status",
+    [
+        ({"name": "New Name", "note": "New note"}, status.HTTP_200_OK),
+        ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
 def test_update_shop(client, test_user, update_data, expected_status):
     # Create initial shop
     create_res = client.post("/api/shops", json={"name": "Old Name", "note": "Original note"})
@@ -90,7 +96,7 @@ def test_shop_operations_unauthorized(client):
         ("GET", "/api/shops/1", None),
         ("POST", "/api/shops", {"name": "Test"}),
         ("PATCH", "/api/shops/1", {"name": "Test"}),
-        ("DELETE", "/api/shops/1", None)
+        ("DELETE", "/api/shops/1", None),
     ]
 
     for method, url, data in test_data:

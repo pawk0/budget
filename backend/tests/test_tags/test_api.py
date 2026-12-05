@@ -13,6 +13,7 @@ def test_tag(session: Session, test_user: User):
     session.refresh(tag)
     return tag
 
+
 def test_tag_api(client: TestClient, test_user: User, test_tag: Tag):
     # Get Tag
     response = client.get(f"/api/tags/{test_tag.id}")
@@ -35,17 +36,27 @@ def test_tag_api(client: TestClient, test_user: User, test_tag: Tag):
     response = client.delete(f"/api/tags/{test_tag.id}")
     assert response.status_code == 204
 
+
 def test_tag_associations_api(client: TestClient, session: Session, test_user: User, test_tag: Tag):
     # Setup Income
     group = AccountGroup(user_id=test_user.id, name="Tag API Group")
     session.add(group)
     session.flush()
-    account = BankAccount(user_id=test_user.id, name="Tag API Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    account = BankAccount(
+        user_id=test_user.id, name="Tag API Acc", bank_account_group_id=group.id, currency_id=test_user.base_currency_id
+    )
     session.add(account)
     cat = IncomeCategory(user_id=test_user.id, name="Tag API Cat")
     session.add(cat)
     session.flush()
-    income = Income(user_id=test_user.id, bank_account_id=account.id, income_category_id=cat.id, transaction_currency_id=test_user.base_currency_id, amount_in_transaction_currency=10, amount_in_bank_account_currency=10)
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=cat.id,
+        transaction_currency_id=test_user.base_currency_id,
+        amount_in_transaction_currency=10,
+        amount_in_bank_account_currency=10,
+    )
     session.add(income)
     session.commit()
 
@@ -61,6 +72,7 @@ def test_tag_associations_api(client: TestClient, session: Session, test_user: U
     # Remove Income Tag
     response = client.delete(f"/api/incomes/{income.id}/tags/{test_tag.id}")
     assert response.status_code == 204
+
 
 def test_expense_tag_api(client: TestClient, session: Session, test_user: User, test_tag: Tag):
     # Setup Expense
@@ -84,17 +96,34 @@ def test_expense_tag_api(client: TestClient, session: Session, test_user: User, 
     response = client.delete(f"/api/expenses/{expense.id}/tags/{test_tag.id}")
     assert response.status_code == 204
 
+
 def test_transfer_tag_api(client: TestClient, session: Session, test_user: User, test_tag: Tag):
     # Setup Transfer
     group = AccountGroup(user_id=test_user.id, name="Tag API Group 2")
     session.add(group)
     session.flush()
-    acc1 = BankAccount(user_id=test_user.id, name="Tag API Acc 1", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
-    acc2 = BankAccount(user_id=test_user.id, name="Tag API Acc 2", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    acc1 = BankAccount(
+        user_id=test_user.id,
+        name="Tag API Acc 1",
+        bank_account_group_id=group.id,
+        currency_id=test_user.base_currency_id,
+    )
+    acc2 = BankAccount(
+        user_id=test_user.id,
+        name="Tag API Acc 2",
+        bank_account_group_id=group.id,
+        currency_id=test_user.base_currency_id,
+    )
     session.add(acc1)
     session.add(acc2)
     session.flush()
-    transfer = Transfer(user_id=test_user.id, from_account_id=acc1.id, to_account_id=acc2.id, amount_in_source_currency=5, amount_in_destination_currency=5)
+    transfer = Transfer(
+        user_id=test_user.id,
+        from_account_id=acc1.id,
+        to_account_id=acc2.id,
+        amount_in_source_currency=5,
+        amount_in_destination_currency=5,
+    )
     session.add(transfer)
     session.commit()
 
@@ -111,17 +140,30 @@ def test_transfer_tag_api(client: TestClient, session: Session, test_user: User,
     response = client.delete(f"/api/transfers/{transfer.id}/tags/{test_tag.id}")
     assert response.status_code == 204
 
+
 def test_get_tag_assoc_api(client: TestClient, session: Session, test_user: User, test_tag: Tag):
     # Setup Income
     group = AccountGroup(user_id=test_user.id, name="Tag API Group 3")
     session.add(group)
     session.flush()
-    account = BankAccount(user_id=test_user.id, name="Tag API Acc 3", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    account = BankAccount(
+        user_id=test_user.id,
+        name="Tag API Acc 3",
+        bank_account_group_id=group.id,
+        currency_id=test_user.base_currency_id,
+    )
     session.add(account)
     cat = IncomeCategory(user_id=test_user.id, name="Tag API Cat 3")
     session.add(cat)
     session.flush()
-    income = Income(user_id=test_user.id, bank_account_id=account.id, income_category_id=cat.id, transaction_currency_id=test_user.base_currency_id, amount_in_transaction_currency=10, amount_in_bank_account_currency=10)
+    income = Income(
+        user_id=test_user.id,
+        bank_account_id=account.id,
+        income_category_id=cat.id,
+        transaction_currency_id=test_user.base_currency_id,
+        amount_in_transaction_currency=10,
+        amount_in_bank_account_currency=10,
+    )
     session.add(income)
     session.commit()
 
@@ -147,10 +189,21 @@ def test_get_tag_assoc_api(client: TestClient, session: Session, test_user: User
     assert response.status_code == 200
 
     # Test Transfer association get
-    acc2 = BankAccount(user_id=test_user.id, name="Tag API Acc 4", bank_account_group_id=group.id, currency_id=test_user.base_currency_id)
+    acc2 = BankAccount(
+        user_id=test_user.id,
+        name="Tag API Acc 4",
+        bank_account_group_id=group.id,
+        currency_id=test_user.base_currency_id,
+    )
     session.add(acc2)
     session.flush()
-    transfer = Transfer(user_id=test_user.id, from_account_id=account.id, to_account_id=acc2.id, amount_in_source_currency=5, amount_in_destination_currency=5)
+    transfer = Transfer(
+        user_id=test_user.id,
+        from_account_id=account.id,
+        to_account_id=acc2.id,
+        amount_in_source_currency=5,
+        amount_in_destination_currency=5,
+    )
     session.add(transfer)
     session.commit()
     client.post(f"/api/transfers/{transfer.id}/tags/{test_tag.id}")

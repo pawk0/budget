@@ -7,10 +7,13 @@ from sqlmodel import Session, select
 from backend.app.models import Currency, User
 
 
-@pytest.mark.parametrize("user_data, expected_status", [
-    ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
-    ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
+@pytest.mark.parametrize(
+    "user_data, expected_status",
+    [
+        ({"login": "NewUser", "password": "ValidPass123"}, status.HTTP_201_CREATED),
+        ({"login": "us", "password": "ValidPass123"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
 def test_create_user(client, session: Session, user_data, expected_status):
     response = client.post("/api/users", json=user_data)
     assert response.status_code == expected_status
@@ -18,34 +21,27 @@ def test_create_user(client, session: Session, user_data, expected_status):
     if expected_status == status.HTTP_201_CREATED:
         # Verify lowercase conversion and user creation
         expected_login = user_data["login"].lower()
-        user = session.exec(
-            select(User).where(User.login == expected_login)
-        ).first()
+        user = session.exec(select(User).where(User.login == expected_login)).first()
         assert user is not None
         assert user.login == expected_login
 
         # Verify default currency creation
-        currency = session.exec(
-            select(Currency).where(Currency.user_id == user.id)
-        ).first()
+        currency = session.exec(select(Currency).where(Currency.user_id == user.id)).first()
         assert currency.iso_code == "PLN"
 
 
-@pytest.mark.parametrize("duplicate_login", [
-    "testuser",  # Exact match
-    "TESTUSER",  # Uppercase
-    "TestUser",  # Mixed case
-])
+@pytest.mark.parametrize(
+    "duplicate_login",
+    [
+        "testuser",  # Exact match
+        "TESTUSER",  # Uppercase
+        "TestUser",  # Mixed case
+    ],
+)
 def test_create_duplicate_user(client, duplicate_login):
-    client.post("/api/users", json={
-        "login": "testuser",
-        "password": "anypassword"
-    })
+    client.post("/api/users", json={"login": "testuser", "password": "anypassword"})
 
-    response = client.post("/api/users/", json={
-        "login": duplicate_login,
-        "password": "anypassword"
-    })
+    response = client.post("/api/users/", json={"login": duplicate_login, "password": "anypassword"})
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "already registered" in response.json()["detail"]
 
@@ -65,10 +61,13 @@ def test_get_current_user_unauthenticated(client):
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-@pytest.mark.parametrize("update_data, expected_status", [
-    ({"login": "NewLogin"}, status.HTTP_200_OK),
-    ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
+@pytest.mark.parametrize(
+    "update_data, expected_status",
+    [
+        ({"login": "NewLogin"}, status.HTTP_200_OK),
+        ({"login": "a"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
 def test_update_current_user(client, test_user, session: Session, update_data, expected_status):
     user_old_hash = test_user.password_hash
     response = client.patch("/api/users/me", json=update_data)
@@ -89,11 +88,7 @@ def test_update_current_user(client, test_user, session: Session, update_data, e
 def test_update_base_currency(client, test_user, session: Session):
     # Create new valid currency
     new_currency = Currency(
-        name="Euro",
-        iso_code="EUR",
-        exchange_rate=Decimal("4.5"),
-        user_id=test_user.id,
-        is_custom=False
+        name="Euro", iso_code="EUR", exchange_rate=Decimal("4.5"), user_id=test_user.id, is_custom=False
     )
     session.add(new_currency)
     session.commit()
@@ -111,19 +106,14 @@ def test_update_base_currency(client, test_user, session: Session):
             assert currency.exchange_rate == Decimal("1.0")
         else:
             assert currency.exchange_rate == (Decimal("1.0") / Decimal("4.5")).quantize(
-                Decimal("0.00000000"),
-                rounding=ROUND_HALF_UP
+                Decimal("0.00000000"), rounding=ROUND_HALF_UP
             )
 
 
 def test_update_to_invalid_currency(client, test_user, session: Session):
     # Create invalid currency (custom)
     custom_currency = Currency(
-        name="Custom",
-        iso_code="CST",
-        exchange_rate=Decimal("1.0"),
-        user_id=test_user.id,
-        is_custom=True
+        name="Custom", iso_code="CST", exchange_rate=Decimal("1.0"), user_id=test_user.id, is_custom=True
     )
     session.add(custom_currency)
     session.commit()
@@ -151,15 +141,13 @@ def test_user_response_structure(client, test_user):
 
 def test_user_response_case_consistency(client, session):
     # Create new user with mixed case login
-    create_response = client.post(
-        "/api/users",
-        json={"login": "MixedCaseUser", "password": "password"}
-    )
+    create_response = client.post("/api/users", json={"login": "MixedCaseUser", "password": "password"})
     assert create_response.status_code == status.HTTP_201_CREATED
     created_login = create_response.json()["login"]  # Will be lowercase
 
     # Get new access token for the created user
     from backend.app.security import create_access_token
+
     access_token = create_access_token(data={"sub": created_login})
 
     # Update client authentication

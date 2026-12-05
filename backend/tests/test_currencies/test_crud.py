@@ -15,15 +15,15 @@ from backend.app.models import AccountGroup, BankAccount, Expense, Income, Incom
 from backend.app.schemas.currency import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyRateUpdate, CurrencyUpdate
 
 
-@pytest.mark.parametrize("name, iso_code, exchange_rate, is_custom, valid", [
-    ("US Dollar", "USD", "1.0", False, True),
-])
+@pytest.mark.parametrize(
+    "name, iso_code, exchange_rate, is_custom, valid",
+    [
+        ("US Dollar", "USD", "1.0", False, True),
+    ],
+)
 def test_create_currency(session: Session, test_user: User, name, iso_code, exchange_rate, is_custom, valid):
     currency_data = CurrencyCreate(
-        name=name,
-        iso_code=iso_code,
-        exchange_rate=Decimal(exchange_rate),
-        is_custom=is_custom
+        name=name, iso_code=iso_code, exchange_rate=Decimal(exchange_rate), is_custom=is_custom
     )
 
     if valid:
@@ -51,25 +51,25 @@ def test_duplicate_currency_creation(session: Session, test_user: User):
     assert exc.value.status_code == 400
 
 
-@pytest.mark.parametrize("update_data,valid", [
-    ({"name": "New Name"}, True),
-    ({"iso_code": "GBP"}, True),
-    ({"exchange_rate": "1.5"}, True),
-])
+@pytest.mark.parametrize(
+    "update_data,valid",
+    [
+        ({"name": "New Name"}, True),
+        ({"iso_code": "GBP"}, True),
+        ({"exchange_rate": "1.5"}, True),
+    ],
+)
 def test_update_currency(session: Session, test_user: User, update_data, valid):
     # Create initial currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Original",
-        iso_code="ORI",
-        exchange_rate=Decimal(1.0)
-    ))
+    currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="Original", iso_code="ORI", exchange_rate=Decimal(1.0))
+    )
     session.commit()
 
     if valid:
         updated = update_currency(session, test_user.id, currency.id, CurrencyUpdate(**update_data))
         for key, value in update_data.items():
-            assert getattr(updated, key) == (
-                Decimal(value) if key == "exchange_rate" else value)
+            assert getattr(updated, key) == (Decimal(value) if key == "exchange_rate" else value)
     else:
         with pytest.raises(HTTPException) as exc:
             update_currency(session, test_user.id, currency.id, CurrencyUpdate(**update_data))
@@ -79,24 +79,20 @@ def test_update_currency(session: Session, test_user: User, update_data, valid):
 def test_update_base_currency_constraints(session: Session, test_user: User):
     # Try changing exchange rate
     with pytest.raises(HTTPException) as exc:
-        update_currency(session, test_user.id, test_user.base_currency_id,
-                        CurrencyUpdate(exchange_rate=Decimal(2.0)))
+        update_currency(session, test_user.id, test_user.base_currency_id, CurrencyUpdate(exchange_rate=Decimal(2.0)))
     assert "must remain 1.0" in exc.value.detail
 
     # Try marking as custom
     with pytest.raises(HTTPException) as exc:
-        update_currency(session, test_user.id, test_user.base_currency_id,
-                        CurrencyUpdate(is_custom=True))
+        update_currency(session, test_user.id, test_user.base_currency_id, CurrencyUpdate(is_custom=True))
     assert "cannot be changed" in exc.value.detail
 
 
 def test_delete_currency_constraints(session: Session, test_user: User):
     # Create currency with dependencies
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="With Dependencies",
-        iso_code="DEP",
-        exchange_rate=Decimal(1.0)
-    ))
+    currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="With Dependencies", iso_code="DEP", exchange_rate=Decimal(1.0))
+    )
 
     # Create linked bank account and its Account Group
     ag = AccountGroup(
@@ -107,10 +103,7 @@ def test_delete_currency_constraints(session: Session, test_user: User):
     session.flush()
 
     account = BankAccount(
-        name="Test Account",
-        currency_id=currency.id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Test Account", currency_id=currency.id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.commit()
@@ -123,11 +116,9 @@ def test_delete_currency_constraints(session: Session, test_user: User):
 
 def test_delete_currency_with_income(session: Session, test_user: User):
     # Create currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Income Currency",
-        iso_code="INC",
-        exchange_rate=Decimal("1.0")
-    ))
+    currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="Income Currency", iso_code="INC", exchange_rate=Decimal("1.0"))
+    )
     session.add(currency)
     session.flush()
 
@@ -137,10 +128,7 @@ def test_delete_currency_with_income(session: Session, test_user: User):
     session.flush()
 
     account = BankAccount(
-        name="Income Account",
-        currency_id=test_user.base_currency_id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Income Account", currency_id=test_user.base_currency_id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.flush()
@@ -155,7 +143,7 @@ def test_delete_currency_with_income(session: Session, test_user: User):
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -169,11 +157,9 @@ def test_delete_currency_with_income(session: Session, test_user: User):
 
 def test_delete_currency_with_expense(session: Session, test_user: User):
     # Create currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Expense Currency",
-        iso_code="EXP",
-        exchange_rate=Decimal("1.0")
-    ))
+    currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="Expense Currency", iso_code="EXP", exchange_rate=Decimal("1.0"))
+    )
     session.add(currency)
     session.flush()
 
@@ -182,11 +168,7 @@ def test_delete_currency_with_expense(session: Session, test_user: User):
     session.add(shop)
     session.flush()
 
-    expense = Expense(
-        user_id=test_user.id,
-        shop_id=shop.id,
-        transaction_currency_id=currency.id
-    )
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=currency.id)
     session.add(expense)
     session.commit()
 
@@ -198,35 +180,33 @@ def test_delete_currency_with_expense(session: Session, test_user: User):
 
 
 def test_currency_auto_timestamp(session: Session, test_user: User):
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Timestamp Test",
-        iso_code="TMP",
-        exchange_rate=Decimal(1.0)
-    ))
+    currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="Timestamp Test", iso_code="TMP", exchange_rate=Decimal(1.0))
+    )
     session.commit()
 
     original_update = currency.updated_at
     session.refresh(currency)
 
     # Update currency
-    updated = update_currency(session, test_user.id, currency.id,
-                              CurrencyUpdate(name="Updated"))
+    updated = update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated"))
     session.commit()
     session.refresh(updated)
     assert updated.updated_at > original_update
 
 
-@pytest.mark.parametrize("field,value", [
-    ("name", "Test Currency"),
-    ("iso_code", "TES"),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("name", "Test Currency"),
+        ("iso_code", "TES"),
+    ],
+)
 def test_duplicate_validation(session: Session, test_user: User, field, value):
     # Create initial currency
-    create_currency(session, test_user.id, CurrencyCreate(
-        name="Test Currency",
-        iso_code="TES",
-        exchange_rate=Decimal(1.0)
-    ))
+    create_currency(
+        session, test_user.id, CurrencyCreate(name="Test Currency", iso_code="TES", exchange_rate=Decimal(1.0))
+    )
 
     # Test duplicate creation
     with pytest.raises(HTTPException) as exc:
@@ -238,28 +218,21 @@ def test_duplicate_validation(session: Session, test_user: User, field, value):
     assert "already exists" in exc.value.detail
 
     # Test duplicate update
-    new_currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Unique",
-        iso_code="UNQ",
-        exchange_rate=Decimal(1.0)
-    ))
+    new_currency = create_currency(
+        session, test_user.id, CurrencyCreate(name="Unique", iso_code="UNQ", exchange_rate=Decimal(1.0))
+    )
     with pytest.raises(HTTPException) as exc:
-        validate_currency_data_duplicates(
-            session,
-            test_user.id,
-            CurrencyUpdate(**{field: value}),
-            new_currency.id
-        )
+        validate_currency_data_duplicates(session, test_user.id, CurrencyUpdate(**{field: value}), new_currency.id)
     assert "already exists" in exc.value.detail
+
 
 def test_update_currency_with_income(session: Session, test_user: User):
     # Create non-custom currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Income Currency Update",
-        iso_code="INC",
-        exchange_rate=Decimal("1.0"),
-        is_custom=False
-    ))
+    currency = create_currency(
+        session,
+        test_user.id,
+        CurrencyCreate(name="Income Currency Update", iso_code="INC", exchange_rate=Decimal("1.0"), is_custom=False),
+    )
     session.add(currency)
     session.flush()
 
@@ -272,7 +245,7 @@ def test_update_currency_with_income(session: Session, test_user: User):
         name="Income Account Update",
         currency_id=test_user.base_currency_id,
         user_id=test_user.id,
-        bank_account_group_id=ag.id
+        bank_account_group_id=ag.id,
     )
     session.add(account)
     session.flush()
@@ -287,7 +260,7 @@ def test_update_currency_with_income(session: Session, test_user: User):
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -301,12 +274,11 @@ def test_update_currency_with_income(session: Session, test_user: User):
 
 def test_update_currency_with_expense(session: Session, test_user: User):
     # Create non-custom currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Expense Currency Update",
-        iso_code="EXP",
-        exchange_rate=Decimal("1.0"),
-        is_custom=False
-    ))
+    currency = create_currency(
+        session,
+        test_user.id,
+        CurrencyCreate(name="Expense Currency Update", iso_code="EXP", exchange_rate=Decimal("1.0"), is_custom=False),
+    )
     session.add(currency)
     session.flush()
 
@@ -315,11 +287,7 @@ def test_update_currency_with_expense(session: Session, test_user: User):
     session.add(shop)
     session.flush()
 
-    expense = Expense(
-        user_id=test_user.id,
-        shop_id=shop.id,
-        transaction_currency_id=currency.id
-    )
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=currency.id)
     session.add(expense)
     session.commit()
 
@@ -332,12 +300,13 @@ def test_update_currency_with_expense(session: Session, test_user: User):
 
 def test_update_currency_with_bank_account(session: Session, test_user: User):
     # Create non-custom currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Bank Account Currency Update",
-        iso_code="BKA",
-        exchange_rate=Decimal("1.0"),
-        is_custom=False
-    ))
+    currency = create_currency(
+        session,
+        test_user.id,
+        CurrencyCreate(
+            name="Bank Account Currency Update", iso_code="BKA", exchange_rate=Decimal("1.0"), is_custom=False
+        ),
+    )
     session.add(currency)
     session.flush()
 
@@ -347,10 +316,7 @@ def test_update_currency_with_bank_account(session: Session, test_user: User):
     session.flush()
 
     account = BankAccount(
-        name="Test Account Update",
-        currency_id=currency.id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Test Account Update", currency_id=currency.id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.commit()
@@ -364,12 +330,11 @@ def test_update_currency_with_bank_account(session: Session, test_user: User):
 
 def test_update_custom_currency_with_transactions(session: Session, test_user: User):
     # Create custom currency
-    currency = create_currency(session, test_user.id, CurrencyCreate(
-        name="Custom Currency Update",
-        iso_code="CUS",
-        exchange_rate=Decimal("1.0"),
-        is_custom=True
-    ))
+    currency = create_currency(
+        session,
+        test_user.id,
+        CurrencyCreate(name="Custom Currency Update", iso_code="CUS", exchange_rate=Decimal("1.0"), is_custom=True),
+    )
     session.add(currency)
     session.flush()
 
@@ -382,7 +347,7 @@ def test_update_custom_currency_with_transactions(session: Session, test_user: U
         name="Custom Income Account",
         currency_id=test_user.base_currency_id,
         user_id=test_user.id,
-        bank_account_group_id=ag.id
+        bank_account_group_id=ag.id,
     )
     session.add(account)
     session.flush()
@@ -397,7 +362,7 @@ def test_update_custom_currency_with_transactions(session: Session, test_user: U
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -406,19 +371,17 @@ def test_update_custom_currency_with_transactions(session: Session, test_user: U
     updated_currency = update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Custom Name"))
     assert updated_currency.name == "Updated Custom Name"
 
+
 def test_update_currency_rates_crud(session, test_user):
     # Setup
-    create_currency(session, test_user.id, CurrencyCreate(
-        name="Euro",
-        iso_code="EUR",
-        exchange_rate=Decimal("4.3"),
-        is_custom=False
-    ))
+    create_currency(
+        session,
+        test_user.id,
+        CurrencyCreate(name="Euro", iso_code="EUR", exchange_rate=Decimal("4.3"), is_custom=False),
+    )
     session.commit()
 
-    bulk_update = CurrencyBulkRateUpdate(updates=[
-        CurrencyRateUpdate(iso_code="EUR", exchange_rate=Decimal("4.6"))
-    ])
+    bulk_update = CurrencyBulkRateUpdate(updates=[CurrencyRateUpdate(iso_code="EUR", exchange_rate=Decimal("4.6"))])
 
     updated = update_currency_rates(session, test_user.id, bulk_update)
     assert len(updated) == 1

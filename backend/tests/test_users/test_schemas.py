@@ -5,21 +5,23 @@ from pydantic import ValidationError
 from backend.app.schemas.user import UserCreate, UserUpdate
 
 
-@pytest.mark.parametrize("login,password,valid", [
-    # Valid cases (check case conversion)
-    ("John", "strongpass", True),
-    ("JOHNDOE", "password", True),
-    ("John_Doe123", "password", True),
-    ("a" * 50, "x" * 255, True),
-
-    # Invalid cases
-    ("john@doe", "password", False),
-    ("_login", "password", False),
-    ("", "password", False),
-    ("jo", "password", False),
-    ("a" * 51, "password", False),
-    ("john", "", False),
-])
+@pytest.mark.parametrize(
+    "login,password,valid",
+    [
+        # Valid cases (check case conversion)
+        ("John", "strongpass", True),
+        ("JOHNDOE", "password", True),
+        ("John_Doe123", "password", True),
+        ("a" * 50, "x" * 255, True),
+        # Invalid cases
+        ("john@doe", "password", False),
+        ("_login", "password", False),
+        ("", "password", False),
+        ("jo", "password", False),
+        ("a" * 51, "password", False),
+        ("john", "", False),
+    ],
+)
 def test_user_create_schema(login, password, valid):
     if valid:
         user = UserCreate(login=login, password=password)
@@ -30,16 +32,18 @@ def test_user_create_schema(login, password, valid):
             UserCreate(login=login, password=password)
 
 
-@pytest.mark.parametrize("login,password,base_id,valid", [
-    # Case conversion tests
-    ("NewLogin", "newpass", 2, True),
-    ("UPPERCASE", None, None, True),
-    (None, "NewPassword123!", None, True),
-
-    # Edge cases
-    ("a" * 51, "x", None, False),
-    ("invalid!", "password", None, False),
-])
+@pytest.mark.parametrize(
+    "login,password,base_id,valid",
+    [
+        # Case conversion tests
+        ("NewLogin", "newpass", 2, True),
+        ("UPPERCASE", None, None, True),
+        (None, "NewPassword123!", None, True),
+        # Edge cases
+        ("a" * 51, "x", None, False),
+        ("invalid!", "password", None, False),
+    ],
+)
 def test_user_update_schema(login, password, base_id, valid):
     data = {}
     if login:

@@ -26,6 +26,7 @@ def clean_env():
     elif "SECRET_KEY" in os.environ:
         del os.environ["SECRET_KEY"]
 
+
 def test_secret_key_dev_default_warning(caplog):
     os.environ["ENV"] = "development"
     if "SECRET_KEY" in os.environ:
@@ -37,12 +38,14 @@ def test_secret_key_dev_default_warning(caplog):
     assert config.SECRET_KEY == "your-secret-key-here"
     assert "SECRET_KEY is using the default placeholder" in caplog.text
 
+
 def test_secret_key_dev_custom():
     os.environ["ENV"] = "development"
     os.environ["SECRET_KEY"] = "dev-secret-key"
 
     importlib.reload(config)
     assert config.SECRET_KEY == "dev-secret-key"
+
 
 def test_secret_key_prod_default_raises():
     os.environ["ENV"] = "production"
@@ -53,6 +56,7 @@ def test_secret_key_prod_default_raises():
         importlib.reload(config)
     assert "SECRET_KEY must be set via environment variable in production" in str(exc.value)
 
+
 def test_secret_key_prod_empty_raises():
     os.environ["ENV"] = "production"
     os.environ["SECRET_KEY"] = ""
@@ -61,6 +65,7 @@ def test_secret_key_prod_empty_raises():
         importlib.reload(config)
     assert "SECRET_KEY must be set via environment variable in production" in str(exc.value)
 
+
 def test_secret_key_prod_custom_works():
     os.environ["ENV"] = "production"
     os.environ["SECRET_KEY"] = "super-secret-prod-key"
@@ -68,6 +73,7 @@ def test_secret_key_prod_custom_works():
 
     importlib.reload(config)
     assert config.SECRET_KEY == "super-secret-prod-key"
+
 
 def test_cors_origins_dev_default(caplog):
     os.environ["ENV"] = "development"
@@ -79,6 +85,7 @@ def test_cors_origins_dev_default(caplog):
 
     assert config.BACKEND_CORS_ORIGINS == ["http://localhost:3000", "http://localhost:5173"]
     assert "allowing common localhost origins in development mode" in caplog.text
+
 
 def test_cors_origins_dev_custom():
     os.environ["ENV"] = "development"

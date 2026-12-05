@@ -11,5 +11,5 @@ if __name__ == "__main__":
         "backend.app.main:app",
         host="localhost",
         port=8000,
-        reload=True  # Enable auto-reload during development
+        reload=True,  # Enable auto-reload during development
     )

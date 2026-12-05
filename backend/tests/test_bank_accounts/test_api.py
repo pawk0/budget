@@ -13,15 +13,12 @@ def test_group(session: Session, test_user: User):
     session.refresh(group)
     return group
 
+
 def test_bank_account_api(client: TestClient, test_group: AccountGroup, test_user: User):
     # Create
     response = client.post(
         "/api/bank-accounts",
-        json={
-            "name": "API Account",
-            "bank_account_group_id": test_group.id,
-            "currency_id": test_user.base_currency_id
-        }
+        json={"name": "API Account", "bank_account_group_id": test_group.id, "currency_id": test_user.base_currency_id},
     )
     assert response.status_code == 201
     assert response.json()["name"] == "API Account"
@@ -38,10 +35,7 @@ def test_bank_account_api(client: TestClient, test_group: AccountGroup, test_use
     assert len(response.json()) >= 1
 
     # Update
-    response = client.patch(
-        f"/api/bank-accounts/{account_id}",
-        json={"name": "New Name API"}
-    )
+    response = client.patch(f"/api/bank-accounts/{account_id}", json={"name": "New Name API"})
     assert response.status_code == 200
     assert response.json()["name"] == "New Name API"
 

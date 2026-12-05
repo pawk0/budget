@@ -9,126 +9,85 @@ from ..schemas import ExpenseCreate, ExpenseUpdate
 
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     """Get a specific expense by ID for a user."""
-    statement = select(Expense).where(
-        Expense.user_id == user_id,
-        Expense.id == expense_id
-    )
+    statement = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
     expense = session.exec(statement).first()
 
     if not expense:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Expense not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
     return expense
 
 
 def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
     """Get all expenses for a user."""
-    statement = select(Expense).where(
-        Expense.user_id == user_id
-    )
+    statement = select(Expense).where(Expense.user_id == user_id)
     expenses = session.exec(statement).all()
     return expenses
 
 
 def validate_expense_data(
-        session: Session,
-        user_id: int,
-        shop_id: int,
-        transaction_currency_id: int,
-        liability_id: int | None = None
+    session: Session, user_id: int, shop_id: int, transaction_currency_id: int, liability_id: int | None = None
 ) -> tuple[Shop, Currency]:
     """Validate shop, currency and liability belong to user."""
     # Validate shop
-    statement_s = select(Shop).where(
-        Shop.user_id == user_id,
-        Shop.id == shop_id
-    )
+    statement_s = select(Shop).where(Shop.user_id == user_id, Shop.id == shop_id)
     shop = session.exec(statement_s).first()
 
     if not shop:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid shop"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid shop")
 
     # Validate currency
-    statement_c = select(Currency).where(
-        Currency.user_id == user_id,
-        Currency.id == transaction_currency_id
-    )
+    statement_c = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
     currency = session.exec(statement_c).first()
 
     if not currency:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid currency"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
 
     # Validate liability if provided
     if liability_id is not None:
-        statement_l = select(Liability).where(
-            Liability.user_id == user_id,
-            Liability.id == liability_id
-        )
+        statement_l = select(Liability).where(Liability.user_id == user_id, Liability.id == liability_id)
         liability = session.exec(statement_l).first()
 
         if not liability:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid liability"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability")
 
     return shop, currency
 
 
-def create_expense(
-        session: Session,
-        user_id: int,
-        expense: ExpenseCreate
-) -> Expense:
+def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Expense:
     """Create a new expense for a user."""
 
     # Validate references
-    validate_expense_data(
-        session,
-        user_id,
-        expense.shop_id,
-        expense.transaction_currency_id,
-        expense.liability_id
-    )
+    validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id, expense.liability_id)
 
-    db_expense = Expense(
-        user_id=user_id,
-        **expense.model_dump()
-    )
+    db_expense = Expense(user_id=user_id, **expense.model_dump())
     session.add(db_expense)
     return db_expense
 
 
-def update_expense(
-        session: Session,
-        user_id: int,
-        expense_id: int,
-        expense_update: ExpenseUpdate
-) -> Expense:
+def update_expense(session: Session, user_id: int, expense_id: int, expense_update: ExpenseUpdate) -> Expense:
     """Update an expense."""
     db_expense = get_expense(session, user_id, expense_id)
 
     # If any of the references are being updated, validate them
-    if (expense_update.shop_id is not None or
-        expense_update.transaction_currency_id is not None or
-        "liability_id" in expense_update.model_fields_set):
-
-        new_liability_id = expense_update.liability_id if "liability_id" in expense_update.model_fields_set else db_expense.liability_id
+    if (
+        expense_update.shop_id is not None
+        or expense_update.transaction_currency_id is not None
+        or "liability_id" in expense_update.model_fields_set
+    ):
+        new_liability_id = (
+            expense_update.liability_id
+            if "liability_id" in expense_update.model_fields_set
+            else db_expense.liability_id
+        )
 
         validate_expense_data(
             session,
             user_id,
             expense_update.shop_id if expense_update.shop_id is not None else db_expense.shop_id,
-            expense_update.transaction_currency_id if expense_update.transaction_currency_id is not None else db_expense.transaction_currency_id,
-            new_liability_id
+            expense_update.transaction_currency_id
+            if expense_update.transaction_currency_id is not None
+            else db_expense.transaction_currency_id,
+            new_liability_id,
         )
 
     # Update fields

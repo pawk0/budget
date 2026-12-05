@@ -6,15 +6,16 @@ from fastapi import status
 from backend.app.models import AccountGroup, BankAccount, Currency, Expense, Income, IncomeCategory, Shop
 
 
-@pytest.mark.parametrize("currency_data,expected_status", [
-    ({
-         "name": "US Dollar",
-         "iso_code": "USD",
-         "exchange_rate": "1.00000000",
-         "is_custom": False
-     }, status.HTTP_201_CREATED),
-    ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
+@pytest.mark.parametrize(
+    "currency_data,expected_status",
+    [
+        (
+            {"name": "US Dollar", "iso_code": "USD", "exchange_rate": "1.00000000", "is_custom": False},
+            status.HTTP_201_CREATED,
+        ),
+        ({"name": "EU", "iso_code": "EUR"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
 def test_create_currency(client, test_user, currency_data, expected_status):
     response = client.post("/api/currencies", json=currency_data)
     assert response.status_code == expected_status
@@ -31,11 +32,7 @@ def test_create_currency(client, test_user, currency_data, expected_status):
 
 
 def test_create_duplicate_currency(client, test_user):
-    currency_data = {
-        "name": "Euro",
-        "iso_code": "EUR",
-        "exchange_rate": "4.50000000"
-    }
+    currency_data = {"name": "Euro", "iso_code": "EUR", "exchange_rate": "4.50000000"}
 
     # First creation
     response = client.post("/api/currencies", json=currency_data)
@@ -47,19 +44,16 @@ def test_create_duplicate_currency(client, test_user):
     assert "already exists" in response.json()["detail"]
 
 
-@pytest.mark.parametrize("update_data,expected_status", [
-    ({"name": "Updated Name"}, status.HTTP_200_OK),
-    ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
-])
-def test_update_currency(client, test_user, session, update_data,
-                         expected_status):
+@pytest.mark.parametrize(
+    "update_data,expected_status",
+    [
+        ({"name": "Updated Name"}, status.HTTP_200_OK),
+        ({"name": "A"}, status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
+def test_update_currency(client, test_user, session, update_data, expected_status):
     # Create test currency
-    currency = Currency(
-        name="Test Currency",
-        iso_code="DEP",
-        exchange_rate=Decimal("1.1"),
-        user_id=test_user.id
-    )
+    currency = Currency(name="Test Currency", iso_code="DEP", exchange_rate=Decimal("1.1"), user_id=test_user.id)
     session.add(currency)
     session.flush()
 
@@ -79,21 +73,14 @@ def test_update_base_currency_constraint(client, test_user, session):
     base_currency: Currency = test_user.base_currency
 
     # Try changing exchange rate
-    response = client.patch(
-        f"/api/currencies/{base_currency.id}",
-        json={"exchange_rate": "2.00000000"}
-    )
+    response = client.patch(f"/api/currencies/{base_currency.id}", json={"exchange_rate": "2.00000000"})
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "must remain 1.0" in response.json()["detail"]
 
 
 def test_delete_currency(client, test_user, session):
     # Create currency without dependencies
-    currency_data = {
-        "name": "Delete Test",
-        "iso_code": "DEL",
-        "exchange_rate": "1.00000000"
-    }
+    currency_data = {"name": "Delete Test", "iso_code": "DEL", "exchange_rate": "1.00000000"}
     response = client.post("/api/currencies", json=currency_data)
     currency_id = response.json()["id"]
 
@@ -118,12 +105,7 @@ def test_delete_protected_currency(client, test_user, session):
 
 def test_currency_with_dependencies(client, test_user, session):
     # Create currency
-    currency = Currency(
-        name="With Dependencies",
-        iso_code="DEP",
-        exchange_rate=Decimal(1.0),
-        user_id=test_user.id
-    )
+    currency = Currency(name="With Dependencies", iso_code="DEP", exchange_rate=Decimal(1.0), user_id=test_user.id)
     session.add(currency)
     session.flush()
 
@@ -136,10 +118,7 @@ def test_currency_with_dependencies(client, test_user, session):
     session.flush()
 
     account = BankAccount(
-        name="Test Account",
-        currency_id=currency.id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Test Account", currency_id=currency.id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.commit()
@@ -152,12 +131,7 @@ def test_currency_with_dependencies(client, test_user, session):
 
 def test_delete_currency_with_income_api(client, test_user, session):
     # Create currency
-    currency = Currency(
-        name="Income Currency",
-        iso_code="INC",
-        exchange_rate=Decimal("1.0"),
-        user_id=test_user.id
-    )
+    currency = Currency(name="Income Currency", iso_code="INC", exchange_rate=Decimal("1.0"), user_id=test_user.id)
     session.add(currency)
     session.flush()
 
@@ -167,10 +141,7 @@ def test_delete_currency_with_income_api(client, test_user, session):
     session.flush()
 
     account = BankAccount(
-        name="Income Account",
-        currency_id=test_user.base_currency_id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Income Account", currency_id=test_user.base_currency_id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.flush()
@@ -185,7 +156,7 @@ def test_delete_currency_with_income_api(client, test_user, session):
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -198,12 +169,7 @@ def test_delete_currency_with_income_api(client, test_user, session):
 
 def test_delete_currency_with_expense_api(client, test_user, session):
     # Create currency
-    currency = Currency(
-        name="Expense Currency",
-        iso_code="EXP",
-        exchange_rate=Decimal("1.0"),
-        user_id=test_user.id
-    )
+    currency = Currency(name="Expense Currency", iso_code="EXP", exchange_rate=Decimal("1.0"), user_id=test_user.id)
     session.add(currency)
     session.flush()
 
@@ -212,11 +178,7 @@ def test_delete_currency_with_expense_api(client, test_user, session):
     session.add(shop)
     session.flush()
 
-    expense = Expense(
-        user_id=test_user.id,
-        shop_id=shop.id,
-        transaction_currency_id=currency.id
-    )
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=currency.id)
     session.add(expense)
     session.commit()
 
@@ -237,10 +199,7 @@ def test_get_currencies(client, test_user):
 
     # Verify response structure
     currency = data[0]
-    assert set(currency.keys()) == {
-        "id", "user_id", "name", "iso_code",
-        "exchange_rate", "is_custom", "updated_at"
-    }
+    assert set(currency.keys()) == {"id", "user_id", "name", "iso_code", "exchange_rate", "is_custom", "updated_at"}
 
 
 def test_get_single_currency(client, test_user):
@@ -259,6 +218,7 @@ def test_get_nonexistent_currency(client):
     response = client.get("/api/currencies/9999")
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
+
 def test_update_currency_with_income_api(client, test_user, session):
     # Create non-custom currency
     currency = Currency(
@@ -266,7 +226,7 @@ def test_update_currency_with_income_api(client, test_user, session):
         iso_code="INC",
         exchange_rate=Decimal("1.0"),
         user_id=test_user.id,
-        is_custom=False
+        is_custom=False,
     )
     session.add(currency)
     session.flush()
@@ -280,7 +240,7 @@ def test_update_currency_with_income_api(client, test_user, session):
         name="Income Account Update API",
         currency_id=test_user.base_currency_id,
         user_id=test_user.id,
-        bank_account_group_id=ag.id
+        bank_account_group_id=ag.id,
     )
     session.add(account)
     session.flush()
@@ -295,7 +255,7 @@ def test_update_currency_with_income_api(client, test_user, session):
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -313,7 +273,7 @@ def test_update_currency_with_expense_api(client, test_user, session):
         iso_code="EXP",
         exchange_rate=Decimal("1.0"),
         user_id=test_user.id,
-        is_custom=False
+        is_custom=False,
     )
     session.add(currency)
     session.flush()
@@ -323,11 +283,7 @@ def test_update_currency_with_expense_api(client, test_user, session):
     session.add(shop)
     session.flush()
 
-    expense = Expense(
-        user_id=test_user.id,
-        shop_id=shop.id,
-        transaction_currency_id=currency.id
-    )
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=currency.id)
     session.add(expense)
     session.commit()
 
@@ -344,7 +300,7 @@ def test_update_currency_with_bank_account_api(client, test_user, session):
         iso_code="BKA",
         exchange_rate=Decimal("1.0"),
         user_id=test_user.id,
-        is_custom=False
+        is_custom=False,
     )
     session.add(currency)
     session.flush()
@@ -355,10 +311,7 @@ def test_update_currency_with_bank_account_api(client, test_user, session):
     session.flush()
 
     account = BankAccount(
-        name="Test Account Update API",
-        currency_id=currency.id,
-        user_id=test_user.id,
-        bank_account_group_id=ag.id
+        name="Test Account Update API", currency_id=currency.id, user_id=test_user.id, bank_account_group_id=ag.id
     )
     session.add(account)
     session.commit()
@@ -376,7 +329,7 @@ def test_update_custom_currency_with_transactions_api(client, test_user, session
         iso_code="CUS",
         exchange_rate=Decimal("1.0"),
         user_id=test_user.id,
-        is_custom=True
+        is_custom=True,
     )
     session.add(currency)
     session.flush()
@@ -390,7 +343,7 @@ def test_update_custom_currency_with_transactions_api(client, test_user, session
         name="Custom Income Account API",
         currency_id=test_user.base_currency_id,
         user_id=test_user.id,
-        bank_account_group_id=ag.id
+        bank_account_group_id=ag.id,
     )
     session.add(account)
     session.flush()
@@ -405,7 +358,7 @@ def test_update_custom_currency_with_transactions_api(client, test_user, session
         income_category_id=ic.id,
         transaction_currency_id=currency.id,
         amount_in_transaction_currency=Decimal("100.00"),
-        amount_in_bank_account_currency=Decimal("100.00")
+        amount_in_bank_account_currency=Decimal("100.00"),
     )
     session.add(income)
     session.commit()
@@ -414,6 +367,7 @@ def test_update_custom_currency_with_transactions_api(client, test_user, session
     response = client.patch(f"/api/currencies/{currency.id}", json={"name": "Updated Custom Name"})
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["name"] == "Updated Custom Name"
+
 
 def test_currency_authentication(client):
     # Test all endpoints without authentication
@@ -424,30 +378,23 @@ def test_currency_authentication(client):
         ("GET", "/api/currencies/1"),
         ("POST", "/api/currencies"),
         ("PATCH", "/api/currencies/1"),
-        ("DELETE", "/api/currencies/1")
+        ("DELETE", "/api/currencies/1"),
     ]
 
     for method, url in endpoints:
         response = client.request(method, url)
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
+
 def test_update_currency_rates_api(client, test_user, session):
     from sqlmodel import select
 
     # Setup: ensure we have a standard currency and a custom currency
     standard_currency = Currency(
-        name="Euro",
-        iso_code="EUR",
-        exchange_rate=Decimal("4.3"),
-        user_id=test_user.id,
-        is_custom=False
+        name="Euro", iso_code="EUR", exchange_rate=Decimal("4.3"), user_id=test_user.id, is_custom=False
     )
     custom_currency = Currency(
-        name="Custom Token",
-        iso_code="TOK",
-        exchange_rate=Decimal("100.0"),
-        user_id=test_user.id,
-        is_custom=True
+        name="Custom Token", iso_code="TOK", exchange_rate=Decimal("100.0"), user_id=test_user.id, is_custom=True
     )
     session.add(standard_currency)
     session.add(custom_currency)
@@ -460,7 +407,7 @@ def test_update_currency_rates_api(client, test_user, session):
             {"iso_code": "EUR", "exchange_rate": "4.5"},
             {"iso_code": "TOK", "exchange_rate": "150.0"},
             {"iso_code": base_currency.iso_code, "exchange_rate": "2.0"},
-            {"iso_code": "NON", "exchange_rate": "1.0"} # Non-existent
+            {"iso_code": "NON", "exchange_rate": "1.0"},  # Non-existent
         ]
     }
 

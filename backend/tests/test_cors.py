@@ -59,15 +59,23 @@ def test_cors_middleware_logic():
     assert response.status_code == 400
     assert "access-control-allow-origin" not in response.headers
 
+
 def test_config_parsing_logic():
     """
     Test the parsing logic used in config.py for BACKEND_CORS_ORIGINS.
     """
+
     def parse_origins(env_val: str):
         return [origin.strip() for origin in env_val.split(",") if origin.strip()]
 
-    assert parse_origins("http://localhost:3000,https://example.com") == ["http://localhost:3000", "https://example.com"]
-    assert parse_origins(" http://localhost:3000 ,  https://example.com  ") == ["http://localhost:3000", "https://example.com"]
+    assert parse_origins("http://localhost:3000,https://example.com") == [
+        "http://localhost:3000",
+        "https://example.com",
+    ]
+    assert parse_origins(" http://localhost:3000 ,  https://example.com  ") == [
+        "http://localhost:3000",
+        "https://example.com",
+    ]
     assert parse_origins("") == []
     assert parse_origins(",") == []
     assert parse_origins("http://localhost:3000") == ["http://localhost:3000"]

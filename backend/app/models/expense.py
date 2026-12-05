@@ -25,10 +25,12 @@ class ExpensePaymentSplit(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE")
     expense_id: int = Field(foreign_key="expenses.id", nullable=False, ondelete="CASCADE")
     bank_account_id: int = Field(foreign_key="bank_accounts.id", ondelete="RESTRICT", nullable=False)
-    amount_in_transaction_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                    description="Split amount in transaction currency")
-    amount_in_bank_account_currency: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                                     description="Split amount in bank account's currency")
+    amount_in_transaction_currency: Decimal = Field(
+        max_digits=15, decimal_places=2, nullable=False, description="Split amount in transaction currency"
+    )
+    amount_in_bank_account_currency: Decimal = Field(
+        max_digits=15, decimal_places=2, nullable=False, description="Split amount in bank account's currency"
+    )
 
     # Relationships
     user: "User" = Relationship(back_populates="expense_payment_splits")
@@ -53,18 +55,20 @@ class ExpenseItem(SQLModel, table=True):
     __tablename__ = "expense_items"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    expense_id: int = Field(foreign_key="expenses.id", nullable=False, ondelete="CASCADE",
-                            description="Associated expense")
-    product_id: int = Field(foreign_key="products.id", nullable=False, ondelete="RESTRICT",
-                            description="Purchased product")
-    quantity: Decimal = Field(max_digits=10, decimal_places=4, nullable=False,
-                              description="Quantity of the product purchased")
-    unit_price: Decimal = Field(max_digits=15, decimal_places=2, nullable=False,
-                                description="Unit price of the product in expense currency")
-
-    __table_args__ = (
-        UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),
+    expense_id: int = Field(
+        foreign_key="expenses.id", nullable=False, ondelete="CASCADE", description="Associated expense"
     )
+    product_id: int = Field(
+        foreign_key="products.id", nullable=False, ondelete="RESTRICT", description="Purchased product"
+    )
+    quantity: Decimal = Field(
+        max_digits=10, decimal_places=4, nullable=False, description="Quantity of the product purchased"
+    )
+    unit_price: Decimal = Field(
+        max_digits=15, decimal_places=2, nullable=False, description="Unit price of the product in expense currency"
+    )
+
+    __table_args__ = (UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),)
 
     # Relationships
     user: "User" = Relationship(back_populates="expense_items")
@@ -100,12 +104,13 @@ class Expense(SQLModel, table=True):
     __tablename__ = "expenses"
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    shop_id: int = Field(foreign_key="shops.id", nullable=False, ondelete="RESTRICT",
-                         description="Shop where the expense occurred")
-    transaction_currency_id: int = Field(foreign_key="currencies.id", nullable=False, ondelete="RESTRICT",
-                                         description="Currency of the expense")
-    expense_date: datetime = Field(default_factory=utcnow, nullable=False,
-                                   description="Date of the expense")
+    shop_id: int = Field(
+        foreign_key="shops.id", nullable=False, ondelete="RESTRICT", description="Shop where the expense occurred"
+    )
+    transaction_currency_id: int = Field(
+        foreign_key="currencies.id", nullable=False, ondelete="RESTRICT", description="Currency of the expense"
+    )
+    expense_date: datetime = Field(default_factory=utcnow, nullable=False, description="Date of the expense")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
     # Relationships
@@ -115,18 +120,21 @@ class Expense(SQLModel, table=True):
     expense_items: list["ExpenseItem"] = Relationship(
         back_populates="expense",
         cascade_delete=True,  # Delete items when expense is deleted
-        passive_deletes=False
+        passive_deletes=False,
     )
     expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
         back_populates="expense",
         cascade_delete=True,  # Delete splits when expense is deleted
-        passive_deletes=False
+        passive_deletes=False,
     )
     tags: list["Tag"] = Relationship(back_populates="expenses", link_model=ExpenseTag)
 
     liability_id: Optional[int] = Field(
-        default=None, foreign_key="liabilities.id", nullable=True, ondelete="SET NULL",
-        description="Links this expense (installment/repayment) to a liability"
+        default=None,
+        foreign_key="liabilities.id",
+        nullable=True,
+        ondelete="SET NULL",
+        description="Links this expense (installment/repayment) to a liability",
     )
     liability: Optional["Liability"] = Relationship(back_populates="expenses")
 
@@ -141,14 +149,10 @@ class Expense(SQLModel, table=True):
         """
         if len(self.expense_payment_splits) > 0:
             total = sum(
-                (split.amount_in_transaction_currency for split in self.expense_payment_splits),
-                Decimal("0.00")
+                (split.amount_in_transaction_currency for split in self.expense_payment_splits), Decimal("0.00")
             )
         else:
-            total = sum(
-                (item.total_price for item in self.expense_items),
-                Decimal("0.00")
-            )
+            total = sum((item.total_price for item in self.expense_items), Decimal("0.00"))
         return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @computed_field

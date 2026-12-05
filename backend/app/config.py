@@ -31,11 +31,7 @@ elif SECRET_KEY == "your-secret-key-here":
 _cors_origins_raw = os.getenv("BACKEND_CORS_ORIGINS", "").strip()
 
 if _cors_origins_raw:
-    BACKEND_CORS_ORIGINS = [
-        origin.strip()
-        for origin in _cors_origins_raw.split(",")
-        if origin.strip()
-    ]
+    BACKEND_CORS_ORIGINS = [origin.strip() for origin in _cors_origins_raw.split(",") if origin.strip()]
 else:
     BACKEND_CORS_ORIGINS = []
 

@@ -56,7 +56,7 @@ class LiabilityResponse(LiabilityBase):
                 "total_repaid": "500.00",
                 "total_interest": "0.00",
                 "remaining_balance": "4500.00",
-                "is_settled": False
+                "is_settled": False,
             }
         }
     )

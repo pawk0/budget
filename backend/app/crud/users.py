@@ -26,10 +26,7 @@ def create_user(session: Session, user: UserCreate) -> User:
     """Create new user with default currency in a transaction."""
     # Check if user exists
     if get_user_by_login(session, user.login):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already registered"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
 
     # Create user without base currency
     db_user = User(
@@ -58,32 +55,27 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
     update_data: dict = user_update.model_dump(exclude_unset=True)
 
     # Check if user with updated login exists
-    if ("login" in update_data and update_data["login"] != db_user.login and
-            get_user_by_login(session, update_data["login"])):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already registered"
-        )
+    if (
+        "login" in update_data
+        and update_data["login"] != db_user.login
+        and get_user_by_login(session, update_data["login"])
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
 
     if "base_currency_id" in update_data and update_data["base_currency_id"] != db_user.base_currency_id:
         # Check if currency exists
         statement = select(Currency).where(
-            Currency.user_id == db_user.id,
-            Currency.id == update_data["base_currency_id"]
+            Currency.user_id == db_user.id, Currency.id == update_data["base_currency_id"]
         )
         new_base_currency = session.exec(statement).first()
 
         if not new_base_currency:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Currency not found"
-            )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
 
         # Prevent setting custom currency as User's base
         if new_base_currency.is_custom:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Custom currency cannot be a Base Currency"
+                status_code=status.HTTP_404_NOT_FOUND, detail="Custom currency cannot be a Base Currency"
             )
 
         # Recalculate exchange rates of all user currencies
@@ -105,9 +97,9 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
             .values(
                 exchange_rate=case(
                     (Currency.id == new_base_currency.id, Decimal("1.0")),
-                    else_=func.round(Currency.exchange_rate / new_base_currency_rate_to_old, 8)
+                    else_=func.round(Currency.exchange_rate / new_base_currency_rate_to_old, 8),
                 ),
-                updated_at=utcnow()
+                updated_at=utcnow(),
             )
         )
         # Expire all objects to ensure session consistency

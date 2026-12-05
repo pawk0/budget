@@ -6,7 +6,8 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 
-def utcnow(): return datetime.now(UTC)
+def utcnow():
+    return datetime.now(UTC)
 
 
 logger = logging.getLogger("uvicorn.error")

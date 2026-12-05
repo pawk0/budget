@@ -30,13 +30,10 @@ def create_default_currency(user_id: int) -> Currency:
 @pytest.fixture(name="session")
 def session_fixture():
     # Create new isolated in-memory database for each test
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool
-    )
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
     from sqlalchemy import event
+
     @event.listens_for(engine, "connect")
     def set_sqlite_pragma(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
@@ -68,13 +65,8 @@ def client_fixture(session: Session, test_user: User):
     client = TestClient(app)
 
     # Create long-lived access token for tests
-    access_token = create_access_token(
-        data={"sub": test_user.login},
-        expires_delta=timedelta(hours=1)
-    )
-    client.headers = {
-        "Authorization": f"Bearer {access_token}"
-    }
+    access_token = create_access_token(data={"sub": test_user.login}, expires_delta=timedelta(hours=1))
+    client.headers = {"Authorization": f"Bearer {access_token}"}
     yield client
     app.dependency_overrides.clear()
 
@@ -82,10 +74,7 @@ def client_fixture(session: Session, test_user: User):
 @pytest.fixture
 def test_user(session: Session):
     # Always create new user since we have fresh DB per test
-    user = User(
-        login=TEST_USER_LOGIN,
-        password_hash=get_password_hash(TEST_USER_PASSWORD)
-    )
+    user = User(login=TEST_USER_LOGIN, password_hash=get_password_hash(TEST_USER_PASSWORD))
     session.add(user)
     session.flush()
     # Create default currency
@@ -98,4 +87,3 @@ def test_user(session: Session):
     session.refresh(default_currency)
 
     return user
-

@@ -17,13 +17,7 @@ class BaseSchema(BaseModel):
 T = TypeVar("T")
 
 # Generic OptionalNotNull type
-OptionalNotNull = Annotated[
-    T | SkipJsonSchema[None],
-    Field(
-        default=None,
-        json_schema_extra={"nullable": False}
-    )
-]
+OptionalNotNull = Annotated[T | SkipJsonSchema[None], Field(default=None, json_schema_extra={"nullable": False})]
 
 
 def datetime_utc_validator(value: datetime | str) -> datetime:
@@ -48,15 +42,10 @@ class BaseUpdateSchema(BaseModel):
 
                 # Check if this is an OptionalNotNull field
                 if cls._is_optional_not_null(field_info) and value is None:
-                    raise ValueError(
-                        f"{field_name} can be omitted but cannot be set to null"
-                    )
+                    raise ValueError(f"{field_name} can be omitted but cannot be set to null")
         return data
 
     @classmethod
     def _is_optional_not_null(cls, field_info: FieldInfo) -> bool:
         # Check for our nullable=False marker
-        return (
-                field_info.json_schema_extra is not None
-                and field_info.json_schema_extra.get("nullable") is False
-        )
+        return field_info.json_schema_extra is not None and field_info.json_schema_extra.get("nullable") is False

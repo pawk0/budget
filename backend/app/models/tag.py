@@ -10,52 +10,41 @@ if TYPE_CHECKING:
     from .transfer import Transfer
     from .user import User
 
+
 class IncomeTag(SQLModel, table=True):
     __tablename__ = "income_tags"
     income_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="incomes.id",
-        description="Reference to the income"
+        default=None, primary_key=True, foreign_key="incomes.id", description="Reference to the income"
     )
     tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id",
-        description="Reference to the tag"
+        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
     )
 
-    __table_args__ = (
-        UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),
-    )
+    __table_args__ = (UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),)
 
 
 class TransferTag(SQLModel, table=True):
     __tablename__ = "transfer_tags"
     transfer_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="transfers.id",
-        description="Reference to the transfer"
+        default=None, primary_key=True, foreign_key="transfers.id", description="Reference to the transfer"
     )
     tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id",
-        description="Reference to the tag"
+        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
     )
 
-    __table_args__ = (
-        UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),
-    )
+    __table_args__ = (UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),)
 
 
 class ExpenseTag(SQLModel, table=True):
     __tablename__ = "expense_tags"
     expense_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="expenses.id",
-        description="Reference to the expense"
+        default=None, primary_key=True, foreign_key="expenses.id", description="Reference to the expense"
     )
     tag_id: Optional[int] = Field(
-        default=None, primary_key=True, foreign_key="tags.id",
-        description="Reference to the tag"
+        default=None, primary_key=True, foreign_key="tags.id", description="Reference to the tag"
     )
 
-    __table_args__ = (
-        UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),
-    )
+    __table_args__ = (UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),)
 
 
 class Tag(SQLModel, table=True):
@@ -65,9 +54,7 @@ class Tag(SQLModel, table=True):
     name: str = Field(min_length=1, max_length=30, nullable=False, description="Tag name (e.g., 'Groceries', 'Tax')")
     note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_tag_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_tag_user_name"),)
 
     # Relationships
     user: "User" = Relationship(back_populates="tags")
