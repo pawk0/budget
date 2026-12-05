@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
+from ..config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
 from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
@@ -37,8 +38,8 @@ def create_user(session: Session, user: UserCreate) -> User:
     session.flush()
     # Create default currency
     default_currency = Currency(
-        name="Polski Złoty",
-        iso_code="PLN",
+        name=DEFAULT_CURRENCY_NAME,
+        iso_code=DEFAULT_CURRENCY_ISO_CODE,
         exchange_rate=Decimal("1.0"),
         user_id=db_user.id,
         is_custom=False,

@@ -93,3 +93,17 @@ def test_cors_origins_dev_custom():
 
     importlib.reload(config)
     assert config.BACKEND_CORS_ORIGINS == ["http://localhost:8000"]
+
+
+def test_database_and_default_currency_from_env(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./other.db")
+    monkeypatch.setenv("DEFAULT_CURRENCY_NAME", "Euro")
+    monkeypatch.setenv("DEFAULT_CURRENCY_ISO_CODE", "EUR")
+    try:
+        importlib.reload(config)
+        assert config.DATABASE_URL == "sqlite:///./other.db"
+        assert config.DEFAULT_CURRENCY_NAME == "Euro"
+        assert config.DEFAULT_CURRENCY_ISO_CODE == "EUR"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)
