@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.crud import transfers as transfer_crud
 from backend.app.database import get_session
-from backend.app.dependencies import get_valid_user_id
+from backend.app.dependencies import get_current_user_id
 from backend.app.schemas import TransferCreate, TransferResponse, TransferUpdate
 from backend.app.utils import transactional_session
 
@@ -11,20 +11,22 @@ router = APIRouter(prefix="/transfers", tags=["transfers"])
 
 
 @router.get("/{transfer_id}", response_model=TransferResponse)
-def get_transfer(transfer_id: int, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)):
+def get_transfer(
+    transfer_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
+):
     """Get a specific transfer by ID."""
     return transfer_crud.get_transfer(session, user_id, transfer_id)
 
 
 @router.get("", response_model=list[TransferResponse])
-def get_transfers(user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)):
+def get_transfers(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
     """Get all transfers for the current user."""
     return transfer_crud.get_transfers(session, user_id)
 
 
 @router.post("", response_model=TransferResponse, status_code=status.HTTP_201_CREATED)
 def create_transfer(
-    transfer: TransferCreate, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)
+    transfer: TransferCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
 ):
     """Create a new transfer."""
     with transactional_session(session, error_message="Failed to create Transfer."):
@@ -37,7 +39,7 @@ def create_transfer(
 def update_transfer(
     transfer_id: int,
     transfer_update: TransferUpdate,
-    user_id: int = Depends(get_valid_user_id),
+    user_id: int = Depends(get_current_user_id),
     session: Session = Depends(get_session),
 ):
     """Update a transfer."""
@@ -49,7 +51,7 @@ def update_transfer(
 
 @router.delete("/{transfer_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transfer(
-    transfer_id: int, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)
+    transfer_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
 ) -> None:
     """Delete a transfer."""
     with transactional_session(session, error_message="Failed to delete Transfer"):

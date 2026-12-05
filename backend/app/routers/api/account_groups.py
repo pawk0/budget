@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.crud import account_groups as account_group_crud
 from backend.app.database import get_session
-from backend.app.dependencies import get_valid_user_id
+from backend.app.dependencies import get_current_user_id
 from backend.app.schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
 from backend.app.utils import transactional_session
 
@@ -12,21 +12,21 @@ router = APIRouter(prefix="/account-groups", tags=["account groups"])
 
 @router.get("/{group_id}", response_model=AccountGroupResponse)
 def get_account_group(
-    group_id: int, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)
+    group_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
 ):
     """Get a specific account group by ID."""
     return account_group_crud.get_account_group(session, user_id, group_id)
 
 
 @router.get("", response_model=list[AccountGroupResponse])
-def get_account_groups(user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)):
+def get_account_groups(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
     """Get all account groups for the current user."""
     return account_group_crud.get_account_groups(session, user_id)
 
 
 @router.post("", response_model=AccountGroupResponse, status_code=status.HTTP_201_CREATED)
 def create_account_group(
-    group: AccountGroupCreate, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)
+    group: AccountGroupCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
 ):
     """Create a new account group."""
     with transactional_session(session, error_message="Failed to create Account Group"):
@@ -39,7 +39,7 @@ def create_account_group(
 def update_account_group(
     group_id: int,
     group_update: AccountGroupUpdate,
-    user_id: int = Depends(get_valid_user_id),
+    user_id: int = Depends(get_current_user_id),
     session: Session = Depends(get_session),
 ):
     """Update an account group."""
@@ -51,7 +51,7 @@ def update_account_group(
 
 @router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account_group(
-    group_id: int, user_id: int = Depends(get_valid_user_id), session: Session = Depends(get_session)
+    group_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
 ):
     """Delete an account group."""
     with transactional_session(session, error_message="Failed to delete Account Group"):
