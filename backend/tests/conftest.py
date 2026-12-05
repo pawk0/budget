@@ -1,31 +1,20 @@
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import StaticPool, create_engine, text
 from sqlalchemy.orm import Session
 
-from backend.app.config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
+from backend.app.crud.users import build_default_currency
 from backend.app.database import enable_sqlite_foreign_keys
 from backend.app.database import get_session as get_prod_session
 from backend.app.main import app
-from backend.app.models import Base, Currency, User
+from backend.app.models import Base, User
 from backend.app.security import create_access_token, get_password_hash
 
 # Configurable test credentials
 TEST_USER_LOGIN = "testuser"
 TEST_USER_PASSWORD = "testpass123"
-
-
-def create_default_currency(user_id: int) -> Currency:
-    return Currency(
-        name=DEFAULT_CURRENCY_NAME,
-        iso_code=DEFAULT_CURRENCY_ISO_CODE,
-        exchange_rate=Decimal("1.0"),
-        user_id=user_id,
-        is_custom=False,
-    )
 
 
 @pytest.fixture(name="session")
@@ -73,7 +62,7 @@ def test_user(session: Session):
     session.add(user)
     session.flush()
     # Create default currency
-    default_currency = create_default_currency(user.id)
+    default_currency = build_default_currency(user.id)
     session.add(default_currency)
     user.base_currency = default_currency
 

@@ -2,12 +2,12 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+from . import NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class IncomeCategoryBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    note: NOTE_FIELD = ""
 
 
 class IncomeCategoryCreate(IncomeCategoryBase):
@@ -44,7 +44,7 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 
 class IncomeCategoryUpdate(BaseUpdateSchema):
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    note: OptionalNotNull[NOTE_FIELD]
     parent_id: int | None = Field(default=None)
 
     model_config = ConfigDict(

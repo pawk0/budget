@@ -1,12 +1,12 @@
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Money, Note, UserFK
+from .base import Base, IntPK, Money, Note, Tagged, UserFK, to_user_currency
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -37,7 +37,7 @@ class IncomeCategory(Base):
     subcategories: Mapped[list[IncomeCategory]] = relationship(back_populates="parent")
 
 
-class Income(Base):
+class Income(Tagged, Base):
     __tablename__ = "incomes"
     id: Mapped[IntPK]
     user_id: Mapped[UserFK]
@@ -69,15 +69,8 @@ class Income(Base):
 
     @property
     def amount_in_user_currency(self) -> Decimal:  # Total amount in user's base currency (e.g., PLN)
-        if self.transaction_currency_id == self.user.base_currency_id:
-            return self.amount_in_transaction_currency
-
-        if self.bank_account.currency_id == self.user.base_currency_id:
+        base_currency_id = self.user.base_currency_id
+        # Foreign money received into a base-currency account: the credited amount is the actual value.
+        if self.transaction_currency_id != base_currency_id and self.bank_account.currency_id == base_currency_id:
             return self.amount_in_bank_account_currency
-
-        value = self.amount_in_transaction_currency * self.transaction_currency.exchange_rate  # amount * EURPLN rate
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
-
-    @property
-    def tag_ids(self) -> list[int]:
-        return [i.id for i in self.tags]
+        return to_user_currency(self.amount_in_transaction_currency, self.transaction_currency, self.user)

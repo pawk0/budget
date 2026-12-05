@@ -170,10 +170,7 @@ def test_get_tag_assoc_api(client: TestClient, session: Session, test_user: User
     # Add Tag
     client.post(f"/api/incomes/{income.id}/tags/{test_tag.id}")
 
-    # Get specific association
-    # The API for get_income_tag uses tag_assoc_id, which is actually tag_id in the implementation?
-    # No, it's tag_assoc_id: int. In CRUD: get_income_tag(session, user_id, income_id, tag_id).
-    # It seems tag_assoc_id is used as tag_id.
+    # Get specific association (addressed by the income and tag ids)
     response = client.get(f"/api/incomes/{income.id}/tags/{test_tag.id}")
     assert response.status_code == 200
 

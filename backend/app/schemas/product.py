@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+from . import NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ProductBase(BaseSchema):
@@ -12,7 +12,7 @@ class ProductBase(BaseSchema):
     product_category_id: int
     package_size: Annotated[Decimal, Field(max_digits=10, decimal_places=4, gt=0)] = Decimal("1.0")
     unit: Annotated[str, Field(max_length=10)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    note: NOTE_FIELD = ""
 
 
 class ProductCreate(ProductBase):
@@ -56,7 +56,7 @@ class ProductUpdate(BaseUpdateSchema):
     product_category_id: OptionalNotNull[int]
     package_size: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4, gt=0)]
     unit: Annotated[OptionalNotNull[str], Field(max_length=10)]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={

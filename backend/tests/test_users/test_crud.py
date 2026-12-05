@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.crud.users import create_user, get_user_by_id, get_user_by_login, update_user
-from backend.app.exceptions import InvalidInputError, NotFoundError
+from backend.app.exceptions import InvalidInputError
 from backend.app.models import Currency, User
 from backend.app.schemas.user import UserCreate, UserUpdate
 
@@ -113,7 +113,7 @@ def test_update_to_invalid_base_currency(session: Session, test_user: User):
 
     # Test invalid custom currency update
     update_data = UserUpdate(base_currency_id=custom_currency.id)
-    with pytest.raises(NotFoundError) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_user(session, update_data, test_user)
     assert "Custom currency" in exc.value.detail
 

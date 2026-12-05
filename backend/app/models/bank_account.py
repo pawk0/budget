@@ -1,12 +1,12 @@
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, type_coerce
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Note, UserFK, money_sum
+from .base import Base, IntPK, Note, UserFK, money_sum, to_user_currency
 from .expense import ExpensePaymentSplit
 from .income import Income
 from .transfer import Transfer
@@ -76,11 +76,7 @@ class BankAccount(Base):
 
     @property
     def balance_in_user_currency(self) -> Decimal:
-        if self.currency_id != self.user.base_currency_id:
-            value = self.balance * self.currency.exchange_rate
-            return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
-
-        return self.balance
+        return to_user_currency(self.balance, self.currency, self.user)
 
 
 # Balance in the account's own currency: incomes and incoming transfers minus expense splits and outgoing transfers.

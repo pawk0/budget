@@ -2,12 +2,12 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+from . import NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ShopBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=50)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    note: NOTE_FIELD = ""
 
 
 class ShopCreate(ShopBase):
@@ -40,7 +40,7 @@ class ShopResponse(ShopBase):
 class ShopUpdate(BaseUpdateSchema):
     # Optional to include in PATCH, but can't be null if provided
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={

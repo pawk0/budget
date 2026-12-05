@@ -2,12 +2,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
 
 MONETARY_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=2)]
 OPTIONAL_MONETARY_FIELD = MONETARY_FIELD | None
+NOTE_FIELD = Annotated[str, Field(max_length=1000)]
+EXCHANGE_RATE_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)]
 
 
 class BaseSchema(BaseModel):
@@ -28,6 +30,10 @@ def datetime_utc_validator(value: datetime | str) -> datetime:
         dt: datetime = datetime.fromisoformat(value)
         return datetime_utc_validator(dt)
     return value
+
+
+# Timezone-aware datetime; a naive one (or ISO string without offset) is taken as UTC.
+UTC_DATETIME_FIELD = Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
 
 
 class BaseUpdateSchema(BaseModel):

@@ -56,15 +56,10 @@ def delete_tag(tag_id: int, user_id: UserIdDep, session: SessionDep):
 
 
 # Income Tag routes
-@router.get("/incomes/{income_id}/tags/{tag_assoc_id}", response_model=IncomeTagResponse)
-def get_income_tag(
-    tag_assoc_id: int,
-    income_id: int,
-    user_id: UserIdDep,
-    session: SessionDep,
-):
-    """Get a single tag association by its unique ID."""
-    return tag_assoc_crud.get_income_tag(session, user_id, income_id, tag_assoc_id)
+@router.get("/incomes/{income_id}/tags/{tag_id}", response_model=IncomeTagResponse)
+def get_income_tag(tag_id: int, income_id: int, user_id: UserIdDep, session: SessionDep):
+    """Get a single tag association."""
+    return tag_assoc_crud.get_income_tag(session, user_id, income_id, tag_id)
 
 
 @router.get("/incomes/{income_id}/tags", response_model=list[IncomeTagResponse])

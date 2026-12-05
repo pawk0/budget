@@ -1,13 +1,6 @@
 {
   "errors": [
     {
-      "column": 18,
-      "path": "backend/app/crud/currencies.py",
-      "name": "bad-assignment",
-      "concise_description": "`User | None` is not assignable to `User`",
-      "severity": "error"
-    },
-    {
       "column": 61,
       "path": "backend/app/schemas/base.py",
       "name": "missing-attribute",

@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from pydantic import AwareDatetime, BeforeValidator, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
-from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
+from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class LiabilityBase(BaseSchema):
@@ -11,8 +11,8 @@ class LiabilityBase(BaseSchema):
     product_id: int | None = None
     name: Annotated[str, Field(min_length=3, max_length=100)]
     principal_amount: MONETARY_FIELD
-    liability_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    liability_date: UTC_DATETIME_FIELD
+    note: NOTE_FIELD = ""
 
 
 class LiabilityCreate(LiabilityBase):
@@ -68,8 +68,8 @@ class LiabilityUpdate(BaseUpdateSchema):
     product_id: int | None = None
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)]
     principal_amount: OptionalNotNull[MONETARY_FIELD]
-    liability_date: Annotated[OptionalNotNull[AwareDatetime], BeforeValidator(datetime_utc_validator)]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    liability_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={

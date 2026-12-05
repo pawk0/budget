@@ -120,7 +120,7 @@ def test_update_to_invalid_currency(client, test_user, session: Session):
     session.commit()
 
     response = client.patch("/api/users/me", json={"base_currency_id": custom_currency.id})
-    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "Custom currency" in response.json()["detail"]
 
 
