@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from backend.app.crud import liability_categories as liability_category_crud
-from backend.app.database import get_session
-from backend.app.dependencies import get_current_user_id
-from backend.app.schemas import LiabilityCategoryCreate, LiabilityCategoryResponse, LiabilityCategoryUpdate
-from backend.app.utils import transactional_session
+from ...crud import liability_categories as liability_category_crud
+from ...database import get_session
+from ...dependencies import get_current_user_id
+from ...schemas import LiabilityCategoryCreate, LiabilityCategoryResponse, LiabilityCategoryUpdate
+from ...utils import transactional_session
 
 router = APIRouter(prefix="/liability-categories", tags=["liability categories"])
 

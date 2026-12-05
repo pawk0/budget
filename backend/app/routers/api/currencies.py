@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.crud import currencies as currency_crud
-from backend.app.database import get_session
-from backend.app.dependencies import get_current_user_id
-from backend.app.models import Currency
-from backend.app.schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyResponse, CurrencyUpdate
-from backend.app.utils import transactional_session
+from ...crud import currencies as currency_crud
+from ...database import get_session
+from ...dependencies import get_current_user_id
+from ...models import Currency
+from ...schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyResponse, CurrencyUpdate
+from ...utils import transactional_session
 
 router = APIRouter(prefix="/currencies", tags=["currencies"])
 

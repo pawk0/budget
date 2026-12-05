@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from backend.app.crud import bank_accounts as bank_account_crud
-from backend.app.database import get_session
-from backend.app.dependencies import get_current_user_id
-from backend.app.schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
-from backend.app.utils import transactional_session
+from ...crud import bank_accounts as bank_account_crud
+from ...database import get_session
+from ...dependencies import get_current_user_id
+from ...schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
+from ...utils import transactional_session
 
 router = APIRouter(prefix="/bank-accounts", tags=["bank accounts"])
 

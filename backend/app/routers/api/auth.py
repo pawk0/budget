@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from backend.app.crud import auth as auth_crud
-from backend.app.database import get_session
-from backend.app.schemas import Token
+from ...crud import auth as auth_crud
+from ...database import get_session
+from ...schemas import Token
 
 router = APIRouter(tags=["authentication"])
 

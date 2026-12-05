@@ -1,14 +1,14 @@
-import os
-import sys
+from pathlib import Path
 
 import uvicorn
 
-# Add the parent directory (budget_python) to sys.path so 'backend.app' can be found
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Repository root, so that the 'backend.app' package is importable however this script is started.
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 if __name__ == "__main__":
     uvicorn.run(
         "backend.app.main:app",
+        app_dir=str(REPO_ROOT),
         host="localhost",
         port=8000,
         reload=True,  # Enable auto-reload during development

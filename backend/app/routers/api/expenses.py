@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from backend.app.crud import expense_items as expense_item_crud
-from backend.app.crud import expense_payment_splits as expense_payment_split_crud
-from backend.app.crud import expenses as expense_crud
-from backend.app.database import get_session
-from backend.app.dependencies import get_current_user_id
-from backend.app.schemas import (
+from ...crud import expense_items as expense_item_crud
+from ...crud import expense_payment_splits as expense_payment_split_crud
+from ...crud import expenses as expense_crud
+from ...database import get_session
+from ...dependencies import get_current_user_id
+from ...schemas import (
     ExpenseCreate,
     ExpenseItemCreate,
     ExpenseItemResponse,
@@ -17,7 +17,7 @@ from backend.app.schemas import (
     ExpenseResponse,
     ExpenseUpdate,
 )
-from backend.app.utils import transactional_session
+from ...utils import transactional_session
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
 
