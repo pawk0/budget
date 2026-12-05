@@ -1,56 +1,46 @@
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, status
 
 from ...crud import incomes as income_crud
-from ...database import get_session
-from ...dependencies import get_current_user_id
+from ...dependencies import SessionDep, UserIdDep
 from ...schemas import IncomeCreate, IncomeResponse, IncomeUpdate
-from ...utils import transactional_session
+from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/incomes", tags=["incomes"])
 
 
 @router.get("/{income_id}", response_model=IncomeResponse)
-def get_income(income_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
+def get_income(income_id: int, user_id: UserIdDep, session: SessionDep):
     """Get a specific income by ID."""
     return income_crud.get_income(session, user_id, income_id)
 
 
 @router.get("", response_model=list[IncomeResponse])
-def get_incomes(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
+def get_incomes(user_id: UserIdDep, session: SessionDep):
     """Get all incomes for the current user."""
     return income_crud.get_incomes(session, user_id)
 
 
 @router.post("", response_model=IncomeResponse, status_code=status.HTTP_201_CREATED)
-def create_income(
-    income: IncomeCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def create_income(income: IncomeCreate, user_id: UserIdDep, session: SessionDep):
     """Create a new income."""
-    with transactional_session(session, error_message="Failed to create Income"):
-        db_item = income_crud.create_income(session, user_id, income)
-    session.refresh(db_item)
-    return db_item
+    db_item = income_crud.create_income(session, user_id, income)
+    return commit_and_refresh(session, db_item)
 
 
 @router.patch("/{income_id}", response_model=IncomeResponse)
 def update_income(
     income_id: int,
     income_update: IncomeUpdate,
-    user_id: int = Depends(get_current_user_id),
-    session: Session = Depends(get_session),
+    user_id: UserIdDep,
+    session: SessionDep,
 ):
     """Update an income."""
-    with transactional_session(session, error_message="Failed to update Income"):
-        db_item = income_crud.update_income(session, user_id, income_id, income_update)
-    session.refresh(db_item)
-    return db_item
+    db_item = income_crud.update_income(session, user_id, income_id, income_update)
+    return commit_and_refresh(session, db_item)
 
 
 @router.delete("/{income_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_income(
-    income_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-) -> None:
+def delete_income(income_id: int, user_id: UserIdDep, session: SessionDep) -> None:
     """Delete an income."""
-    with transactional_session(session, error_message="Failed to delete Income"):
-        income_crud.delete_income(session, user_id, income_id)
+    income_crud.delete_income(session, user_id, income_id)
+    commit(session)

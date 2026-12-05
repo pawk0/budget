@@ -1,58 +1,46 @@
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, status
 
 from ...crud import liabilities as liability_crud
-from ...database import get_session
-from ...dependencies import get_current_user_id
+from ...dependencies import SessionDep, UserIdDep
 from ...schemas import LiabilityCreate, LiabilityResponse, LiabilityUpdate
-from ...utils import transactional_session
+from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/liabilities", tags=["liabilities"])
 
 
 @router.get("/{liability_id}", response_model=LiabilityResponse)
-def get_liability(
-    liability_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def get_liability(liability_id: int, user_id: UserIdDep, session: SessionDep):
     """Get a specific liability by ID."""
     return liability_crud.get_liability(session, user_id, liability_id)
 
 
 @router.get("", response_model=list[LiabilityResponse])
-def get_liabilities(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
+def get_liabilities(user_id: UserIdDep, session: SessionDep):
     """Get all liabilities for the current user."""
     return liability_crud.get_liabilities(session, user_id)
 
 
 @router.post("", response_model=LiabilityResponse, status_code=status.HTTP_201_CREATED)
-def create_liability(
-    liability: LiabilityCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def create_liability(liability: LiabilityCreate, user_id: UserIdDep, session: SessionDep):
     """Create a new liability."""
-    with transactional_session(session, error_message="Failed to create Liability."):
-        db_item = liability_crud.create_liability(session, user_id, liability)
-    session.refresh(db_item)
-    return db_item
+    db_item = liability_crud.create_liability(session, user_id, liability)
+    return commit_and_refresh(session, db_item)
 
 
 @router.patch("/{liability_id}", response_model=LiabilityResponse)
 def update_liability(
     liability_id: int,
     liability_update: LiabilityUpdate,
-    user_id: int = Depends(get_current_user_id),
-    session: Session = Depends(get_session),
+    user_id: UserIdDep,
+    session: SessionDep,
 ):
     """Update a liability."""
-    with transactional_session(session, error_message="Failed to update Liability"):
-        db_item = liability_crud.update_liability(session, user_id, liability_id, liability_update)
-    session.refresh(db_item)
-    return db_item
+    db_item = liability_crud.update_liability(session, user_id, liability_id, liability_update)
+    return commit_and_refresh(session, db_item)
 
 
 @router.delete("/{liability_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_liability(
-    liability_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def delete_liability(liability_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a liability."""
-    with transactional_session(session, error_message="Failed to delete Liability."):
-        liability_crud.delete_liability(session, user_id, liability_id)
+    liability_crud.delete_liability(session, user_id, liability_id)
+    commit(session)

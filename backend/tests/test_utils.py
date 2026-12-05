@@ -2,11 +2,11 @@ from datetime import UTC
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.exceptions import InvalidInputError
 from backend.app.models import User
-from backend.app.utils import transactional_session, utcnow
+from backend.app.utils import commit, commit_and_refresh, utcnow
 
 
 def test_utcnow():
@@ -14,51 +14,32 @@ def test_utcnow():
     assert now.tzinfo == UTC
 
 
-def test_transactional_session_success(session: Session):
-    with transactional_session(session):
-        user = User(login="trans_user", password_hash="hash")
-        session.add(user)
+def test_commit_persists_changes(session: Session):
+    session.add(User(login="commit_user", password_hash="hash"))
+    commit(session)
 
-    # Should be committed
-    from sqlalchemy import select
-
-    db_user = session.scalars(select(User).where(User.login == "trans_user")).first()
-    assert db_user is not None
+    session.expunge_all()
+    assert session.scalars(select(User).where(User.login == "commit_user")).first() is not None
 
 
-def test_transactional_session_app_error(session: Session):
-    with pytest.raises(InvalidInputError):
-        with transactional_session(session):
-            user = User(login="fail_user", password_hash="hash")
-            session.add(user)
-            raise InvalidInputError("Fail")
+def test_commit_and_refresh_returns_reloaded_object(session: Session):
+    user = User(login="refresh_user", password_hash="hash")
+    session.add(user)
 
-    # Should be rolled back
-    from sqlalchemy import select
+    result = commit_and_refresh(session, user)
 
-    db_user = session.scalars(select(User).where(User.login == "fail_user")).first()
-    assert db_user is None
+    assert result is user
+    assert user.id is not None
+    assert "login" in user.__dict__  # loaded again, not left expired by the commit
 
 
-def test_transactional_session_generic_exception(session: Session):
-    with pytest.raises(HTTPException):
-        with transactional_session(session):
-            user = User(login="fail_user_2", password_hash="hash")
-            session.add(user)
-            raise ValueError("Generic Fail")
+def test_commit_failure_rolls_back_and_hides_details(session: Session, test_user: User):
+    session.add(User(login="rolled_back", password_hash="hash"))
+    session.add(User(login=test_user.login, password_hash="hash"))  # violates the unique login constraint
 
-    # Should be rolled back
-    from sqlalchemy import select
-
-    db_user = session.scalars(select(User).where(User.login == "fail_user_2")).first()
-    assert db_user is None
-
-
-def test_transactional_session_wraps_exception(session: Session):
-    # This test is expected to FAIL before the fix
     with pytest.raises(HTTPException) as excinfo:
-        with transactional_session(session, error_message="Custom error"):
-            raise ValueError("Secret database details")
+        commit(session)
 
     assert excinfo.value.status_code == 500
-    assert excinfo.value.detail == "Custom error"
+    assert excinfo.value.detail == "Failed to save changes"
+    assert session.scalars(select(User).where(User.login == "rolled_back")).first() is None

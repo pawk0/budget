@@ -1,58 +1,46 @@
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, status
 
 from ...crud import bank_accounts as bank_account_crud
-from ...database import get_session
-from ...dependencies import get_current_user_id
+from ...dependencies import SessionDep, UserIdDep
 from ...schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
-from ...utils import transactional_session
+from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/bank-accounts", tags=["bank accounts"])
 
 
 @router.get("/{account_id}", response_model=BankAccountResponse)
-def get_bank_account(
-    account_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def get_bank_account(account_id: int, user_id: UserIdDep, session: SessionDep):
     """Get a specific bank account by ID."""
     return bank_account_crud.get_bank_account(session, user_id, account_id)
 
 
 @router.get("", response_model=list[BankAccountResponse])
-def get_bank_accounts(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
+def get_bank_accounts(user_id: UserIdDep, session: SessionDep):
     """Get all bank accounts for the current user."""
     return bank_account_crud.get_bank_accounts(session, user_id)
 
 
 @router.post("", response_model=BankAccountResponse, status_code=status.HTTP_201_CREATED)
-def create_bank_account(
-    account: BankAccountCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def create_bank_account(account: BankAccountCreate, user_id: UserIdDep, session: SessionDep):
     """Create a new bank account."""
-    with transactional_session(session, error_message="Failed to create Bank Account"):
-        db_item = bank_account_crud.create_bank_account(session, user_id, account)
-    session.refresh(db_item)
-    return db_item
+    db_item = bank_account_crud.create_bank_account(session, user_id, account)
+    return commit_and_refresh(session, db_item)
 
 
 @router.patch("/{account_id}", response_model=BankAccountResponse)
 def update_bank_account(
     account_id: int,
     account_update: BankAccountUpdate,
-    user_id: int = Depends(get_current_user_id),
-    session: Session = Depends(get_session),
+    user_id: UserIdDep,
+    session: SessionDep,
 ):
     """Update a bank account."""
-    with transactional_session(session, error_message="Failed to update Bank Account"):
-        db_item = bank_account_crud.update_bank_account(session, user_id, account_id, account_update)
-    session.refresh(db_item)
-    return db_item
+    db_item = bank_account_crud.update_bank_account(session, user_id, account_id, account_update)
+    return commit_and_refresh(session, db_item)
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_bank_account(
-    account_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def delete_bank_account(account_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a bank account."""
-    with transactional_session(session, error_message="Failed to delete Bank Account"):
-        bank_account_crud.delete_bank_account(session, user_id, account_id)
+    bank_account_crud.delete_bank_account(session, user_id, account_id)
+    commit(session)

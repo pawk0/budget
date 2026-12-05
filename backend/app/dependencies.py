@@ -1,8 +1,19 @@
-from fastapi import Depends
+"""Shared FastAPI dependencies, as `Annotated` aliases for endpoint signatures."""
 
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from .database import get_session
 from .models import User
 from .security import get_current_user
 
 
 def get_current_user_id(current_user: User = Depends(get_current_user)) -> int:
     return current_user.id
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+CurrentUserDep = Annotated[User, Depends(get_current_user)]
+UserIdDep = Annotated[int, Depends(get_current_user_id)]

@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ...crud import currencies as currency_crud
-from ...database import get_session
-from ...dependencies import get_current_user_id
+from ...dependencies import SessionDep, UserIdDep
 from ...models import Currency
 from ...schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyResponse, CurrencyUpdate
-from ...utils import transactional_session
+from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/currencies", tags=["currencies"])
 
@@ -15,12 +13,12 @@ router = APIRouter(prefix="/currencies", tags=["currencies"])
 @router.post("/update-rates", response_model=list[CurrencyResponse])
 def update_currency_rates(
     bulk_update: CurrencyBulkRateUpdate,
-    user_id: int = Depends(get_current_user_id),
-    session: Session = Depends(get_session),
+    user_id: UserIdDep,
+    session: SessionDep,
 ):
     """Update currency exchange rates for multiple currencies, excluding base and custom ones."""
-    with transactional_session(session, error_message="Failed to update currency rates"):
-        updated_currencies = currency_crud.update_currency_rates(session, user_id, bulk_update)
+    updated_currencies = currency_crud.update_currency_rates(session, user_id, bulk_update)
+    commit(session)
 
     # Refresh updated items using a single bulk query to avoid N+1 queries
     if updated_currencies:
@@ -32,48 +30,38 @@ def update_currency_rates(
 
 
 @router.get("/{currency_id}", response_model=CurrencyResponse)
-def get_currency(
-    currency_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def get_currency(currency_id: int, user_id: UserIdDep, session: SessionDep):
     """Get a specific currency by ID."""
     return currency_crud.get_currency(session, user_id, currency_id)
 
 
 @router.get("", response_model=list[CurrencyResponse])
-def get_currencies(user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)):
+def get_currencies(user_id: UserIdDep, session: SessionDep):
     """Get all currencies for the current user."""
     return currency_crud.get_currencies(session, user_id)
 
 
 @router.post("", response_model=CurrencyResponse, status_code=status.HTTP_201_CREATED)
-def create_currency(
-    currency: CurrencyCreate, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def create_currency(currency: CurrencyCreate, user_id: UserIdDep, session: SessionDep):
     """Create a new currency."""
-    with transactional_session(session, error_message="Failed to create Currency"):
-        db_item = currency_crud.create_currency(session, user_id, currency)
-    session.refresh(db_item)
-    return db_item
+    db_item = currency_crud.create_currency(session, user_id, currency)
+    return commit_and_refresh(session, db_item)
 
 
 @router.patch("/{currency_id}", response_model=CurrencyResponse)
 def update_currency(
     currency_id: int,
     currency_update: CurrencyUpdate,
-    user_id: int = Depends(get_current_user_id),
-    session: Session = Depends(get_session),
+    user_id: UserIdDep,
+    session: SessionDep,
 ):
     """Update a currency."""
-    with transactional_session(session, error_message="Failed to update Currency"):
-        db_item = currency_crud.update_currency(session, user_id, currency_id, currency_update)
-    session.refresh(db_item)
-    return db_item
+    db_item = currency_crud.update_currency(session, user_id, currency_id, currency_update)
+    return commit_and_refresh(session, db_item)
 
 
 @router.delete("/{currency_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_currency(
-    currency_id: int, user_id: int = Depends(get_current_user_id), session: Session = Depends(get_session)
-):
+def delete_currency(currency_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a currency."""
-    with transactional_session(session, error_message="Failed to delete Currency"):
-        currency_crud.delete_currency(session, user_id, currency_id)
+    currency_crud.delete_currency(session, user_id, currency_id)
+    commit(session)
