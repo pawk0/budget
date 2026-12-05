@@ -1,8 +1,6 @@
-from typing import Annotated
+from pydantic import ConfigDict
 
-from pydantic import AwareDatetime, BeforeValidator, ConfigDict, Field
-
-from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
+from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class TransferBase(BaseSchema):
@@ -10,8 +8,8 @@ class TransferBase(BaseSchema):
     to_account_id: int
     amount_in_source_currency: MONETARY_FIELD
     amount_in_destination_currency: MONETARY_FIELD
-    transfer_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    transfer_date: UTC_DATETIME_FIELD
+    note: NOTE_FIELD = ""
 
 
 class TransferCreate(TransferBase):
@@ -58,8 +56,8 @@ class TransferUpdate(BaseUpdateSchema):
     to_account_id: OptionalNotNull[int]
     amount_in_source_currency: OptionalNotNull[MONETARY_FIELD]
     amount_in_destination_currency: OptionalNotNull[MONETARY_FIELD]
-    transfer_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    transfer_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={

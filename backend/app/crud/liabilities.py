@@ -3,23 +3,22 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
 
-from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, Liability, LiabilityCategory, Product
 from ..schemas import LiabilityCreate, LiabilityUpdate
+from .common import apply_update, get_owned, is_updating, require_ref, updated_value
 
 
 def get_liability(session: Session, user_id: int, liability_id: int) -> Liability:
     """Get a specific liability by ID for a user."""
-    statement = (
-        select(Liability)
-        .where(Liability.user_id == user_id, Liability.id == liability_id)
-        .options(undefer(Liability.total_disbursed), undefer(Liability.total_repaid))
+    return get_owned(
+        session,
+        Liability,
+        user_id,
+        liability_id,
+        "Liability not found",
+        undefer(Liability.total_disbursed),
+        undefer(Liability.total_repaid),
     )
-    liability = session.scalars(statement).first()
-
-    if not liability:
-        raise NotFoundError("Liability not found")
-    return liability
 
 
 def get_liabilities(session: Session, user_id: int) -> Sequence[Liability]:
@@ -30,43 +29,21 @@ def get_liabilities(session: Session, user_id: int) -> Sequence[Liability]:
         .where(Liability.user_id == user_id)
         .options(undefer(Liability.total_disbursed), undefer(Liability.total_repaid))
     )
-    liabilities = session.scalars(statement).all()
-    return liabilities
+    return session.scalars(statement).all()
 
 
 def validate_liability_data(
     session: Session, user_id: int, liability_category_id: int, transaction_currency_id: int, product_id: int | None
 ) -> None:
     """Validate category, currency and product belong to user."""
-    # Validate category
-    statement_c = select(LiabilityCategory).where(
-        LiabilityCategory.user_id == user_id, LiabilityCategory.id == liability_category_id
-    )
-    category = session.scalars(statement_c).first()
-
-    if not category:
-        raise InvalidInputError("Invalid liability category")
-
-    # Validate currency
-    statement_curr = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
-    currency = session.scalars(statement_curr).first()
-
-    if not currency:
-        raise InvalidInputError("Invalid currency")
-
-    # Validate product if provided
+    require_ref(session, LiabilityCategory, user_id, liability_category_id, "liability category")
+    require_ref(session, Currency, user_id, transaction_currency_id, "currency")
     if product_id is not None:
-        statement_p = select(Product).where(Product.user_id == user_id, Product.id == product_id)
-        product = session.scalars(statement_p).first()
-
-        if not product:
-            raise InvalidInputError("Invalid product")
+        require_ref(session, Product, user_id, product_id, "product")
 
 
 def create_liability(session: Session, user_id: int, liability: LiabilityCreate) -> Liability:
     """Create a new liability for a user."""
-
-    # Validate references
     validate_liability_data(
         session, user_id, liability.liability_category_id, liability.transaction_currency_id, liability.product_id
     )
@@ -80,38 +57,16 @@ def update_liability(session: Session, user_id: int, liability_id: int, liabilit
     """Update a liability."""
     db_liability = get_liability(session, user_id, liability_id)
 
-    # If any of the references are being updated, validate them
-    if (
-        liability_update.liability_category_id is not None
-        or liability_update.transaction_currency_id is not None
-        or liability_update.product_id is not None
-        or "product_id" in liability_update.model_fields_set
-    ):
-        # Check if product_id is being explicitly unset (set to None)
-        new_product_id = (
-            liability_update.product_id
-            if "product_id" in liability_update.model_fields_set
-            else db_liability.product_id
-        )
-
+    if is_updating(liability_update, "liability_category_id", "transaction_currency_id", "product_id"):
         validate_liability_data(
             session,
             user_id,
-            liability_update.liability_category_id
-            if liability_update.liability_category_id is not None
-            else db_liability.liability_category_id,
-            liability_update.transaction_currency_id
-            if liability_update.transaction_currency_id is not None
-            else db_liability.transaction_currency_id,
-            new_product_id,
+            updated_value(liability_update, db_liability, "liability_category_id"),
+            updated_value(liability_update, db_liability, "transaction_currency_id"),
+            updated_value(liability_update, db_liability, "product_id"),  # may be set back to null
         )
 
-    # Update fields
-    update_data = liability_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_liability, key, value)
-
-    session.add(db_liability)
+    apply_update(db_liability, liability_update)
     return db_liability
 
 

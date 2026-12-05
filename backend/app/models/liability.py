@@ -1,12 +1,12 @@
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, column_property, join, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Money, Note, UserFK, money_sum
+from .base import Base, IntPK, Money, Note, UserFK, money_sum, round_money
 from .expense import Expense, ExpensePaymentSplit
 from .income import Income
 
@@ -57,11 +57,11 @@ class Liability(Base):
     @property
     def total_interest(self) -> Decimal:
         """Total paid minus principal — i.e. the cost of borrowing."""
-        return (self.total_repaid - self.principal_amount).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return round_money(self.total_repaid - self.principal_amount)
 
     @property
     def remaining_balance(self) -> Decimal:
-        return (self.principal_amount - self.total_repaid).quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return round_money(self.principal_amount - self.total_repaid)
 
     @property
     def is_settled(self) -> bool:

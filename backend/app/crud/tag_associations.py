@@ -1,220 +1,82 @@
-from collections.abc import Sequence
+"""Tags attached to incomes, transfers and expenses.
 
-from sqlalchemy import select
+Each kind of link is a table of (`<label>_id`, `tag_id`) pairs. `_TagLinks` holds the queries once, and the public
+functions (`get_income_tag`, `add_expense_tag`, ...) are its bound methods for each kind.
+"""
+
+from collections.abc import Sequence
+from typing import Any
+
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag
+from .common import require_ref
 
 
-# Income Tag operations
-def get_income_tag(
-    session: Session, user_id: int, income_id: int, tag_id: int, raise_error: bool = True
-) -> IncomeTag | None:
-    """Get a single tag association by its unique ID."""
-    statement = (
-        select(IncomeTag)
-        .where(
-            IncomeTag.income_id == income_id,
-            IncomeTag.tag_id == tag_id,
+class _TagLinks[A]:
+    def __init__(self, parent: type[Any], link: type[A], label: str) -> None:
+        """`label` is the parent's name in messages and in the link table's foreign key, e.g. "income"."""
+        self.parent = parent
+        self.link = link
+        self.label = label
+        self._link: Any = link  # untyped alias for column access
+        self._parent_fk = getattr(link, f"{label}_id")
+
+    def _statement(self, user_id: int, parent_id: int) -> Select[A]:
+        """Links of the user's parent `parent_id`, to the user's tags."""
+        return (
+            select(self.link)
+            .join(self.parent, self._parent_fk == self.parent.id)
+            .join(Tag, self._link.tag_id == Tag.id)
+            .where(self._parent_fk == parent_id, self.parent.user_id == user_id, Tag.user_id == user_id)
         )
-        .join(Tag, IncomeTag.tag_id == Tag.id)
-        .where(Tag.user_id == user_id)
-        .join(Income, IncomeTag.income_id == Income.id)
-        .where(Income.user_id == user_id)
-    )
 
-    income_tag = session.scalars(statement).first()
+    def get(self, session: Session, user_id: int, parent_id: int, tag_id: int, raise_error: bool = True) -> A | None:
+        """The link between the parent and the tag; None, or NotFoundError if `raise_error`, when there is none."""
+        link = session.scalars(self._statement(user_id, parent_id).where(self._link.tag_id == tag_id)).first()
+        if link is None and raise_error:
+            raise NotFoundError("Tag association not found")
+        return link
 
-    if not income_tag and raise_error:
-        raise NotFoundError("Tag association not found")
+    def get_all(self, session: Session, user_id: int, parent_id: int) -> Sequence[A]:
+        """All tag links of the parent."""
+        return session.scalars(self._statement(user_id, parent_id)).all()
 
-    return income_tag
+    def add(self, session: Session, user_id: int, parent_id: int, tag_id: int) -> A:
+        """Attach the tag to the parent; both must belong to the user, and must not be linked already."""
+        require_ref(session, self.parent, user_id, parent_id, self.label)
+        require_ref(session, Tag, user_id, tag_id, "tag")
+        if self.get(session, user_id, parent_id, tag_id, raise_error=False) is not None:
+            raise InvalidInputError(f"Tag is already associated with this {self.label}")
 
+        link = self.link(**{f"{self.label}_id": parent_id, "tag_id": tag_id})
+        session.add(link)
+        return link
 
-def get_income_tags(session: Session, user_id: int, income_id: int) -> Sequence[IncomeTag]:
-    """Get all tags associated with a specific income."""
-    statement = select(IncomeTag).join(Income).where(Income.user_id == user_id, IncomeTag.income_id == income_id)
-    tags = session.scalars(statement).all()
-    return tags
-
-
-def add_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) -> Tag:
-    """Add a tag to an income."""
-    statement_income = select(Income).where(Income.user_id == user_id, Income.id == income_id)
-    income = session.scalars(statement_income).first()
-
-    if not income:
-        raise InvalidInputError("Invalid income")
-
-    # Validate tag
-    statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.scalars(statement_tag).first()
-
-    if not tag:
-        raise InvalidInputError("Invalid tag")
-
-    # Check if association already exists
-    statement_association = select(IncomeTag).where(IncomeTag.income_id == income_id, IncomeTag.tag_id == tag_id)
-    existing = session.scalars(statement_association).first()
-
-    if existing:
-        raise InvalidInputError("Tag is already associated with this income")
-
-    # Create association
-    db_assoc = IncomeTag(
-        income_id=income_id,
-        tag_id=tag_id,
-    )
-    session.add(db_assoc)
-    return db_assoc
+    def remove(self, session: Session, user_id: int, parent_id: int, tag_id: int) -> None:
+        """Detach the tag from the parent."""
+        link = self.get(session, user_id, parent_id, tag_id, raise_error=False)
+        if link is None:
+            raise NotFoundError(f"Tag is not associated with this {self.label}")
+        session.delete(link)
 
 
-def remove_income_tag(session: Session, user_id: int, income_id: int, tag_id: int):
-    """Remove a tag from an income."""
-    assoc = get_income_tag(session, user_id, income_id, tag_id, raise_error=False)
+_income_tags = _TagLinks(Income, IncomeTag, "income")
+get_income_tag = _income_tags.get
+get_income_tags = _income_tags.get_all
+add_income_tag = _income_tags.add
+remove_income_tag = _income_tags.remove
 
-    if not assoc:
-        raise NotFoundError("Tag is not associated with this income")
+_transfer_tags = _TagLinks(Transfer, TransferTag, "transfer")
+get_transfer_tag = _transfer_tags.get
+get_transfer_tags = _transfer_tags.get_all
+add_transfer_tag = _transfer_tags.add
+remove_transfer_tag = _transfer_tags.remove
 
-    session.delete(assoc)
-
-
-# Transfer Tag operations
-def get_transfer_tag(
-    session: Session, user_id: int, transfer_id: int, tag_id: int, raise_error: bool = True
-) -> TransferTag | None:
-    """Get a single tag association."""
-    statement = (
-        select(TransferTag)
-        .join(Transfer)
-        .where(Transfer.user_id == user_id, TransferTag.transfer_id == transfer_id, TransferTag.tag_id == tag_id)
-    )
-    tag = session.scalars(statement).first()
-
-    if not tag and raise_error:
-        raise NotFoundError("Tag association not found")
-    return tag
-
-
-def get_transfer_tags(session: Session, user_id: int, transfer_id: int) -> Sequence[TransferTag]:
-    """Get all tags associated with a specific transfer."""
-    statement = (
-        select(TransferTag).join(Transfer).where(Transfer.user_id == user_id, TransferTag.transfer_id == transfer_id)
-    )
-    tags = session.scalars(statement).all()
-    return tags
-
-
-def add_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: int) -> TransferTag:
-    """Add a tag to a transfer."""
-
-    # Validate transfer
-    statement_transfer = select(Transfer).where(Transfer.user_id == user_id, Transfer.id == transfer_id)
-    transfer = session.scalars(statement_transfer).first()
-
-    if not transfer:
-        raise InvalidInputError("Invalid transfer")
-
-    # Validate tag
-    statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.scalars(statement_tag).first()
-
-    if not tag:
-        raise InvalidInputError("Invalid tag")
-
-    # Check if association already exists
-    statement_assoc = select(TransferTag).where(TransferTag.transfer_id == transfer_id, TransferTag.tag_id == tag_id)
-    existing = session.scalars(statement_assoc).first()
-
-    if existing:
-        raise InvalidInputError("Tag is already associated with this transfer")
-
-    # Create association
-    db_assoc = TransferTag(
-        transfer_id=transfer_id,
-        tag_id=tag_id,
-    )
-    session.add(db_assoc)
-    return db_assoc
-
-
-def remove_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: int):
-    """Remove a tag from a transfer."""
-
-    assoc = get_transfer_tag(session, user_id, transfer_id, tag_id, raise_error=False)
-
-    if not assoc:
-        raise NotFoundError("Tag is not associated with this transfer")
-
-    session.delete(assoc)
-
-
-# Expense Tag operations
-
-
-def get_expense_tag(
-    session: Session, user_id: int, expense_id: int, tag_id: int, raise_error: bool = True
-) -> ExpenseTag | None:
-    """Get a single tag association."""
-    statement = (
-        select(ExpenseTag)
-        .join(Expense)
-        .where(Expense.user_id == user_id, ExpenseTag.expense_id == expense_id, ExpenseTag.tag_id == tag_id)
-    )
-    tag = session.scalars(statement).first()
-
-    if not tag and raise_error:
-        raise NotFoundError("Tag association not found")
-    return tag
-
-
-def get_expense_tags(session: Session, user_id: int, expense_id: int) -> Sequence[ExpenseTag]:
-    """Get all tags associated with a specific expense."""
-    statement = select(ExpenseTag).join(Expense).where(Expense.user_id == user_id, ExpenseTag.expense_id == expense_id)
-    tags = session.scalars(statement).all()
-    return tags
-
-
-def add_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int) -> ExpenseTag:
-    """Add a tag to an expense."""
-
-    # Validate expense
-    statement_expense = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
-    expense = session.scalars(statement_expense).first()
-
-    if not expense:
-        raise InvalidInputError("Invalid expense")
-
-    # Validate tag
-    statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
-    tag = session.scalars(statement_tag).first()
-
-    if not tag:
-        raise InvalidInputError("Invalid tag")
-
-    # Check if association already exists
-    statement_assoc = select(ExpenseTag).where(ExpenseTag.expense_id == expense_id, ExpenseTag.tag_id == tag_id)
-    existing = session.scalars(statement_assoc).first()
-
-    if existing:
-        raise InvalidInputError("Tag is already associated with this expense")
-
-    # Create association
-    db_assoc = ExpenseTag(
-        expense_id=expense_id,
-        tag_id=tag_id,
-    )
-    session.add(db_assoc)
-    return db_assoc
-
-
-def remove_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int):
-    """Remove a tag from an expense."""
-
-    assoc = get_expense_tag(session, user_id, expense_id, tag_id, raise_error=False)
-
-    if not assoc:
-        raise NotFoundError("Tag is not associated with this expense")
-
-    session.delete(assoc)
+_expense_tags = _TagLinks(Expense, ExpenseTag, "expense")
+get_expense_tag = _expense_tags.get
+get_expense_tags = _expense_tags.get_all
+add_expense_tag = _expense_tags.add
+remove_expense_tag = _expense_tags.remove

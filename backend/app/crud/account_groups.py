@@ -3,41 +3,29 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import AccountGroup
 from ..schemas import AccountGroupCreate, AccountGroupUpdate
-from .common import has_related
+from .common import apply_update, ensure_unique, get_owned, has_related
+
+DUPLICATE_NAME = "Account group with this name already exists"
 
 
 def get_account_group(session: Session, user_id: int, group_id: int) -> AccountGroup:
     """Get a specific account group by ID for a user."""
-    statement = select(AccountGroup).where(AccountGroup.user_id == user_id, AccountGroup.id == group_id)
-    group = session.scalars(statement).first()
-
-    if not group:
-        raise NotFoundError("Account group not found")
-    return group
+    return get_owned(session, AccountGroup, user_id, group_id, "Account group not found")
 
 
 def get_account_groups(session: Session, user_id: int) -> Sequence[AccountGroup]:
     """Get all account groups for a user."""
-    statement = select(AccountGroup).where(
-        AccountGroup.user_id == user_id,
-    )
-    groups = session.scalars(statement).all()
-    return groups
+    return session.scalars(select(AccountGroup).where(AccountGroup.user_id == user_id)).all()
 
 
 def create_account_group(session: Session, user_id: int, group: AccountGroupCreate) -> AccountGroup:
     """Create a new account group for a user."""
-    # Check if group with same name exists
-    statement = select(AccountGroup).where(AccountGroup.user_id == user_id, AccountGroup.name == group.name)
-    existing = session.scalars(statement).first()
+    ensure_unique(session, AccountGroup, user_id, DUPLICATE_NAME, name=group.name)
 
-    if existing:
-        raise InvalidInputError("Account group with this name already exists")
-
-    db_group = AccountGroup(user_id=user_id, name=group.name, note=group.note)
+    db_group = AccountGroup(user_id=user_id, **group.model_dump())
     session.add(db_group)
     return db_group
 
@@ -48,22 +36,10 @@ def update_account_group(
     """Update an account group."""
     db_group = get_account_group(session, user_id, group_id)
 
-    # Check if update would create a duplicate name
-    if group_update.name:
-        statement = select(AccountGroup).where(
-            AccountGroup.user_id == user_id, AccountGroup.id != group_id, AccountGroup.name == group_update.name
-        )
-        existing = session.scalars(statement).first()
+    if group_update.name is not None:
+        ensure_unique(session, AccountGroup, user_id, DUPLICATE_NAME, exclude_id=group_id, name=group_update.name)
 
-        if existing:
-            raise InvalidInputError("Account group with this name already exists")
-
-    # Update fields
-    update_data = group_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_group, key, value)
-
-    session.add(db_group)
+    apply_update(db_group, group_update)
     return db_group
 
 
@@ -71,7 +47,6 @@ def delete_account_group(session: Session, user_id: int, group_id: int) -> None:
     """Delete an account group."""
     db_group = get_account_group(session, user_id, group_id)
 
-    # Check if group has any bank accounts
     if has_related(session, AccountGroup.bank_accounts, db_group.id):
         raise InvalidInputError("Cannot delete account group that has bank accounts")
 

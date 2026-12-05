@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field, StringConstraints
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
+from . import EXCHANGE_RATE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 ISO_CODE_CONSTRAINTS = StringConstraints(to_upper=True, min_length=3, max_length=3, pattern="^[A-Z]{3}$")
 
@@ -12,7 +12,7 @@ ISO_CODE_CONSTRAINTS = StringConstraints(to_upper=True, min_length=3, max_length
 class CurrencyBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=30)]
     iso_code: Annotated[str, ISO_CODE_CONSTRAINTS]
-    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)] = Decimal("1.0")
+    exchange_rate: EXCHANGE_RATE_FIELD = Decimal("1.0")
     is_custom: bool = False
 
 
@@ -47,7 +47,7 @@ class CurrencyResponse(CurrencyBase):
 class CurrencyUpdate(BaseUpdateSchema):
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
     iso_code: Annotated[OptionalNotNull[str], ISO_CODE_CONSTRAINTS]
-    exchange_rate: Annotated[OptionalNotNull[Decimal], Field(max_digits=15, decimal_places=8, gt=0)]
+    exchange_rate: OptionalNotNull[EXCHANGE_RATE_FIELD]
     is_custom: OptionalNotNull[bool]
 
     model_config = ConfigDict(
@@ -79,7 +79,7 @@ class CurrencyUpdate(BaseUpdateSchema):
 
 class CurrencyRateUpdate(BaseSchema):
     iso_code: Annotated[str, ISO_CODE_CONSTRAINTS]
-    exchange_rate: Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)]
+    exchange_rate: EXCHANGE_RATE_FIELD
 
 
 class CurrencyBulkRateUpdate(BaseSchema):

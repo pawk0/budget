@@ -3,43 +3,27 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import LiabilityCategory
 from ..schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
-from .common import has_related
+from .common import apply_update, ensure_unique, get_owned, has_related
+
+DUPLICATE_NAME = "Liability category with this name already exists"
 
 
 def get_liability_category(session: Session, user_id: int, category_id: int) -> LiabilityCategory:
     """Get a specific liability category by ID for a user."""
-    statement = select(LiabilityCategory).where(
-        LiabilityCategory.user_id == user_id, LiabilityCategory.id == category_id
-    )
-    category = session.scalars(statement).first()
-
-    if not category:
-        raise NotFoundError("Liability category not found")
-    return category
+    return get_owned(session, LiabilityCategory, user_id, category_id, "Liability category not found")
 
 
 def get_liability_categories(session: Session, user_id: int) -> Sequence[LiabilityCategory]:
     """Get all liability categories for a user."""
-    statement = select(LiabilityCategory).where(LiabilityCategory.user_id == user_id)
-
-    categories = session.scalars(statement).all()
-    return categories
+    return session.scalars(select(LiabilityCategory).where(LiabilityCategory.user_id == user_id)).all()
 
 
 def create_liability_category(session: Session, user_id: int, category: LiabilityCategoryCreate) -> LiabilityCategory:
     """Create a new liability category for a user."""
-
-    # Check if category with same name exists
-    statement = select(LiabilityCategory).where(
-        LiabilityCategory.user_id == user_id, LiabilityCategory.name == category.name
-    )
-    existing = session.scalars(statement).first()
-
-    if existing:
-        raise InvalidInputError("Liability category with this name already exists")
+    ensure_unique(session, LiabilityCategory, user_id, DUPLICATE_NAME, name=category.name)
 
     db_category = LiabilityCategory(user_id=user_id, **category.model_dump())
     session.add(db_category)
@@ -50,39 +34,24 @@ def update_liability_category(
     session: Session, user_id: int, category_id: int, category_update: LiabilityCategoryUpdate
 ) -> LiabilityCategory:
     """Update a liability category."""
-
-    # Get the database model
     db_category = get_liability_category(session, user_id, category_id)
 
-    # Check if update would create a duplicate name
-    if category_update.name:
-        statement = select(LiabilityCategory).where(
-            LiabilityCategory.user_id == user_id,
-            LiabilityCategory.id != category_id,
-            LiabilityCategory.name == category_update.name,
+    if category_update.name is not None:
+        ensure_unique(
+            session, LiabilityCategory, user_id, DUPLICATE_NAME, exclude_id=category_id, name=category_update.name
         )
-        existing = session.scalars(statement).first()
 
-        if existing:
-            raise InvalidInputError("Liability category with this name already exists")
-
-    # Update fields
-    update_data = category_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_category, key, value)
-
-    session.add(db_category)
+    apply_update(db_category, category_update)
     return db_category
 
 
-def delete_liability_category(session: Session, user_id: int, category_id: int):
+def delete_liability_category(session: Session, user_id: int, category_id: int) -> None:
     """Delete a liability category.
 
     This will fail if the category has any associated liabilities.
     """
     db_category = get_liability_category(session, user_id, category_id)
 
-    # Check if category has any liabilities
     if has_related(session, LiabilityCategory.liabilities, db_category.id):
         raise InvalidInputError("Cannot delete liability category that has associated liabilities")
 

@@ -4,21 +4,16 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
-from .common import has_related
+from .common import apply_update, get_owned, has_related
 from .product_categories import get_product_category
 
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
     """Get a specific product by ID for a user."""
-    statement = select(Product).where(Product.user_id == user_id, Product.id == product_id)
-    product = session.scalars(statement).first()
-
-    if not product:
-        raise NotFoundError("Product not found")
-    return product
+    return get_owned(session, Product, user_id, product_id, "Product not found")
 
 
 def get_products(session: Session, user_id: int) -> Sequence[Product]:
@@ -96,7 +91,7 @@ def update_product(session: Session, user_id: int, product_id: int, product_upda
     db_product = get_product(session, user_id, product_id)
 
     # Validate product category if updated
-    if product_update.product_category_id:
+    if product_update.product_category_id is not None:
         get_product_category(session, user_id, product_update.product_category_id)
 
     # Get updated values or existing ones
@@ -111,15 +106,9 @@ def update_product(session: Session, user_id: int, product_id: int, product_upda
     if check_product_exists(session, user_id, name, barcode, package_size, unit, exclude_product_id=product_id):
         raise InvalidInputError("Updated values conflict with existing product.")
 
-    # Apply updates
-    for key, value in update_data.items():
-        # Handle barcode empty string -> None conversion
-        if key == "barcode" and value == "":
-            setattr(db_product, key, None)
-        else:
-            setattr(db_product, key, value)
-
-    session.add(db_product)
+    if update_data.get("barcode") == "":
+        update_data["barcode"] = None
+    apply_update(db_product, update_data)
     return db_product
 
 

@@ -4,11 +4,12 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from ..config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
+from .common import apply_update, get_owned
 
 
 def get_user_by_login(session: Session, login: str) -> User | None:
@@ -21,6 +22,17 @@ def get_user_by_id(session: Session, user_id: int) -> User | None:
     """Get user by ID."""
     statement = select(User).where(User.id == user_id)
     return session.scalars(statement).first()
+
+
+def build_default_currency(user_id: int) -> Currency:
+    """The base currency every new user starts with (not yet added to a session)."""
+    return Currency(
+        name=DEFAULT_CURRENCY_NAME,
+        iso_code=DEFAULT_CURRENCY_ISO_CODE,
+        exchange_rate=Decimal("1.0"),
+        user_id=user_id,
+        is_custom=False,
+    )
 
 
 def create_user(session: Session, user: UserCreate) -> User:
@@ -37,13 +49,7 @@ def create_user(session: Session, user: UserCreate) -> User:
     session.add(db_user)
     session.flush()
     # Create default currency
-    default_currency = Currency(
-        name=DEFAULT_CURRENCY_NAME,
-        iso_code=DEFAULT_CURRENCY_ISO_CODE,
-        exchange_rate=Decimal("1.0"),
-        user_id=db_user.id,
-        is_custom=False,
-    )
+    default_currency = build_default_currency(db_user.id)
     session.add(default_currency)
 
     # Update user with base currency
@@ -64,18 +70,13 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         raise InvalidInputError("Username already registered")
 
     if "base_currency_id" in update_data and update_data["base_currency_id"] != db_user.base_currency_id:
-        # Check if currency exists
-        statement = select(Currency).where(
-            Currency.user_id == db_user.id, Currency.id == update_data["base_currency_id"]
+        new_base_currency = get_owned(
+            session, Currency, db_user.id, update_data["base_currency_id"], "Currency not found"
         )
-        new_base_currency = session.scalars(statement).first()
-
-        if not new_base_currency:
-            raise NotFoundError("Currency not found")
 
         # Prevent setting custom currency as User's base
         if new_base_currency.is_custom:
-            raise NotFoundError("Custom currency cannot be a Base Currency")
+            raise InvalidInputError("Custom currency cannot be a Base Currency")
 
         # Recalculate exchange rates of all user currencies
         new_base_currency_rate_to_old = new_base_currency.exchange_rate
@@ -104,11 +105,9 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # Expire all objects to ensure session consistency
         session.expire_all()
 
-    for key, value in update_data.items():
-        if key == "password":
-            db_user.password_hash = get_password_hash(value)
-        else:
-            setattr(db_user, key, value)
+    if "password" in update_data:
+        db_user.password_hash = get_password_hash(update_data.pop("password"))
+    apply_update(db_user, update_data)
 
     session.add(db_user)
     return db_user

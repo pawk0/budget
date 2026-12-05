@@ -8,7 +8,14 @@ from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, User
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
-from .common import has_related
+from .common import apply_update, ensure_unique, get_owned, has_related
+
+
+def _base_currency_id(session: Session, user_id: int) -> int | None:
+    user = session.get(User, user_id)
+    if user is None:
+        raise NotFoundError("User not found")
+    return user.base_currency_id
 
 
 def validate_currency_data_duplicates(
@@ -18,56 +25,42 @@ def validate_currency_data_duplicates(
     Validate currency data to ensure no duplication of name or ISO code.
     If currency_id is provided, exclude that currency from the check (useful for updates).
     """
-    name = getattr(currency_data, "name", None)
-    iso_code = getattr(currency_data, "iso_code", None)
-
-    # Check for duplicate name
-    if name:
-        statement = select(Currency).where(Currency.user_id == user_id, Currency.name == name)
-        if currency_id is not None:
-            statement = statement.where(Currency.id != currency_id)
-        existing_currency = session.scalars(statement).first()
-        if existing_currency:
-            raise InvalidInputError("A currency with this name already exists.")
-
-    # Check for duplicate ISO code
-    if iso_code:
-        statement = select(Currency).where(Currency.user_id == user_id, Currency.iso_code == iso_code)
-        if currency_id is not None:
-            statement = statement.where(Currency.id != currency_id)
-        existing_currency = session.scalars(statement).first()
-        if existing_currency:
-            raise InvalidInputError("A currency with this ISO code already exists.")
+    if currency_data.name:
+        ensure_unique(
+            session,
+            Currency,
+            user_id,
+            "A currency with this name already exists.",
+            exclude_id=currency_id,
+            name=currency_data.name,
+        )
+    if currency_data.iso_code:
+        ensure_unique(
+            session,
+            Currency,
+            user_id,
+            "A currency with this ISO code already exists.",
+            exclude_id=currency_id,
+            iso_code=currency_data.iso_code,
+        )
 
 
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     """Get a specific currency by ID for a user."""
-    statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
-    currency = session.scalars(statement).first()
-
-    if not currency:
-        raise NotFoundError("Currency not found")
-    return currency
+    return get_owned(session, Currency, user_id, currency_id, "Currency not found")
 
 
 def get_currencies(session: Session, user_id: int) -> Sequence[Currency]:
     """Get all currencies for a user."""
     statement = select(Currency).where(Currency.user_id == user_id)
-    currencies = session.scalars(statement).all()
-    return currencies
+    return session.scalars(statement).all()
 
 
 def create_currency(session: Session, user_id: int, currency: CurrencyCreate) -> Currency:
     """Create a new currency for a user."""
     validate_currency_data_duplicates(session, user_id, currency)
 
-    db_currency = Currency(
-        user_id=user_id,
-        name=currency.name,
-        iso_code=currency.iso_code,
-        exchange_rate=currency.exchange_rate,
-        is_custom=currency.is_custom,
-    )
+    db_currency = Currency(user_id=user_id, **currency.model_dump())
     session.add(db_currency)
     return db_currency
 
@@ -78,13 +71,7 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
     validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
     update_data: dict = currency_update.model_dump(exclude_unset=True)
 
-    statement = select(User).where(
-        User.id == user_id,
-    )
-    user: User = session.scalars(statement).first()
-    is_base: bool = user.base_currency_id == currency_id
-
-    if is_base:
+    if currency_id == _base_currency_id(session, user_id):
         # Prevent updating exchange rate of User's base currency
         if "exchange_rate" in update_data and update_data["exchange_rate"] != Decimal("1.0"):
             raise InvalidInputError("Base currency exchange rate must remain 1.0")
@@ -93,7 +80,7 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
         if "is_custom" in update_data and update_data["is_custom"] is True:
             raise InvalidInputError("Base currency cannot be changed to custom currency")
 
-    # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
+    # A non-custom currency is frozen (no field may change) once incomes, expenses or bank accounts use it.
     if not db_currency.is_custom and (
         has_related(session, Currency.incomes, db_currency.id)
         or has_related(session, Currency.expenses, db_currency.id)
@@ -101,13 +88,8 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
     ):
         raise InvalidInputError("Currency cannot be modified as it has linked transactions, accounts, or expenses.")
 
-    # Update fields
-    for key, value in update_data.items():
-        setattr(db_currency, key, value)
-
+    apply_update(db_currency, update_data)
     db_currency.updated_at = utcnow()
-
-    session.add(db_currency)
     return db_currency
 
 
@@ -115,11 +97,7 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
     """Delete a currency."""
     currency = get_currency(session, user_id, currency_id)
 
-    # Check if this is user's base currency
-    statement = select(User).where(User.base_currency_id == currency_id)
-    user = session.scalars(statement).first()
-
-    if user:
+    if currency.id == _base_currency_id(session, user_id):
         raise InvalidInputError("Cannot delete base currency")
 
     # Check for associated bank accounts
@@ -142,12 +120,7 @@ def update_currency_rates(session: Session, user_id: int, bulk_update: CurrencyB
     Update exchange rates for multiple currencies.
     Excludes base and custom currencies.
     """
-    # Get user to find base currency
-    statement = select(User).where(User.id == user_id)
-    user = session.scalars(statement).first()
-    if not user:
-        raise NotFoundError("User not found")
-    base_currency_id = user.base_currency_id
+    base_currency_id = _base_currency_id(session, user_id)
 
     # Get all non-custom, non-base currencies for the user
     statement = select(Currency).where(

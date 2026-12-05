@@ -3,24 +3,17 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, undefer
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
-from .common import has_related
+from .common import apply_update, ensure_unique, get_owned, has_related, is_updating, require_ref, updated_value
+
+DUPLICATE_NAME = "Bank account with this name already exists"
 
 
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
     """Get a specific bank account by ID for a user."""
-    statement = (
-        select(BankAccount)
-        .where(BankAccount.user_id == user_id, BankAccount.id == account_id)
-        .options(undefer(BankAccount.balance))
-    )
-    account = session.scalars(statement).first()
-
-    if not account:
-        raise NotFoundError("Bank account not found")
-    return account
+    return get_owned(session, BankAccount, user_id, account_id, "Bank account not found", undefer(BankAccount.balance))
 
 
 def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
@@ -34,37 +27,19 @@ def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
             undefer(BankAccount.balance),
         )
     )
-    bank_accounts = session.scalars(statement).all()
-    return bank_accounts
+    return session.scalars(statement).all()
 
 
 def validate_account_data(session: Session, user_id: int, bank_account_group_id: int, currency_id: int) -> None:
     """Validate account group and currency belong to user."""
-    validate_group_statement = select(AccountGroup).where(
-        AccountGroup.user_id == user_id, AccountGroup.id == bank_account_group_id
-    )
-    group = session.scalars(validate_group_statement).first()
-
-    if not group:
-        raise InvalidInputError("Invalid account group")
-    validate_currency_statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
-    currency = session.scalars(validate_currency_statement).first()
-
-    if not currency:
-        raise InvalidInputError("Invalid currency")
+    require_ref(session, AccountGroup, user_id, bank_account_group_id, "account group")
+    require_ref(session, Currency, user_id, currency_id, "currency")
 
 
 def create_bank_account(session: Session, user_id: int, account: BankAccountCreate) -> BankAccount:
     """Create a new bank account for a user."""
-    # Validate account group and currency
     validate_account_data(session, user_id, account.bank_account_group_id, account.currency_id)
-
-    # Check if account with same name exists
-    statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.name == account.name)
-    existing = session.scalars(statement).first()
-
-    if existing:
-        raise InvalidInputError("Bank account with this name already exists")
+    ensure_unique(session, BankAccount, user_id, DUPLICATE_NAME, name=account.name)
 
     db_account = BankAccount(user_id=user_id, **account.model_dump())
     session.add(db_account)
@@ -77,33 +52,18 @@ def update_bank_account(
     """Update a bank account."""
     db_account = get_bank_account(session, user_id, account_id)
 
-    # Validate account group and currency if they're being updated
-    if account_update.bank_account_group_id is not None or account_update.currency_id is not None:
+    if is_updating(account_update, "bank_account_group_id", "currency_id"):
         validate_account_data(
             session,
             user_id,
-            account_update.bank_account_group_id
-            if account_update.bank_account_group_id is not None
-            else db_account.bank_account_group_id,
-            account_update.currency_id if account_update.currency_id is not None else db_account.currency_id,
+            updated_value(account_update, db_account, "bank_account_group_id"),
+            updated_value(account_update, db_account, "currency_id"),
         )
 
-    # Check if update would create a duplicate name
-    if account_update.name:
-        statement = select(BankAccount).where(
-            BankAccount.user_id == user_id, BankAccount.id != account_id, BankAccount.name == account_update.name
-        )
-        existing = session.scalars(statement).first()
+    if account_update.name is not None:
+        ensure_unique(session, BankAccount, user_id, DUPLICATE_NAME, exclude_id=account_id, name=account_update.name)
 
-        if existing:
-            raise InvalidInputError("Bank account with this name already exists")
-
-    # Update fields
-    update_data = account_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_account, key, value)
-
-    session.add(db_account)
+    apply_update(db_account, account_update)
     return db_account
 
 
@@ -111,7 +71,6 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
     """Delete a bank account."""
     db_account = get_bank_account(session, user_id, account_id)
 
-    # Check if account has any transactions
     if has_related(session, BankAccount.incomes, db_account.id):
         raise InvalidInputError("Cannot delete bank account that has income transactions")
 

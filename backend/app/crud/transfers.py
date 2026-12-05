@@ -3,19 +3,15 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
+from .common import apply_update, get_owned, is_updating, require_ref, updated_value
 
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     """Get a specific transfer by ID for a user."""
-    statement = select(Transfer).where(Transfer.user_id == user_id, Transfer.id == transfer_id)
-    transfer = session.scalars(statement).first()
-
-    if not transfer:
-        raise NotFoundError("Transfer not found")
-    return transfer
+    return get_owned(session, Transfer, user_id, transfer_id, "Transfer not found")
 
 
 def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
@@ -31,31 +27,16 @@ def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
             selectinload(Transfer.tags),
         )
     )
-    transfers = session.scalars(statement).all()
-    return transfers
+    return session.scalars(statement).all()
 
 
 def validate_transfer_accounts(
     session: Session, user_id: int, from_account_id: int, to_account_id: int
 ) -> tuple[BankAccount, BankAccount]:
     """Validate source and destination bank accounts belong to user."""
-    # Validate source account
-    from_account_statement = select(BankAccount).where(
-        BankAccount.user_id == user_id, BankAccount.id == from_account_id
-    )
-    from_account = session.scalars(from_account_statement).first()
+    from_account = require_ref(session, BankAccount, user_id, from_account_id, "source bank account")
+    to_account = require_ref(session, BankAccount, user_id, to_account_id, "destination bank account")
 
-    if not from_account:
-        raise InvalidInputError("Invalid source bank account")
-
-    # Validate destination account
-    to_account_statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == to_account_id)
-    to_account = session.scalars(to_account_statement).first()
-
-    if not to_account:
-        raise InvalidInputError("Invalid destination bank account")
-
-    # Check if accounts are different
     if from_account_id == to_account_id:
         raise InvalidInputError("Source and destination accounts must be different")
 
@@ -64,7 +45,6 @@ def validate_transfer_accounts(
 
 def create_transfer(session: Session, user_id: int, transfer: TransferCreate) -> Transfer:
     """Create a new transfer for a user."""
-    # Validate accounts
     validate_transfer_accounts(session, user_id, transfer.from_account_id, transfer.to_account_id)
 
     db_transfer = Transfer(user_id=user_id, **transfer.model_dump())
@@ -76,21 +56,15 @@ def update_transfer(session: Session, user_id: int, transfer_id: int, transfer_u
     """Update a transfer."""
     db_transfer = get_transfer(session, user_id, transfer_id)
 
-    # If accounts are being updated, validate them
-    if transfer_update.from_account_id or transfer_update.to_account_id:
+    if is_updating(transfer_update, "from_account_id", "to_account_id"):
         validate_transfer_accounts(
             session,
             user_id,
-            transfer_update.from_account_id or db_transfer.from_account_id,
-            transfer_update.to_account_id or db_transfer.to_account_id,
+            updated_value(transfer_update, db_transfer, "from_account_id"),
+            updated_value(transfer_update, db_transfer, "to_account_id"),
         )
 
-    # Update fields
-    update_data = transfer_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_transfer, key, value)
-
-    session.add(db_transfer)
+    apply_update(db_transfer, transfer_update)
     return db_transfer
 
 

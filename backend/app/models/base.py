@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
-from decimal import Decimal
-from typing import Annotated, Any
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Annotated, Any
 
 from sqlalchemy import (
     Column,
@@ -20,6 +20,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, QueryableAttribute, mapped_column
 from sqlalchemy.types import TypeDecorator
+
+if TYPE_CHECKING:
+    from .currency import Currency
+    from .tag import Tag
+    from .user import User
 
 
 class UTCDateTime(TypeDecorator[datetime]):
@@ -99,3 +104,26 @@ def money_sum(
     if select_from is not None:
         statement = statement.select_from(select_from)
     return statement.where(*criteria).correlate_except(*own_tables).scalar_subquery()
+
+
+def round_money(value: Decimal) -> Decimal:
+    """Round to whole cents, halves away from zero."""
+    return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+
+
+def to_user_currency(amount: Decimal, currency: Currency, user: User) -> Decimal:
+    """`amount`, given in `currency`, in the user's base currency at the currency's current exchange rate."""
+    if currency.id == user.base_currency_id:
+        return amount
+    return round_money(amount * currency.exchange_rate)
+
+
+class Tagged:
+    """Mixin for models with a `tags` relationship: adds the `tag_ids` the responses include."""
+
+    if TYPE_CHECKING:
+        tags: list[Tag]
+
+    @property
+    def tag_ids(self) -> list[int]:
+        return [tag.id for tag in self.tags]

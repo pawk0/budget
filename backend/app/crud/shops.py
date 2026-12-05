@@ -3,37 +3,27 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import Shop
 from ..schemas import ShopCreate, ShopUpdate
-from .common import has_related
+from .common import apply_update, ensure_unique, get_owned, has_related
+
+DUPLICATE_NAME = "Shop with this name already exists"
 
 
 def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     """Get a specific shop by ID for a user."""
-    statement = select(Shop).where(Shop.user_id == user_id, Shop.id == shop_id)
-    shop = session.scalars(statement).first()
-
-    if not shop:
-        raise NotFoundError("Shop not found")
-    return shop
+    return get_owned(session, Shop, user_id, shop_id, "Shop not found")
 
 
 def get_shops(session: Session, user_id: int) -> Sequence[Shop]:
     """Get all shops for a user."""
-    statement = select(Shop).where(Shop.user_id == user_id)
-    shops = session.scalars(statement).all()
-    return shops
+    return session.scalars(select(Shop).where(Shop.user_id == user_id)).all()
 
 
 def create_shop(session: Session, user_id: int, shop: ShopCreate) -> Shop:
     """Create a new shop for a user."""
-    # Check if shop with same name exists
-    statement = select(Shop).where(Shop.user_id == user_id, Shop.name == shop.name)
-    existing = session.scalars(statement).first()
-
-    if existing:
-        raise InvalidInputError("Shop with this name already exists")
+    ensure_unique(session, Shop, user_id, DUPLICATE_NAME, name=shop.name)
 
     db_shop = Shop(user_id=user_id, **shop.model_dump())
     session.add(db_shop)
@@ -42,29 +32,12 @@ def create_shop(session: Session, user_id: int, shop: ShopCreate) -> Shop:
 
 def update_shop(session: Session, user_id: int, shop_id: int, shop_update: ShopUpdate) -> Shop:
     """Update a shop."""
-    # Get the database model
     db_shop = get_shop(session, user_id, shop_id)
 
-    if not db_shop:
-        raise NotFoundError("Shop not found")
+    if shop_update.name is not None:
+        ensure_unique(session, Shop, user_id, DUPLICATE_NAME, exclude_id=shop_id, name=shop_update.name)
 
-    # Check if update would create a duplicate name
-    if shop_update.name:
-        statement_existing = select(Shop).where(
-            Shop.user_id == user_id, Shop.id != shop_id, Shop.name == shop_update.name
-        )
-        existing = session.scalars(statement_existing).first()
-
-        if existing:
-            raise InvalidInputError("Shop with this name already exists")
-
-    # Update fields
-    update_data = shop_update.model_dump(exclude_unset=True)
-
-    for key, value in update_data.items():
-        setattr(db_shop, key, value)
-
-    session.add(db_shop)
+    apply_update(db_shop, shop_update)
     return db_shop
 
 
@@ -75,7 +48,6 @@ def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
     """
     db_shop = get_shop(session, user_id, shop_id)
 
-    # Check if shop has any expenses
     if has_related(session, Shop.expenses, db_shop.id):
         raise InvalidInputError("Cannot delete shop that has associated expenses")
 

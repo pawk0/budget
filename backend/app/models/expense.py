@@ -1,12 +1,12 @@
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Money, Note, UserFK
+from .base import Base, IntPK, Money, Note, Tagged, UserFK, round_money, to_user_currency
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -34,15 +34,14 @@ class ExpensePaymentSplit(Base):
 
     @property
     def amount_in_user_currency(self) -> Decimal:  # Split amount in user's base currency
-        if self.expense.transaction_currency_id == self.user.base_currency_id:
-            return self.amount_in_transaction_currency
-
-        if self.bank_account.currency_id == self.user.base_currency_id:
+        base_currency_id = self.user.base_currency_id
+        # Foreign purchase paid from a base-currency account: the charged amount is the actual value.
+        if (
+            self.expense.transaction_currency_id != base_currency_id
+            and self.bank_account.currency_id == base_currency_id
+        ):
             return self.amount_in_bank_account_currency
-
-        # amount * EURPLN rate
-        value = self.amount_in_transaction_currency * self.expense.transaction_currency.exchange_rate
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return to_user_currency(self.amount_in_transaction_currency, self.expense.transaction_currency, self.user)
 
 
 class ExpenseItem(Base):
@@ -63,27 +62,18 @@ class ExpenseItem(Base):
 
     @property
     def total_price(self) -> Decimal:
-        value = self.quantity * self.unit_price
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return round_money(self.quantity * self.unit_price)
 
     @property
     def unit_price_in_user_currency(self) -> Decimal:
-        if self.expense.transaction_currency_id == self.user.base_currency_id:
-            return self.unit_price
-
-        value = self.unit_price * self.expense.transaction_currency.exchange_rate
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return to_user_currency(self.unit_price, self.expense.transaction_currency, self.user)
 
     @property
     def total_price_in_user_currency(self) -> Decimal:
-        if self.expense.transaction_currency_id == self.user.base_currency_id:
-            return self.total_price
-
-        value = self.total_price * self.expense.transaction_currency.exchange_rate
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return to_user_currency(self.total_price, self.expense.transaction_currency, self.user)
 
 
-class Expense(Base):
+class Expense(Tagged, Base):
     __tablename__ = "expenses"
     id: Mapped[IntPK]
     user_id: Mapped[UserFK]
@@ -129,16 +119,8 @@ class Expense(Base):
             )
         else:
             total = sum((item.total_price for item in self.expense_items), Decimal("0.00"))
-        return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+        return round_money(total)
 
     @property
     def amount_in_user_currency(self) -> Decimal:
-        if self.transaction_currency_id == self.user.base_currency_id:
-            return self.amount_in_transaction_currency
-
-        value = self.amount_in_transaction_currency * self.transaction_currency.exchange_rate
-        return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
-
-    @property
-    def tag_ids(self) -> list[int]:
-        return [i.id for i in self.tags]
+        return to_user_currency(self.amount_in_transaction_currency, self.transaction_currency, self.user)

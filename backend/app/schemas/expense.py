@@ -1,9 +1,9 @@
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AwareDatetime, BeforeValidator, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
-from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
+from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 # Expense Schemas
@@ -11,8 +11,8 @@ class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
     liability_id: int | None = None
-    expense_date: Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    expense_date: UTC_DATETIME_FIELD
+    note: NOTE_FIELD = ""
 
 
 class ExpenseCreate(ExpenseBase):
@@ -56,8 +56,8 @@ class ExpenseUpdate(BaseUpdateSchema):
     shop_id: OptionalNotNull[int]
     transaction_currency_id: OptionalNotNull[int]
     liability_id: int | None = None
-    expense_date: OptionalNotNull[Annotated[AwareDatetime, BeforeValidator(datetime_utc_validator)]]
-    note: Annotated[OptionalNotNull[str], Field(max_length=1000)]
+    expense_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
 

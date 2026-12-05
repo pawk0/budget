@@ -3,19 +3,14 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..exceptions import InvalidInputError, NotFoundError
 from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
+from .common import apply_update, get_owned, is_updating, require_ref, updated_value
 
 
 def get_income(session: Session, user_id: int, income_id: int) -> Income:
     """Get a specific income by ID for a user."""
-    statement = select(Income).where(Income.user_id == user_id, Income.id == income_id)
-    income = session.scalars(statement).first()
-
-    if not income:
-        raise NotFoundError("Income not found")
-    return income
+    return get_owned(session, Income, user_id, income_id, "Income not found")
 
 
 def get_incomes(session: Session, user_id: int) -> Sequence[Income]:
@@ -31,8 +26,7 @@ def get_incomes(session: Session, user_id: int) -> Sequence[Income]:
             selectinload(Income.tags),
         )
     )
-    incomes = session.scalars(statement).all()
-    return incomes
+    return session.scalars(statement).all()
 
 
 def validate_income_data(
@@ -44,44 +38,16 @@ def validate_income_data(
     liability_id: int | None = None,
 ) -> tuple[BankAccount, IncomeCategory, Currency]:
     """Validate bank account, income category, currency and liability belong to user."""
-
-    # Validate bank account
-    statement_ba = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == bank_account_id)
-    bank_account = session.scalars(statement_ba).first()
-
-    if not bank_account:
-        raise InvalidInputError("Invalid bank account")
-
-    # Validate income category
-    statement_ic = select(IncomeCategory).where(
-        IncomeCategory.user_id == user_id, IncomeCategory.id == income_category_id
-    )
-    income_category = session.scalars(statement_ic).first()
-
-    if not income_category:
-        raise InvalidInputError("Invalid income category")
-
-    # Validate currency
-    statement_cur = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
-    currency = session.scalars(statement_cur).first()
-
-    if not currency:
-        raise InvalidInputError("Invalid currency")
-
-    # Validate liability if provided
+    bank_account = require_ref(session, BankAccount, user_id, bank_account_id, "bank account")
+    income_category = require_ref(session, IncomeCategory, user_id, income_category_id, "income category")
+    currency = require_ref(session, Currency, user_id, transaction_currency_id, "currency")
     if liability_id is not None:
-        statement_l = select(Liability).where(Liability.user_id == user_id, Liability.id == liability_id)
-        liability = session.scalars(statement_l).first()
-
-        if not liability:
-            raise InvalidInputError("Invalid liability")
-
+        require_ref(session, Liability, user_id, liability_id, "liability")
     return bank_account, income_category, currency
 
 
 def create_income(session: Session, user_id: int, income: IncomeCreate) -> Income:
     """Create a new income for a user."""
-    # Validate all references
     validate_income_data(
         session,
         user_id,
@@ -100,32 +66,17 @@ def update_income(session: Session, user_id: int, income_id: int, income_update:
     """Update an income."""
     db_income = get_income(session, user_id, income_id)
 
-    # If any of the references are being updated, validate them
-    if (
-        income_update.bank_account_id
-        or income_update.income_category_id
-        or income_update.transaction_currency_id
-        or "liability_id" in income_update.model_fields_set
-    ):
-        new_liability_id = (
-            income_update.liability_id if "liability_id" in income_update.model_fields_set else db_income.liability_id
-        )
-
+    if is_updating(income_update, "bank_account_id", "income_category_id", "transaction_currency_id", "liability_id"):
         validate_income_data(
             session,
             user_id,
-            income_update.bank_account_id or db_income.bank_account_id,
-            income_update.income_category_id or db_income.income_category_id,
-            income_update.transaction_currency_id or db_income.transaction_currency_id,
-            new_liability_id,
+            updated_value(income_update, db_income, "bank_account_id"),
+            updated_value(income_update, db_income, "income_category_id"),
+            updated_value(income_update, db_income, "transaction_currency_id"),
+            updated_value(income_update, db_income, "liability_id"),
         )
 
-    # Update fields
-    update_data = income_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_income, key, value)
-
-    session.add(db_income)
+    apply_update(db_income, income_update)
     return db_income
 
 
