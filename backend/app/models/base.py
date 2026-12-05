@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from sqlalchemy import ColumnDefault, DateTime, Dialect, ForeignKey, Numeric, String, inspect
+from sqlalchemy import Column, ColumnDefault, DateTime, Dialect, ForeignKey, Numeric, String, inspect
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -45,6 +45,8 @@ class Base(DeclarativeBase):
         """
         cls = type(self)
         for key, column in inspect(cls).columns.items():
+            if not isinstance(column, Column):  # SQL expressions such as column_property() have no default
+                continue
             default = column.default
             if key in kwargs or not isinstance(default, ColumnDefault):
                 continue

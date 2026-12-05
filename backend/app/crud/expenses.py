@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, Expense, Liability, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
 
@@ -14,7 +14,7 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     expense = session.scalars(statement).first()
 
     if not expense:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
+        raise NotFoundError("Expense not found")
     return expense
 
 
@@ -45,14 +45,14 @@ def validate_expense_data(
     shop = session.scalars(statement_s).first()
 
     if not shop:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid shop")
+        raise InvalidInputError("Invalid shop")
 
     # Validate currency
     statement_c = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
     currency = session.scalars(statement_c).first()
 
     if not currency:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
+        raise InvalidInputError("Invalid currency")
 
     # Validate liability if provided
     if liability_id is not None:
@@ -60,7 +60,7 @@ def validate_expense_data(
         liability = session.scalars(statement_l).first()
 
         if not liability:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability")
+            raise InvalidInputError("Invalid liability")
 
     return shop, currency
 

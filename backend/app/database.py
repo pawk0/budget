@@ -1,25 +1,32 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 
+from .config import DATABASE_URL
 from .models import Base
 
-SQLITE_DATABASE_URL = "sqlite:///./budget.db"
 
-# Create SQLite engine
+def enable_sqlite_foreign_keys(engine: Engine) -> None:
+    """SQLite leaves foreign key enforcement off unless each connection turns it on."""
+
+    @event.listens_for(engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+
 engine = create_engine(
-    SQLITE_DATABASE_URL,
-    connect_args={"check_same_thread": False},  # Needed for SQLite
+    DATABASE_URL,
+    connect_args={"check_same_thread": False} if _is_sqlite else {},  # SQLite connections are used across threads
     echo=False,  # Set to True to see SQL queries
 )
 
-
-@event.listens_for(engine, "connect")
-def set_sqlite_pragma(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+if _is_sqlite:
+    enable_sqlite_foreign_keys(engine)
 
 
 def create_db_and_tables() -> None:

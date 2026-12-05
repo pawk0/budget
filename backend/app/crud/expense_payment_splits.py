@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import BankAccount, Expense, ExpensePaymentSplit
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 
@@ -18,7 +18,7 @@ def get_expense_payment_split(session: Session, user_id: int, expense_id: int, s
     split = session.scalars(statement).first()
 
     if not split:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense payment split not found")
+        raise NotFoundError("Expense payment split not found")
     return split
 
 
@@ -41,14 +41,14 @@ def validate_expense_payment_split_data(
     expense = session.scalars(statement_e).first()
 
     if not expense:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
+        raise InvalidInputError("Invalid expense")
 
     # Validate bank account
     statement_a = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == bank_account_id)
     bank_account = session.scalars(statement_a).first()
 
     if not bank_account:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid bank account")
+        raise InvalidInputError("Invalid bank account")
 
     # Check if bank account already has a split for this expense
     statement = select(ExpensePaymentSplit).where(
@@ -60,9 +60,7 @@ def validate_expense_payment_split_data(
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Bank account already has a payment split for this expense"
-        )
+        raise InvalidInputError("Bank account already has a payment split for this expense")
 
     return expense, bank_account
 

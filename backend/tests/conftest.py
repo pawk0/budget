@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import StaticPool, create_engine, text
 from sqlalchemy.orm import Session
 
+from backend.app.config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
+from backend.app.database import enable_sqlite_foreign_keys
 from backend.app.database import get_session as get_prod_session
 from backend.app.main import app
 from backend.app.models import Base, Currency, User
@@ -18,8 +20,8 @@ TEST_USER_PASSWORD = "testpass123"
 
 def create_default_currency(user_id: int) -> Currency:
     return Currency(
-        name="Polski Złoty",
-        iso_code="PLN",
+        name=DEFAULT_CURRENCY_NAME,
+        iso_code=DEFAULT_CURRENCY_ISO_CODE,
         exchange_rate=Decimal("1.0"),
         user_id=user_id,
         is_custom=False,
@@ -31,13 +33,7 @@ def session_fixture():
     # Create new isolated in-memory database for each test
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
-    from sqlalchemy import event
-
-    @event.listens_for(engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+    enable_sqlite_foreign_keys(engine)
 
     # Create fresh tables for each test
     Base.metadata.create_all(engine)

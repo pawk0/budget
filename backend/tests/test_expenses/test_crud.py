@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.expense_items import (
@@ -20,6 +19,7 @@ from backend.app.crud.expense_payment_splits import (
     update_expense_payment_split,
 )
 from backend.app.crud.expenses import create_expense, delete_expense, get_expense, get_expenses, update_expense
+from backend.app.exceptions import AppError, InvalidInputError, NotFoundError
 from backend.app.models import AccountGroup, BankAccount, Product, ProductCategory, Shop, User
 from backend.app.schemas import (
     ExpenseCreate,
@@ -83,12 +83,11 @@ def test_expense_crud(session: Session, test_user: User, test_setup):
     )
 
     # Test update expense that doesn't exist
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         update_expense(session, test_user.id, 999, ExpenseUpdate(note="Missing"))
-    assert exc.value.status_code == 404
 
     # Test invalid shop
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense(
             session,
             test_user.id,
@@ -99,7 +98,7 @@ def test_expense_crud(session: Session, test_user: User, test_setup):
     assert "Invalid shop" in exc.value.detail
 
     # Test invalid currency
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense(
             session,
             test_user.id,
@@ -136,9 +135,8 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
     assert updated.quantity == Decimal("3")
 
     # Test update expense item that doesn't exist
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         update_expense_item(session, test_user.id, expense.id, 999, ExpenseItemUpdate(quantity=Decimal("5")))
-    assert exc.value.status_code == 404
 
     # update_expense_item with new product
     product2 = Product(
@@ -154,7 +152,7 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
     update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=product2.id))
 
     # Duplicate product in expense
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense_item(
             session,
             test_user.id,
@@ -172,12 +170,12 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
         ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")),
     )
     session.commit()
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=product.id))
     assert "already exists" in exc.value.detail
 
     # Test invalid product in create_expense_item
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense_item(
             session,
             test_user.id,
@@ -187,7 +185,7 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
     assert "Invalid product" in exc.value.detail
 
     # Test invalid expense in create_expense_item
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense_item(
             session,
             test_user.id,
@@ -213,9 +211,8 @@ def test_update_expense_item_invalid_product(session: Session, test_user: User, 
     session.commit()
 
     # Test update_expense_item with non-existent product
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=999))
-    assert exc.value.status_code == 400
     assert "Invalid product" in exc.value.detail
 
     # Test update_expense_item with product belonging to another user
@@ -232,9 +229,8 @@ def test_update_expense_item_invalid_product(session: Session, test_user: User, 
     session.add(other_product)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=other_product.id))
-    assert exc.value.status_code == 400
     assert "Invalid product" in exc.value.detail
 
 
@@ -276,7 +272,7 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
     assert updated.amount_in_transaction_currency == Decimal("25")
 
     # Test duplicate expense payment split
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_expense_payment_split(
             session,
             test_user.id,
@@ -287,7 +283,6 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
                 amount_in_bank_account_currency=Decimal("10"),
             ),
         )
-    assert exc.value.status_code == 400
     assert "Bank account already has a payment split for this expense" in exc.value.detail
 
     # Test update to duplicate expense payment split
@@ -316,15 +311,14 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_expense_payment_split(
             session, test_user.id, expense.id, split2.id, ExpensePaymentSplitUpdate(bank_account_id=account.id)
         )
-    assert exc.value.status_code == 400
     assert "Bank account already has a payment split for this expense" in exc.value.detail
 
     # Test update expense payment split that doesn't exist
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         update_expense_payment_split(
             session,
             test_user.id,
@@ -332,10 +326,9 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
             999,
             ExpensePaymentSplitUpdate(amount_in_transaction_currency=Decimal("30")),
         )
-    assert exc.value.status_code == 404
 
     # Test invalid bank account in create_expense_payment_split
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense_payment_split(
             session,
             test_user.id,
@@ -349,7 +342,7 @@ def test_expense_payment_split_crud(session: Session, test_user: User, test_setu
     assert "Invalid bank account" in exc.value.detail
 
     # Test invalid expense in create_expense_payment_split
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_expense_payment_split(
             session,
             test_user.id,
@@ -401,5 +394,5 @@ def test_delete_expense_cascade(session: Session, test_user: User, test_setup):
     delete_expense(session, test_user.id, expense.id)
     session.commit()
 
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         get_expense(session, test_user.id, expense.id)

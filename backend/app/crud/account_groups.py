@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import AccountGroup
 from ..schemas import AccountGroupCreate, AccountGroupUpdate
 
@@ -14,7 +14,7 @@ def get_account_group(session: Session, user_id: int, group_id: int) -> AccountG
     group = session.scalars(statement).first()
 
     if not group:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account group not found")
+        raise NotFoundError("Account group not found")
     return group
 
 
@@ -34,9 +34,7 @@ def create_account_group(session: Session, user_id: int, group: AccountGroupCrea
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Account group with this name already exists"
-        )
+        raise InvalidInputError("Account group with this name already exists")
 
     db_group = AccountGroup(user_id=user_id, name=group.name, note=group.note)
     session.add(db_group)
@@ -57,9 +55,7 @@ def update_account_group(
         existing = session.scalars(statement).first()
 
         if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Account group with this name already exists"
-            )
+            raise InvalidInputError("Account group with this name already exists")
 
     # Update fields
     update_data = group_update.model_dump(exclude_unset=True)
@@ -76,8 +72,6 @@ def delete_account_group(session: Session, user_id: int, group_id: int) -> None:
 
     # Check if group has any bank accounts
     if db_group.bank_accounts:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete account group that has bank accounts"
-        )
+        raise InvalidInputError("Cannot delete account group that has bank accounts")
 
     session.delete(db_group)

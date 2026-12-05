@@ -1,8 +1,8 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.shops import create_shop, delete_shop, get_shop, get_shops, update_shop
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Shop, User
 from backend.app.schemas import ShopCreate, ShopUpdate
 
@@ -20,9 +20,8 @@ def test_create_duplicate_shop(session: Session, test_user: User):
     create_shop(session, test_user.id, shop_data)
 
     # Test duplicate with different note
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_shop(session, test_user.id, ShopCreate(name="Duplicate", note="New note"))
-    assert exc.value.status_code == 400
     assert "already exists" in str(exc.value.detail)
 
 
@@ -74,15 +73,13 @@ def test_crud_operations_with_invalid_user(session: Session, test_user: User):
     session.commit()
 
     # Test operations with invalid user ID
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         get_shop(session, 9999, valid_shop.id)
-    assert exc.value.status_code == 404
     assert "Shop not found" in str(exc.value.detail)
 
     # Verify note persists through failed updates
     original_note = valid_shop.note
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         update_shop(session, 9999, valid_shop.id, ShopUpdate(note="Hacked"))
-    assert exc.value.status_code == 404
     refreshed_shop = session.get(Shop, valid_shop.id)
     assert refreshed_shop.note == original_note

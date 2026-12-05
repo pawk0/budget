@@ -4,6 +4,13 @@ import os
 # General configuration
 ENV = os.getenv("ENV", "development").lower()
 
+# Database configuration. A relative SQLite path resolves against the working directory.
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./budget.db")
+
+# Currency every new user starts with, used as their base currency.
+DEFAULT_CURRENCY_NAME = os.getenv("DEFAULT_CURRENCY_NAME", "Polski Złoty")
+DEFAULT_CURRENCY_ISO_CODE = os.getenv("DEFAULT_CURRENCY_ISO_CODE", "PLN")
+
 # Security configuration
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-here")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")

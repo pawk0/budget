@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
 
@@ -14,7 +14,7 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     transfer = session.scalars(statement).first()
 
     if not transfer:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found")
+        raise NotFoundError("Transfer not found")
     return transfer
 
 
@@ -46,20 +46,18 @@ def validate_transfer_accounts(
     from_account = session.scalars(from_account_statement).first()
 
     if not from_account:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid source bank account")
+        raise InvalidInputError("Invalid source bank account")
 
     # Validate destination account
     to_account_statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == to_account_id)
     to_account = session.scalars(to_account_statement).first()
 
     if not to_account:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid destination bank account")
+        raise InvalidInputError("Invalid destination bank account")
 
     # Check if accounts are different
     if from_account_id == to_account_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Source and destination accounts must be different"
-        )
+        raise InvalidInputError("Source and destination accounts must be different")
 
     return from_account, to_account
 

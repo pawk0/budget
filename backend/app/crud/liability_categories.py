@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import LiabilityCategory
 from ..schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
 
@@ -16,7 +16,7 @@ def get_liability_category(session: Session, user_id: int, category_id: int) -> 
     category = session.scalars(statement).first()
 
     if not category:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Liability category not found")
+        raise NotFoundError("Liability category not found")
     return category
 
 
@@ -38,9 +38,7 @@ def create_liability_category(session: Session, user_id: int, category: Liabilit
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Liability category with this name already exists"
-        )
+        raise InvalidInputError("Liability category with this name already exists")
 
     db_category = LiabilityCategory(user_id=user_id, **category.model_dump())
     session.add(db_category)
@@ -65,9 +63,7 @@ def update_liability_category(
         existing = session.scalars(statement).first()
 
         if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Liability category with this name already exists"
-            )
+            raise InvalidInputError("Liability category with this name already exists")
 
     # Update fields
     update_data = category_update.model_dump(exclude_unset=True)
@@ -87,9 +83,6 @@ def delete_liability_category(session: Session, user_id: int, category_id: int):
 
     # Check if category has any liabilities
     if db_category.liabilities:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete liability category that has associated liabilities",
-        )
+        raise InvalidInputError("Cannot delete liability category that has associated liabilities")
 
     session.delete(db_category)

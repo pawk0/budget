@@ -1,5 +1,4 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.account_groups import (
@@ -9,6 +8,7 @@ from backend.app.crud.account_groups import (
     get_account_groups,
     update_account_group,
 )
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import BankAccount, User
 from backend.app.schemas import AccountGroupCreate, AccountGroupUpdate
 
@@ -29,9 +29,8 @@ def test_create_duplicate_account_group_crud(session: Session, test_user: User):
     create_account_group(session, test_user.id, group_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_account_group(session, test_user.id, group_in)
-    assert exc.value.status_code == 400
     assert "already exists" in exc.value.detail
 
 
@@ -46,9 +45,8 @@ def test_get_account_group_crud(session: Session, test_user: User):
 
 
 def test_get_nonexistent_account_group_crud(session: Session, test_user: User):
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_account_group(session, test_user.id, 999)
-    assert exc.value.status_code == 404
 
 
 def test_get_account_groups_crud(session: Session, test_user: User):
@@ -83,9 +81,8 @@ def test_update_account_group_duplicate_name_crud(session: Session, test_user: U
     session.commit()
 
     update_in = AccountGroupUpdate(name="Group 1")
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_account_group(session, test_user.id, group2.id, update_in)
-    assert exc.value.status_code == 400
 
 
 def test_delete_account_group_crud(session: Session, test_user: User):
@@ -95,9 +92,8 @@ def test_delete_account_group_crud(session: Session, test_user: User):
     delete_account_group(session, test_user.id, group.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_account_group(session, test_user.id, group.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_account_group_with_accounts_crud(session: Session, test_user: User):
@@ -113,7 +109,6 @@ def test_delete_account_group_with_accounts_crud(session: Session, test_user: Us
     session.add(account)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_account_group(session, test_user.id, group.id)
-    assert exc.value.status_code == 400
     assert "has bank accounts" in exc.value.detail

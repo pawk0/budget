@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
 
@@ -14,7 +14,7 @@ def get_income(session: Session, user_id: int, income_id: int) -> Income:
     income = session.scalars(statement).first()
 
     if not income:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Income not found")
+        raise NotFoundError("Income not found")
     return income
 
 
@@ -50,7 +50,7 @@ def validate_income_data(
     bank_account = session.scalars(statement_ba).first()
 
     if not bank_account:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid bank account")
+        raise InvalidInputError("Invalid bank account")
 
     # Validate income category
     statement_ic = select(IncomeCategory).where(
@@ -59,14 +59,14 @@ def validate_income_data(
     income_category = session.scalars(statement_ic).first()
 
     if not income_category:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid income category")
+        raise InvalidInputError("Invalid income category")
 
     # Validate currency
     statement_cur = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
     currency = session.scalars(statement_cur).first()
 
     if not currency:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
+        raise InvalidInputError("Invalid currency")
 
     # Validate liability if provided
     if liability_id is not None:
@@ -74,7 +74,7 @@ def validate_income_data(
         liability = session.scalars(statement_l).first()
 
         if not liability:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability")
+            raise InvalidInputError("Invalid liability")
 
     return bank_account, income_category, currency
 

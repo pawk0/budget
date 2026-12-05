@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.liabilities import (
@@ -12,6 +11,7 @@ from backend.app.crud.liabilities import (
     get_liability,
     update_liability,
 )
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Currency, LiabilityCategory, Product, ProductCategory, User
 from backend.app.schemas import LiabilityCreate, LiabilityUpdate
 
@@ -143,14 +143,12 @@ def test_update_liability_validation_crud(session: Session, test_user: User, tes
     session.commit()
 
     # Test invalid category
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_liability(session, test_user.id, liability.id, LiabilityUpdate(liability_category_id=999))
-    assert exc.value.status_code == 400
 
     # Test invalid currency
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_liability(session, test_user.id, liability.id, LiabilityUpdate(transaction_currency_id=999))
-    assert exc.value.status_code == 400
 
 
 def test_delete_liability_crud(session: Session, test_user: User, test_setup):
@@ -169,6 +167,5 @@ def test_delete_liability_crud(session: Session, test_user: User, test_setup):
     delete_liability(session, test_user.id, liability.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_liability(session, test_user.id, liability.id)
-    assert exc.value.status_code == 404

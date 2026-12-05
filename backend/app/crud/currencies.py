@@ -1,10 +1,10 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, User
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
@@ -27,9 +27,7 @@ def validate_currency_data_duplicates(
             statement = statement.where(Currency.id != currency_id)
         existing_currency = session.scalars(statement).first()
         if existing_currency:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this name already exists."
-            )
+            raise InvalidInputError("A currency with this name already exists.")
 
     # Check for duplicate ISO code
     if iso_code:
@@ -38,9 +36,7 @@ def validate_currency_data_duplicates(
             statement = statement.where(Currency.id != currency_id)
         existing_currency = session.scalars(statement).first()
         if existing_currency:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="A currency with this ISO code already exists."
-            )
+            raise InvalidInputError("A currency with this ISO code already exists.")
 
 
 def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
@@ -49,7 +45,7 @@ def get_currency(session: Session, user_id: int, currency_id: int) -> Currency:
     currency = session.scalars(statement).first()
 
     if not currency:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
+        raise NotFoundError("Currency not found")
     return currency
 
 
@@ -90,22 +86,15 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
     if is_base:
         # Prevent updating exchange rate of User's base currency
         if "exchange_rate" in update_data and update_data["exchange_rate"] != Decimal("1.0"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Base currency exchange rate must remain 1.0"
-            )
+            raise InvalidInputError("Base currency exchange rate must remain 1.0")
 
         # Prevent changing user's base currency to custom currency
         if "is_custom" in update_data and update_data["is_custom"] is True:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Base currency cannot be changed to custom currency"
-            )
+            raise InvalidInputError("Base currency cannot be changed to custom currency")
 
     # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
     if not db_currency.is_custom and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Currency cannot be modified as it has linked transactions, accounts, or expenses.",
-        )
+        raise InvalidInputError("Currency cannot be modified as it has linked transactions, accounts, or expenses.")
 
     # Update fields
     for key, value in update_data.items():
@@ -126,27 +115,19 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
     user = session.scalars(statement).first()
 
     if user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete base currency")
+        raise InvalidInputError("Cannot delete base currency")
 
     # Check for associated bank accounts
     if currency.bank_accounts:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete currency that has associated bank accounts"
-        )
+        raise InvalidInputError("Cannot delete currency that has associated bank accounts")
 
     # Check for associated incomes
     if currency.incomes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete currency that has associated income transactions",
-        )
+        raise InvalidInputError("Cannot delete currency that has associated income transactions")
 
     # Check for associated expenses
     if currency.expenses:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete currency that has associated expense transactions",
-        )
+        raise InvalidInputError("Cannot delete currency that has associated expense transactions")
 
     session.delete(currency)
 
@@ -160,7 +141,7 @@ def update_currency_rates(session: Session, user_id: int, bulk_update: CurrencyB
     statement = select(User).where(User.id == user_id)
     user = session.scalars(statement).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise NotFoundError("User not found")
     base_currency_id = user.base_currency_id
 
     # Get all non-custom, non-base currencies for the user

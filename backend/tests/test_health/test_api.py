@@ -6,6 +6,6 @@ client = TestClient(app)
 
 
 def test_health_check_endpoint():
-    response = client.get("/api/health/")
+    response = client.get("/api/health", follow_redirects=False)
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}

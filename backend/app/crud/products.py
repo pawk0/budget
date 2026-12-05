@@ -1,13 +1,13 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
-from . import get_product_category
+from .product_categories import get_product_category
 
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
@@ -16,7 +16,7 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
     product = session.scalars(statement).first()
 
     if not product:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+        raise NotFoundError("Product not found")
     return product
 
 
@@ -81,9 +81,8 @@ def create_product(session: Session, user_id: int, product: ProductCreate) -> Pr
 
     # Check if product with same identifying characteristics exists
     if check_product_exists(session, user_id, product.name, barcode, product.package_size, product.unit):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A product with the same name/barcode, package size, and unit already exists for this user.",
+        raise InvalidInputError(
+            "A product with the same name/barcode, package size, and unit already exists for this user."
         )
 
     db_product = Product(user_id=user_id, barcode=barcode, **product.model_dump(exclude={"barcode"}))
@@ -109,9 +108,7 @@ def update_product(session: Session, user_id: int, product_id: int, product_upda
 
     # Check for duplicates with NULL handling
     if check_product_exists(session, user_id, name, barcode, package_size, unit, exclude_product_id=product_id):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Updated values conflict with existing product."
-        )
+        raise InvalidInputError("Updated values conflict with existing product.")
 
     # Apply updates
     for key, value in update_data.items():
@@ -131,8 +128,6 @@ def delete_product(session: Session, user_id: int, product_id: int) -> None:
 
     # Check if product has any expense items
     if db_product.expense_items:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete product that has associated expense items"
-        )
+        raise InvalidInputError("Cannot delete product that has associated expense items")
 
     session.delete(db_product)

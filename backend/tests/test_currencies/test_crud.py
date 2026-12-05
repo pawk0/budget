@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.currencies import (
@@ -11,6 +10,7 @@ from backend.app.crud.currencies import (
     update_currency_rates,
     validate_currency_data_duplicates,
 )
+from backend.app.exceptions import AppError, InvalidInputError
 from backend.app.models import AccountGroup, BankAccount, Expense, Income, IncomeCategory, Shop, User
 from backend.app.schemas.currency import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyRateUpdate, CurrencyUpdate
 
@@ -32,9 +32,8 @@ def test_create_currency(session: Session, test_user: User, name, iso_code, exch
         assert currency.iso_code == iso_code.upper()
         assert currency.user_id == test_user.id
     else:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(InvalidInputError):
             create_currency(session, test_user.id, currency_data)
-        assert exc.value.status_code == 400
 
 
 def test_duplicate_currency_creation(session: Session, test_user: User):
@@ -45,10 +44,9 @@ def test_duplicate_currency_creation(session: Session, test_user: User):
     session.commit()
 
     # Second creation should fail
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_currency(session, test_user.id, currency_data)
     assert "already exists" in exc.value.detail
-    assert exc.value.status_code == 400
 
 
 @pytest.mark.parametrize(
@@ -71,19 +69,18 @@ def test_update_currency(session: Session, test_user: User, update_data, valid):
         for key, value in update_data.items():
             assert getattr(updated, key) == (Decimal(value) if key == "exchange_rate" else value)
     else:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(AppError):
             update_currency(session, test_user.id, currency.id, CurrencyUpdate(**update_data))
-        assert exc.value.status_code in (400, 422)  # this might be useful in api tests
 
 
 def test_update_base_currency_constraints(session: Session, test_user: User):
     # Try changing exchange rate
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         update_currency(session, test_user.id, test_user.base_currency_id, CurrencyUpdate(exchange_rate=Decimal(2.0)))
     assert "must remain 1.0" in exc.value.detail
 
     # Try marking as custom
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         update_currency(session, test_user.id, test_user.base_currency_id, CurrencyUpdate(is_custom=True))
     assert "cannot be changed" in exc.value.detail
 
@@ -109,7 +106,7 @@ def test_delete_currency_constraints(session: Session, test_user: User):
     session.commit()
 
     # Attempt deletion
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         delete_currency(session, test_user.id, currency.id)
     assert "associated bank accounts" in exc.value.detail
 
@@ -149,9 +146,8 @@ def test_delete_currency_with_income(session: Session, test_user: User):
     session.commit()
 
     # Attempt deletion
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_currency(session, test_user.id, currency.id)
-    assert exc.value.status_code == 400
     assert "associated income transactions" in exc.value.detail
 
 
@@ -173,9 +169,8 @@ def test_delete_currency_with_expense(session: Session, test_user: User):
     session.commit()
 
     # Attempt deletion
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_currency(session, test_user.id, currency.id)
-    assert exc.value.status_code == 400
     assert "associated expense transactions" in exc.value.detail
 
 
@@ -209,7 +204,7 @@ def test_duplicate_validation(session: Session, test_user: User, field, value):
     )
 
     # Test duplicate creation
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         validate_currency_data_duplicates(
             session,
             test_user.id,
@@ -221,7 +216,7 @@ def test_duplicate_validation(session: Session, test_user: User, field, value):
     new_currency = create_currency(
         session, test_user.id, CurrencyCreate(name="Unique", iso_code="UNQ", exchange_rate=Decimal(1.0))
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         validate_currency_data_duplicates(session, test_user.id, CurrencyUpdate(**{field: value}), new_currency.id)
     assert "already exists" in exc.value.detail
 
@@ -266,9 +261,8 @@ def test_update_currency_with_income(session: Session, test_user: User):
     session.commit()
 
     # Attempt update
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name INC"))
-    assert exc.value.status_code == 400
     assert "Currency cannot be modified" in exc.value.detail
 
 
@@ -292,9 +286,8 @@ def test_update_currency_with_expense(session: Session, test_user: User):
     session.commit()
 
     # Attempt update
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name EXP"))
-    assert exc.value.status_code == 400
     assert "Currency cannot be modified" in exc.value.detail
 
 
@@ -322,9 +315,8 @@ def test_update_currency_with_bank_account(session: Session, test_user: User):
     session.commit()
 
     # Attempt update
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_currency(session, test_user.id, currency.id, CurrencyUpdate(name="Updated Name BKA"))
-    assert exc.value.status_code == 400
     assert "Currency cannot be modified" in exc.value.detail
 
 

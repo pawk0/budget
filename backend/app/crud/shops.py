@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Shop
 from ..schemas import ShopCreate, ShopUpdate
 
@@ -14,7 +14,7 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     shop = session.scalars(statement).first()
 
     if not shop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shop not found")
+        raise NotFoundError("Shop not found")
     return shop
 
 
@@ -32,7 +32,7 @@ def create_shop(session: Session, user_id: int, shop: ShopCreate) -> Shop:
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop with this name already exists")
+        raise InvalidInputError("Shop with this name already exists")
 
     db_shop = Shop(user_id=user_id, **shop.model_dump())
     session.add(db_shop)
@@ -45,7 +45,7 @@ def update_shop(session: Session, user_id: int, shop_id: int, shop_update: ShopU
     db_shop = get_shop(session, user_id, shop_id)
 
     if not db_shop:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shop not found")
+        raise NotFoundError("Shop not found")
 
     # Check if update would create a duplicate name
     if shop_update.name:
@@ -55,7 +55,7 @@ def update_shop(session: Session, user_id: int, shop_id: int, shop_update: ShopU
         existing = session.scalars(statement_existing).first()
 
         if existing:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shop with this name already exists")
+            raise InvalidInputError("Shop with this name already exists")
 
     # Update fields
     update_data = shop_update.model_dump(exclude_unset=True)
@@ -76,8 +76,6 @@ def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
 
     # Check if shop has any expenses
     if db_shop.expenses:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete shop that has associated expenses"
-        )
+        raise InvalidInputError("Cannot delete shop that has associated expenses")
 
     session.delete(db_shop)
