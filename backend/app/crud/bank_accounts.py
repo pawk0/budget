@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload, undefer
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
+from .common import has_related
 
 
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
@@ -111,13 +112,15 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
     db_account = get_bank_account(session, user_id, account_id)
 
     # Check if account has any transactions
-    if db_account.incomes:
+    if has_related(session, BankAccount.incomes, db_account.id):
         raise InvalidInputError("Cannot delete bank account that has income transactions")
 
-    if db_account.transfers_from or db_account.transfers_to:
+    if has_related(session, BankAccount.transfers_from, db_account.id) or has_related(
+        session, BankAccount.transfers_to, db_account.id
+    ):
         raise InvalidInputError("Cannot delete bank account that has transfer transactions")
 
-    if db_account.expense_payment_splits:
+    if has_related(session, BankAccount.expense_payment_splits, db_account.id):
         raise InvalidInputError("Cannot delete bank account that has expense transactions")
 
     session.delete(db_account)

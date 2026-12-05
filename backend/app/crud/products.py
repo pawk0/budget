@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
+from .common import has_related
 from .product_categories import get_product_category
 
 
@@ -127,7 +128,7 @@ def delete_product(session: Session, user_id: int, product_id: int) -> None:
     db_product = get_product(session, user_id, product_id)
 
     # Check if product has any expense items
-    if db_product.expense_items:
+    if has_related(session, Product.expense_items, db_product.id):
         raise InvalidInputError("Cannot delete product that has associated expense items")
 
     session.delete(db_product)
