@@ -1,5 +1,17 @@
+"""Helpers shared by the CRUD modules.
+
+Every user-owned model has `id` and `user_id` columns; the helpers rely on that.
+"""
+
+from collections.abc import Mapping
+from typing import Any
+
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.sql.base import ExecutableOption
+
+from ..exceptions import InvalidInputError, NotFoundError
 
 
 def has_related(session: Session, relationship: InstrumentedAttribute, parent_id: int) -> bool:
@@ -9,3 +21,109 @@ def has_related(session: Session, relationship: InstrumentedAttribute, parent_id
     """
     parent = relationship.class_
     return bool(session.scalar(select(relationship.any()).where(parent.id == parent_id)))
+
+
+def _find_owned[M](
+    session: Session, model: type[M], user_id: int, obj_id: int, options: tuple[ExecutableOption, ...] = ()
+) -> M | None:
+    columns: Any = model  # `M` is any user-owned model; its `id`/`user_id` columns aren't visible to the type checker
+    statement = select(model).where(columns.user_id == user_id, columns.id == obj_id).options(*options)
+    return session.scalars(statement).first()
+
+
+def get_owned[M](
+    session: Session, model: type[M], user_id: int, obj_id: int, message: str, *options: ExecutableOption
+) -> M:
+    """The `model` row with `obj_id` that belongs to the user; raises NotFoundError(`message`) otherwise.
+
+    Use it for the object a request addresses. `options` are passed to the query, e.g. `undefer(...)`.
+    """
+    obj = _find_owned(session, model, user_id, obj_id, options)
+    if obj is None:
+        raise NotFoundError(message)
+    return obj
+
+
+def require_ref[M](session: Session, model: type[M], user_id: int, obj_id: int, label: str) -> M:
+    """The `model` row with `obj_id` that belongs to the user; raises InvalidInputError("Invalid <label>") otherwise.
+
+    Use it for an id the request body refers to, e.g. the shop of a new expense.
+    """
+    obj = _find_owned(session, model, user_id, obj_id)
+    if obj is None:
+        raise InvalidInputError(f"Invalid {label}")
+    return obj
+
+
+def ensure_unique(
+    session: Session, model: type, user_id: int, message: str, *, exclude_id: int | None = None, **fields: Any
+) -> None:
+    """Raise InvalidInputError(`message`) if another of the user's `model` rows has all of `fields`' values.
+
+    `exclude_id` leaves out the row being updated, e.g. `ensure_unique(s, Shop, 1, msg, exclude_id=5, name="Lidl")`.
+    """
+    statement = select(model.id).where(
+        model.user_id == user_id, *(getattr(model, field) == value for field, value in fields.items())
+    )
+    if exclude_id is not None:
+        statement = statement.where(model.id != exclude_id)
+    if session.scalars(statement.limit(1)).first() is not None:
+        raise InvalidInputError(message)
+
+
+def apply_update(obj: object, update: BaseModel | Mapping[str, Any]) -> None:
+    """Set the fields the client sent in a PATCH schema (or the keys of a dict) on `obj`."""
+    values = update.model_dump(exclude_unset=True) if isinstance(update, BaseModel) else update
+    for key, value in values.items():
+        setattr(obj, key, value)
+
+
+def updated_value(update: BaseModel, obj: object, field: str) -> Any:
+    """The value `field` will have after the update: the one the client sent (even null), else the current one."""
+    return getattr(update, field) if field in update.model_fields_set else getattr(obj, field)
+
+
+def is_updating(update: BaseModel, *fields: str) -> bool:
+    """Whether the client sent any of `fields` in the PATCH body."""
+    return not update.model_fields_set.isdisjoint(fields)
+
+
+def validate_category_tree(
+    session: Session,
+    model: type,
+    user_id: int,
+    label: str,
+    *,
+    name: str | None = None,
+    category_id: int | None = None,
+    parent_id: int | None = None,
+) -> None:
+    """Checks for a hierarchical category (`id`, `user_id`, `name`, `parent_id`) being created or updated.
+
+    `label` names the model in messages, e.g. "Income category". `category_id` is the category being updated (None
+    when creating). Checks that the name is free, and that the parent exists and is not the category or a descendant.
+    """
+    if name is not None:
+        ensure_unique(
+            session, model, user_id, f"{label} with this name already exists", exclude_id=category_id, name=name
+        )
+
+    if parent_id is None:
+        return
+    if category_id is not None and parent_id == category_id:
+        raise InvalidInputError(f"{label} cannot be its own parent")
+
+    # One query for the user's whole tree, then walk up from the new parent in memory.
+    rows = session.execute(select(model.id, model.parent_id).where(model.user_id == user_id))
+    parents: dict[int, int | None] = {category: parent for category, parent in rows}
+    if parent_id not in parents:
+        raise NotFoundError(f"Parent {label.lower()} not found")
+
+    if category_id is not None:
+        ancestor: int | None = parent_id
+        seen: set[int] = set()
+        while ancestor is not None and ancestor not in seen:
+            if ancestor == category_id:
+                raise InvalidInputError("Cannot create a circular reference in subcategories")
+            seen.add(ancestor)
+            ancestor = parents.get(ancestor)

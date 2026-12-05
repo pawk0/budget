@@ -8,20 +8,6 @@
       "severity": "error"
     },
     {
-      "column": 100,
-      "path": "backend/app/crud/expense_payment_splits.py",
-      "name": "bad-function-definition",
-      "concise_description": "Default `None` is not assignable to parameter `exclude_split_id` with type `int`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "backend/app/crud/tag_associations.py",
-      "name": "bad-return",
-      "concise_description": "Returned type `IncomeTag` is not assignable to declared return type `Tag`",
-      "severity": "error"
-    },
-    {
       "column": 61,
       "path": "backend/app/schemas/base.py",
       "name": "missing-attribute",

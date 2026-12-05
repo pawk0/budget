@@ -9,6 +9,7 @@ from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
+from .common import apply_update, get_owned
 
 
 def get_user_by_login(session: Session, login: str) -> User | None:
@@ -64,14 +65,9 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         raise InvalidInputError("Username already registered")
 
     if "base_currency_id" in update_data and update_data["base_currency_id"] != db_user.base_currency_id:
-        # Check if currency exists
-        statement = select(Currency).where(
-            Currency.user_id == db_user.id, Currency.id == update_data["base_currency_id"]
+        new_base_currency = get_owned(
+            session, Currency, db_user.id, update_data["base_currency_id"], "Currency not found"
         )
-        new_base_currency = session.scalars(statement).first()
-
-        if not new_base_currency:
-            raise NotFoundError("Currency not found")
 
         # Prevent setting custom currency as User's base
         if new_base_currency.is_custom:
@@ -104,11 +100,9 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # Expire all objects to ensure session consistency
         session.expire_all()
 
-    for key, value in update_data.items():
-        if key == "password":
-            db_user.password_hash = get_password_hash(value)
-        else:
-            setattr(db_user, key, value)
+    if "password" in update_data:
+        db_user.password_hash = get_password_hash(update_data.pop("password"))
+    apply_update(db_user, update_data)
 
     session.add(db_user)
     return db_user

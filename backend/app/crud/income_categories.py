@@ -3,78 +3,27 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import IncomeCategory
 from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
-from .common import has_related
+from .common import apply_update, get_owned, has_related, is_updating, validate_category_tree
+
+LABEL = "Income category"
 
 
 def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
     """Get a specific income category by ID for a user."""
-    statement = select(IncomeCategory).where(IncomeCategory.user_id == user_id, IncomeCategory.id == category_id)
-    category = session.scalars(statement).first()
-
-    if not category:
-        raise NotFoundError("Income category not found")
-    return category
+    return get_owned(session, IncomeCategory, user_id, category_id, f"{LABEL} not found")
 
 
 def get_income_categories(session: Session, user_id: int) -> Sequence[IncomeCategory]:
     """Get all income categories for a user."""
-    statement = select(IncomeCategory).where(IncomeCategory.user_id == user_id)
-
-    categories = session.scalars(statement).all()
-    return categories
-
-
-def _validate_income_category_data(
-    session: Session,
-    user_id: int,
-    name: str | None = None,
-    category_id: int | None = None,
-    parent_id: int | None = None,
-) -> None:
-    """Validate income category data for creation or update."""
-
-    # Check if category with same name exists
-    if name is not None:
-        statement = select(IncomeCategory).where(IncomeCategory.user_id == user_id, IncomeCategory.name == name)
-        if category_id is not None:
-            statement = statement.where(IncomeCategory.id != category_id)
-
-        existing = session.scalars(statement).first()
-        if existing:
-            raise InvalidInputError("Income category with this name already exists")
-
-    # Validate parent_id
-    if parent_id is not None:
-        if category_id is not None and parent_id == category_id:
-            raise InvalidInputError("Income category cannot be its own parent")
-
-        # Check if parent exists and belongs to user
-        parent_statement = select(IncomeCategory).where(
-            IncomeCategory.user_id == user_id, IncomeCategory.id == parent_id
-        )
-        parent = session.scalars(parent_statement).first()
-        if not parent:
-            raise NotFoundError("Parent income category not found")
-
-        # Check for circular reference
-        if category_id is not None:
-            current_parent = parent
-            while current_parent is not None:
-                if current_parent.id == category_id:
-                    raise InvalidInputError("Cannot create a circular reference in subcategories")
-                if current_parent.parent_id is not None:
-                    current_parent = get_income_category(session, user_id, current_parent.parent_id)
-                else:
-                    current_parent = None
+    return session.scalars(select(IncomeCategory).where(IncomeCategory.user_id == user_id)).all()
 
 
 def create_income_category(session: Session, user_id: int, category: IncomeCategoryCreate) -> IncomeCategory:
     """Create a new income category for a user."""
-
-    _validate_income_category_data(session=session, user_id=user_id, name=category.name, parent_id=category.parent_id)
+    validate_category_tree(session, IncomeCategory, user_id, LABEL, name=category.name, parent_id=category.parent_id)
 
     db_category = IncomeCategory(user_id=user_id, **category.model_dump())
     session.add(db_category)
@@ -85,42 +34,33 @@ def update_income_category(
     session: Session, user_id: int, category_id: int, category_update: IncomeCategoryUpdate
 ) -> IncomeCategory:
     """Update an income category."""
-
-    # Get the database model
     db_category = get_income_category(session, user_id, category_id)
 
-    update_data = category_update.model_dump(exclude_unset=True)
-
-    # Validate name and parent if they are being updated
-    if "name" in update_data or "parent_id" in update_data:
-        _validate_income_category_data(
-            session=session,
-            user_id=user_id,
-            name=update_data.get("name"),
+    if is_updating(category_update, "name", "parent_id"):
+        validate_category_tree(
+            session,
+            IncomeCategory,
+            user_id,
+            LABEL,
+            name=category_update.name,
             category_id=category_id,
-            parent_id=update_data.get("parent_id"),
+            parent_id=category_update.parent_id,
         )
 
-    # Update fields
-    for key, value in update_data.items():
-        setattr(db_category, key, value)
-
-    session.add(db_category)
+    apply_update(db_category, category_update)
     return db_category
 
 
-def delete_income_category(session: Session, user_id: int, category_id: int):
+def delete_income_category(session: Session, user_id: int, category_id: int) -> None:
     """Delete an income category.
 
     This will fail if the category has any associated incomes or subcategories.
     """
     db_category = get_income_category(session, user_id, category_id)
 
-    # Check if category has any incomes
     if has_related(session, IncomeCategory.incomes, db_category.id):
         raise InvalidInputError("Cannot delete income category that has associated incomes")
 
-    # Check if category has any subcategories
     if has_related(session, IncomeCategory.subcategories, db_category.id):
         raise InvalidInputError("Cannot delete income category that has subcategories")
 

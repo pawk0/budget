@@ -3,76 +3,27 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..exceptions import InvalidInputError, NotFoundError
+from ..exceptions import InvalidInputError
 from ..models import ProductCategory
 from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
-from .common import has_related
+from .common import apply_update, get_owned, has_related, is_updating, validate_category_tree
+
+LABEL = "Product category"
 
 
 def get_product_category(session: Session, user_id: int, category_id: int) -> ProductCategory:
     """Get a specific product category by ID for a user."""
-    statement = select(ProductCategory).where(ProductCategory.user_id == user_id, ProductCategory.id == category_id)
-    category = session.scalars(statement).first()
-
-    if not category:
-        raise NotFoundError("Product category not found")
-    return category
+    return get_owned(session, ProductCategory, user_id, category_id, f"{LABEL} not found")
 
 
 def get_product_categories(session: Session, user_id: int) -> Sequence[ProductCategory]:
     """Get all product categories for a user."""
-    statement = select(ProductCategory).where(ProductCategory.user_id == user_id)
-    return session.scalars(statement).all()
-
-
-def _validate_product_category_data(
-    session: Session,
-    user_id: int,
-    name: str | None = None,
-    category_id: int | None = None,
-    parent_id: int | None = None,
-) -> None:
-    """Validate product category data for creation or update."""
-
-    # Check if category with same name exists
-    if name is not None:
-        statement = select(ProductCategory).where(ProductCategory.user_id == user_id, ProductCategory.name == name)
-        if category_id is not None:
-            statement = statement.where(ProductCategory.id != category_id)
-
-        existing = session.scalars(statement).first()
-        if existing:
-            raise InvalidInputError("Product category with this name already exists")
-
-    # Validate parent_id
-    if parent_id is not None:
-        if category_id is not None and parent_id == category_id:
-            raise InvalidInputError("Product category cannot be its own parent")
-
-        # Check if parent exists and belongs to user
-        parent_statement = select(ProductCategory).where(
-            ProductCategory.user_id == user_id, ProductCategory.id == parent_id
-        )
-        parent = session.scalars(parent_statement).first()
-        if not parent:
-            raise NotFoundError("Parent product category not found")
-
-        # Check for circular reference
-        if category_id is not None:
-            current_parent = parent
-            while current_parent is not None:
-                if current_parent.id == category_id:
-                    raise InvalidInputError("Cannot create a circular reference in subcategories")
-                if current_parent.parent_id is not None:
-                    current_parent = get_product_category(session, user_id, current_parent.parent_id)
-                else:
-                    current_parent = None
+    return session.scalars(select(ProductCategory).where(ProductCategory.user_id == user_id)).all()
 
 
 def create_product_category(session: Session, user_id: int, category: ProductCategoryCreate) -> ProductCategory:
     """Create a new product category for a user."""
-
-    _validate_product_category_data(session=session, user_id=user_id, name=category.name, parent_id=category.parent_id)
+    validate_category_tree(session, ProductCategory, user_id, LABEL, name=category.name, parent_id=category.parent_id)
 
     db_category = ProductCategory(user_id=user_id, **category.model_dump())
     session.add(db_category)
@@ -85,35 +36,28 @@ def update_product_category(
     """Update a product category."""
     db_category = get_product_category(session, user_id, category_id)
 
-    update_data = category_update.model_dump(exclude_unset=True)
-
-    # Validate name and parent if they are being updated
-    if "name" in update_data or "parent_id" in update_data:
-        _validate_product_category_data(
-            session=session,
-            user_id=user_id,
-            name=update_data.get("name"),
+    if is_updating(category_update, "name", "parent_id"):
+        validate_category_tree(
+            session,
+            ProductCategory,
+            user_id,
+            LABEL,
+            name=category_update.name,
             category_id=category_id,
-            parent_id=update_data.get("parent_id"),
+            parent_id=category_update.parent_id,
         )
 
-    # Update fields
-    for key, value in update_data.items():
-        setattr(db_category, key, value)
-
-    session.add(db_category)
+    apply_update(db_category, category_update)
     return db_category
 
 
-def delete_product_category(session: Session, user_id: int, category_id: int):
+def delete_product_category(session: Session, user_id: int, category_id: int) -> None:
     """Delete a product category."""
     db_category = get_product_category(session, user_id, category_id)
 
-    # Check if category has any products
     if has_related(session, ProductCategory.products, db_category.id):
         raise InvalidInputError("Cannot delete product category that has products")
 
-    # Check if category has any subcategories
     if has_related(session, ProductCategory.subcategories, db_category.id):
         raise InvalidInputError("Cannot delete product category that has subcategories")
 
