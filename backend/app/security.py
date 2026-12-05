@@ -5,7 +5,6 @@ import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import ALGORITHM, SECRET_KEY
@@ -35,16 +34,13 @@ def get_password_hash(password: str) -> str:
     return hashed.decode("utf-8")
 
 
-def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    """Create JWT access token."""
-    to_encode = data.copy()
-    if expires_delta:
-        expire = utcnow() + expires_delta
-    else:
-        expire = utcnow() + timedelta(minutes=15)
-    to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+def create_access_token(user_id: int, expires_delta: timedelta | None = None) -> str:
+    """Create a JWT access token for a user.
+
+    The subject is the user's id, which never changes; a login can be renamed and later taken by someone else.
+    """
+    expire = utcnow() + (expires_delta or timedelta(minutes=15))
+    return jwt.encode({"sub": str(user_id), "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def get_current_user(token: str = Depends(oauth2_scheme), session: Session = Depends(get_session)) -> User:
@@ -56,13 +52,11 @@ def get_current_user(token: str = Depends(oauth2_scheme), session: Session = Dep
     )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str | None = payload.get("sub")
-        if username is None:
-            raise credentials_exception
-    except JWTError:
+        user_id = int(payload["sub"])
+    except JWTError, KeyError, TypeError, ValueError:
         raise credentials_exception from None
 
-    user = session.scalars(select(User).where(User.login == username)).first()
+    user = session.get(User, user_id)
     if user is None:
         raise credentials_exception
     return user
