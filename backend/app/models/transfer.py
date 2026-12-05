@@ -62,7 +62,7 @@ class Transfer(Base):
         if currency_to_id == currency_user_id != currency_from_id:
             return self.amount_in_destination_currency
 
-        value = self.amount_in_source_currency / self.from_account.currency.exchange_rate  # amount / EURPLN rate
+        value = self.amount_in_source_currency * self.from_account.currency.exchange_rate  # amount * EURPLN rate
         return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
     @property
