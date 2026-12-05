@@ -2,8 +2,23 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from sqlalchemy import Column, ColumnDefault, DateTime, Dialect, ForeignKey, Numeric, String, inspect
-from sqlalchemy.orm import DeclarativeBase, mapped_column
+from sqlalchemy import (
+    Column,
+    ColumnDefault,
+    ColumnElement,
+    DateTime,
+    Dialect,
+    ForeignKey,
+    FromClause,
+    Numeric,
+    ScalarSelect,
+    String,
+    func,
+    inspect,
+    literal,
+    select,
+)
+from sqlalchemy.orm import DeclarativeBase, QueryableAttribute, mapped_column
 from sqlalchemy.types import TypeDecorator
 
 
@@ -67,3 +82,20 @@ IntPK = Annotated[int, mapped_column(primary_key=True)]
 UserFK = Annotated[int, mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")]
 Note = Annotated[str, mapped_column(String(1000), default="", doc="Additional notes")]
 Money = Annotated[Decimal, mapped_column(Numeric(15, 2))]
+
+
+def money_sum(
+    amount: ColumnElement[Decimal] | QueryableAttribute[Decimal],
+    *criteria: ColumnElement[bool],
+    own_tables: tuple[Any, ...],
+    select_from: FromClause | None = None,
+) -> ScalarSelect[Decimal]:
+    """Correlated subquery for a `column_property`: SUM(amount) over the rows matching `criteria`, 0.00 if none.
+
+    `own_tables` are the tables the subquery reads from. They are never correlated to the outer query, so the sum
+    stays right even when the outer query joins the same tables (e.g. loading a transfer with its accounts).
+    """
+    statement = select(func.coalesce(func.sum(amount), literal(Decimal("0.00"), Numeric(15, 2))))
+    if select_from is not None:
+        statement = statement.select_from(select_from)
+    return statement.where(*criteria).correlate_except(*own_tables).scalar_subquery()

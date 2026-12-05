@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, func, literal, select, type_coerce
+from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, type_coerce
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Note, UserFK
+from .base import Base, IntPK, Note, UserFK, money_sum
 from .expense import ExpensePaymentSplit
 from .income import Income
 from .transfer import Transfer
@@ -83,29 +83,26 @@ class BankAccount(Base):
         return self.balance
 
 
-def _sum_per_account(amount_column, account_id_column, table_class):
-    """Sum of `amount_column` over the rows of `table_class` that point at the outer query's bank account."""
-    zero = literal(Decimal("0.00"), Numeric(15, 2))
-    return (
-        select(func.coalesce(func.sum(amount_column), zero))
-        .where(account_id_column == BankAccount.id)
-        .correlate_except(table_class)
-        .scalar_subquery()
-    )
-
-
 # Balance in the account's own currency: incomes and incoming transfers minus expense splits and outgoing transfers.
 # Deferred, so it is computed only when read, or in the main query when it asks for `undefer(BankAccount.balance)`.
 BankAccount.balance = column_property(
     type_coerce(
-        _sum_per_account(Income.amount_in_bank_account_currency, Income.bank_account_id, Income)
-        - _sum_per_account(
-            ExpensePaymentSplit.amount_in_bank_account_currency,
-            ExpensePaymentSplit.bank_account_id,
-            ExpensePaymentSplit,
+        money_sum(
+            Income.amount_in_bank_account_currency, Income.bank_account_id == BankAccount.id, own_tables=(Income,)
         )
-        - _sum_per_account(Transfer.amount_in_source_currency, Transfer.from_account_id, Transfer)
-        + _sum_per_account(Transfer.amount_in_destination_currency, Transfer.to_account_id, Transfer),
+        - money_sum(
+            ExpensePaymentSplit.amount_in_bank_account_currency,
+            ExpensePaymentSplit.bank_account_id == BankAccount.id,
+            own_tables=(ExpensePaymentSplit,),
+        )
+        - money_sum(
+            Transfer.amount_in_source_currency, Transfer.from_account_id == BankAccount.id, own_tables=(Transfer,)
+        )
+        + money_sum(
+            Transfer.amount_in_destination_currency,
+            Transfer.to_account_id == BankAccount.id,
+            own_tables=(Transfer,),
+        ),
         Numeric(15, 2),
     ),
     deferred=True,
