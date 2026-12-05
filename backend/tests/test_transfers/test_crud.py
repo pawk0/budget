@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.transfers import create_transfer, delete_transfer, get_transfer, get_transfers, update_transfer
 from backend.app.models import AccountGroup, BankAccount, User

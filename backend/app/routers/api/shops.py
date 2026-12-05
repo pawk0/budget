@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud import shops as shop_crud
 from backend.app.database import get_session

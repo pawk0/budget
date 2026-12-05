@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud import expense_items as expense_item_crud
 from backend.app.crud import expense_payment_splits as expense_payment_split_crud

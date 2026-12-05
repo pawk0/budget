@@ -1,7 +1,9 @@
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, ForeignKey, Integer
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base
 
 if TYPE_CHECKING:
     from .bank_account import AccountGroup, BankAccount
@@ -15,103 +17,48 @@ if TYPE_CHECKING:
     from .transfer import Transfer
 
 
-class User(SQLModel, table=True):
+class User(Base):
     __tablename__ = "users"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    login: str = Field(min_length=3, max_length=50, unique=True, nullable=False, description="User login")
-    password_hash: str = Field(max_length=255, nullable=False, description="Hashed user password")
-    # allow SQLAlchemy to create the constraint after both tables exist and drop it appropriately.
-    base_currency_id: Optional[int] = Field(
-        sa_column=Column(
-            Integer,
-            ForeignKey("currencies.id", name="fk_user_base_currency_id", ondelete="SET NULL", use_alter=True),
-            nullable=True,
-        ),
-        description="User's base currency",
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(50), unique=True, doc="User login")
+    password_hash: Mapped[str] = mapped_column(String(255), doc="Hashed user password")
+    # use_alter: users and currencies reference each other, so let SQLAlchemy create the constraint
+    # after both tables exist and drop it appropriately.
+    base_currency_id: Mapped[int | None] = mapped_column(
+        ForeignKey("currencies.id", name="fk_user_base_currency_id", ondelete="SET NULL", use_alter=True),
+        doc="User's base currency",
     )
+
     # Relationships:
-    base_currency: Optional["Currency"] = Relationship(  # only base currency
-        sa_relationship_kwargs={
-            "foreign_keys": "[User.base_currency_id]",
-            "primaryjoin": "User.base_currency_id == Currency.id",
-            "uselist": False,
-        },
+    base_currency: Mapped[Currency | None] = relationship(  # only base currency
+        foreign_keys="[User.base_currency_id]",
+        primaryjoin="User.base_currency_id == Currency.id",
         passive_deletes="all",
     )
-    currencies: list["Currency"] = Relationship(
-        back_populates="user",  # list of all User's currencies
-        sa_relationship_kwargs={
-            "foreign_keys": "[Currency.user_id]",
-            "primaryjoin": "User.id == Currency.user_id",
-        },
-        cascade_delete=True,
-        passive_deletes=False,
-    )
-    product_categories: list["ProductCategory"] = Relationship(
+    currencies: Mapped[list[Currency]] = relationship(  # list of all User's currencies
         back_populates="user",
-        cascade_delete=True,  # Delete categories when user is deleted
-        passive_deletes=False,
+        foreign_keys="[Currency.user_id]",
+        primaryjoin="User.id == Currency.user_id",
+        cascade="all, delete-orphan",
     )
-    products: list["Product"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete products when user is deleted
-        passive_deletes=False,
+    # Owned objects are deleted together with the user:
+    product_categories: Mapped[list[ProductCategory]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
     )
-    shops: list["Shop"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete shops when user is deleted
-        passive_deletes=False,
+    products: Mapped[list[Product]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    shops: Mapped[list[Shop]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    account_groups: Mapped[list[AccountGroup]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    bank_accounts: Mapped[list[BankAccount]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    income_categories: Mapped[list[IncomeCategory]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    incomes: Mapped[list[Income]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    transfers: Mapped[list[Transfer]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    expenses: Mapped[list[Expense]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    expense_items: Mapped[list[ExpenseItem]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    expense_payment_splits: Mapped[list[ExpensePaymentSplit]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
     )
-    account_groups: list["AccountGroup"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete groups when user is deleted
-        passive_deletes=False,
+    tags: Mapped[list[Tag]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    liability_categories: Mapped[list[LiabilityCategory]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
     )
-    bank_accounts: list["BankAccount"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete accounts when user is deleted
-        passive_deletes=False,
-    )
-    income_categories: list["IncomeCategory"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete income categories when user is deleted
-        passive_deletes=False,
-    )
-    incomes: list["Income"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete incomes when user is deleted
-        passive_deletes=False,
-    )
-    transfers: list["Transfer"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete transfers when user is deleted
-        passive_deletes=False,
-    )
-    expenses: list["Expense"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete expenses when user is deleted
-        passive_deletes=False,
-    )
-    expense_items: list["ExpenseItem"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete expense items when user is deleted
-        passive_deletes=False,
-    )
-    expense_payment_splits: list["ExpensePaymentSplit"] = Relationship(
-        back_populates="user", cascade_delete=True, passive_deletes=False
-    )
-    tags: list["Tag"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete tags when user is deleted
-        passive_deletes=False,
-    )
-    liability_categories: list["LiabilityCategory"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete categories when user is deleted
-        passive_deletes=False,
-    )
-    liabilities: list["Liability"] = Relationship(
-        back_populates="user",
-        cascade_delete=True,  # Delete liabilities when user is deleted
-        passive_deletes=False,
-    )
+    liabilities: Mapped[list[Liability]] = relationship(back_populates="user", cascade="all, delete-orphan")

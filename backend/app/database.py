@@ -1,7 +1,9 @@
 from collections.abc import Generator
 
-from sqlalchemy import event
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session
+
+from .models import Base
 
 SQLITE_DATABASE_URL = "sqlite:///./budget.db"
 
@@ -22,7 +24,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
 
 def create_db_and_tables() -> None:
     """Create database and tables."""
-    SQLModel.metadata.create_all(engine)
+    Base.metadata.create_all(engine)
 
 
 def get_session() -> Generator[Session]:

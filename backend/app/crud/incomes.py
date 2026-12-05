@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
@@ -10,7 +11,7 @@ from ..schemas import IncomeCreate, IncomeUpdate
 def get_income(session: Session, user_id: int, income_id: int) -> Income:
     """Get a specific income by ID for a user."""
     statement = select(Income).where(Income.user_id == user_id, Income.id == income_id)
-    income = session.exec(statement).first()
+    income = session.scalars(statement).first()
 
     if not income:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Income not found")
@@ -20,7 +21,7 @@ def get_income(session: Session, user_id: int, income_id: int) -> Income:
 def get_incomes(session: Session, user_id: int) -> Sequence[Income]:
     """Get all incomes for a user."""
     statement = select(Income).where(Income.user_id == user_id)
-    incomes = session.exec(statement).all()
+    incomes = session.scalars(statement).all()
     return incomes
 
 
@@ -36,7 +37,7 @@ def validate_income_data(
 
     # Validate bank account
     statement_ba = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == bank_account_id)
-    bank_account = session.exec(statement_ba).first()
+    bank_account = session.scalars(statement_ba).first()
 
     if not bank_account:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid bank account")
@@ -45,14 +46,14 @@ def validate_income_data(
     statement_ic = select(IncomeCategory).where(
         IncomeCategory.user_id == user_id, IncomeCategory.id == income_category_id
     )
-    income_category = session.exec(statement_ic).first()
+    income_category = session.scalars(statement_ic).first()
 
     if not income_category:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid income category")
 
     # Validate currency
     statement_cur = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
-    currency = session.exec(statement_cur).first()
+    currency = session.scalars(statement_cur).first()
 
     if not currency:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
@@ -60,7 +61,7 @@ def validate_income_data(
     # Validate liability if provided
     if liability_id is not None:
         statement_l = select(Liability).where(Liability.user_id == user_id, Liability.id == liability_id)
-        liability = session.exec(statement_l).first()
+        liability = session.scalars(statement_l).first()
 
         if not liability:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability")

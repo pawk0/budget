@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import IncomeCategory
 from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
@@ -10,7 +11,7 @@ from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
     """Get a specific income category by ID for a user."""
     statement = select(IncomeCategory).where(IncomeCategory.user_id == user_id, IncomeCategory.id == category_id)
-    category = session.exec(statement).first()
+    category = session.scalars(statement).first()
 
     if not category:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Income category not found")
@@ -21,7 +22,7 @@ def get_income_categories(session: Session, user_id: int) -> Sequence[IncomeCate
     """Get all income categories for a user."""
     statement = select(IncomeCategory).where(IncomeCategory.user_id == user_id)
 
-    categories = session.exec(statement).all()
+    categories = session.scalars(statement).all()
     return categories
 
 
@@ -40,7 +41,7 @@ def _validate_income_category_data(
         if category_id is not None:
             statement = statement.where(IncomeCategory.id != category_id)
 
-        existing = session.exec(statement).first()
+        existing = session.scalars(statement).first()
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Income category with this name already exists"
@@ -57,7 +58,7 @@ def _validate_income_category_data(
         parent_statement = select(IncomeCategory).where(
             IncomeCategory.user_id == user_id, IncomeCategory.id == parent_id
         )
-        parent = session.exec(parent_statement).first()
+        parent = session.scalars(parent_statement).first()
         if not parent:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent income category not found")
 

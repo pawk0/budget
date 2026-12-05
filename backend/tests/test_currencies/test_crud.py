@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.currencies import (
     create_currency,

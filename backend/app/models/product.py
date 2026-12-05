@@ -1,8 +1,10 @@
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Index, UniqueConstraint, text
-from sqlmodel import Field, Relationship, SQLModel
+from sqlalchemy import ForeignKey, Index, Numeric, String, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base
 
 if TYPE_CHECKING:
     from .expense import ExpenseItem
@@ -10,50 +12,41 @@ if TYPE_CHECKING:
     from .user import User
 
 
-class ProductCategory(SQLModel, table=True):
+class ProductCategory(Base):
     __tablename__ = "product_categories"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=30, nullable=False, description="Category name")
-    parent_id: Optional[int] = Field(
-        default=None, foreign_key="product_categories.id", ondelete="RESTRICT", description="Parent category"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    name: Mapped[str] = mapped_column(String(30), doc="Category name")
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("product_categories.id", ondelete="RESTRICT"), doc="Parent category"
     )
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_product_category_user_name"),)
 
     # Relationships:
-    user: "User" = Relationship(back_populates="product_categories")
-    products: list["Product"] = Relationship(back_populates="product_category", passive_deletes="all")
-    parent: Optional["ProductCategory"] = Relationship(
-        back_populates="subcategories", sa_relationship_kwargs={"remote_side": "ProductCategory.id"}
+    user: Mapped[User] = relationship(back_populates="product_categories")
+    products: Mapped[list[Product]] = relationship(back_populates="product_category", passive_deletes="all")
+    parent: Mapped[ProductCategory | None] = relationship(
+        back_populates="subcategories", remote_side="ProductCategory.id"
     )
-    subcategories: list["ProductCategory"] = Relationship(back_populates="parent")
+    subcategories: Mapped[list[ProductCategory]] = relationship(back_populates="parent")
 
 
-class Product(SQLModel, table=True):
+class Product(Base):
     __tablename__ = "products"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, ondelete="CASCADE", description="Owner")
-    name: str = Field(min_length=3, max_length=100, nullable=False, description="Product name")
-    barcode: Optional[str] = Field(
-        min_length=3, max_length=50, nullable=True, default=None, description="Product barcode"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    name: Mapped[str] = mapped_column(String(100), doc="Product name")
+    barcode: Mapped[str | None] = mapped_column(String(50), doc="Product barcode")
+    product_category_id: Mapped[int] = mapped_column(
+        ForeignKey("product_categories.id", ondelete="RESTRICT"), doc="Reference to product category"
     )
-    product_category_id: int = Field(
-        foreign_key="product_categories.id",
-        nullable=False,
-        ondelete="RESTRICT",
-        description="Reference to product category",
+    package_size: Mapped[Decimal] = mapped_column(
+        Numeric(10, 4), default=Decimal("1.0"), doc="Size of a single unit (e.g., 1.5 liters/kg per item)"
     )
-    package_size: Decimal = Field(
-        default=Decimal("1.0"),
-        max_digits=10,
-        decimal_places=4,
-        nullable=False,
-        description="Size of a single unit (e.g., 1.5 liters/kg per item)",
-    )
-    unit: str = Field(max_length=10, nullable=False, description="Unit of measurement (e.g., L, kg, pcs)")
-    note: str = Field(default="", max_length=1000, nullable=False, description="Additional notes")
+    unit: Mapped[str] = mapped_column(String(10), doc="Unit of measurement (e.g., L, kg, pcs)")
+    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
 
     __table_args__ = (
         # A product is unique per user if it has the same name, package size and unit
@@ -71,7 +64,7 @@ class Product(SQLModel, table=True):
     )
 
     # Relationships:
-    user: "User" = Relationship(back_populates="products")
-    product_category: "ProductCategory" = Relationship(back_populates="products")
-    expense_items: list["ExpenseItem"] = Relationship(back_populates="product", passive_deletes="all")
-    liabilities: list["Liability"] = Relationship(back_populates="product", passive_deletes="all")
+    user: Mapped[User] = relationship(back_populates="products")
+    product_category: Mapped[ProductCategory] = relationship(back_populates="products")
+    expense_items: Mapped[list[ExpenseItem]] = relationship(back_populates="product", passive_deletes="all")
+    liabilities: Mapped[list[Liability]] = relationship(back_populates="product", passive_deletes="all")

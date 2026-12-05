@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import LiabilityCategory
 from ..schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
@@ -12,7 +13,7 @@ def get_liability_category(session: Session, user_id: int, category_id: int) -> 
     statement = select(LiabilityCategory).where(
         LiabilityCategory.user_id == user_id, LiabilityCategory.id == category_id
     )
-    category = session.exec(statement).first()
+    category = session.scalars(statement).first()
 
     if not category:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Liability category not found")
@@ -23,7 +24,7 @@ def get_liability_categories(session: Session, user_id: int) -> Sequence[Liabili
     """Get all liability categories for a user."""
     statement = select(LiabilityCategory).where(LiabilityCategory.user_id == user_id)
 
-    categories = session.exec(statement).all()
+    categories = session.scalars(statement).all()
     return categories
 
 
@@ -34,7 +35,7 @@ def create_liability_category(session: Session, user_id: int, category: Liabilit
     statement = select(LiabilityCategory).where(
         LiabilityCategory.user_id == user_id, LiabilityCategory.name == category.name
     )
-    existing = session.exec(statement).first()
+    existing = session.scalars(statement).first()
 
     if existing:
         raise HTTPException(
@@ -61,7 +62,7 @@ def update_liability_category(
             LiabilityCategory.id != category_id,
             LiabilityCategory.name == category_update.name,
         )
-        existing = session.exec(statement).first()
+        existing = session.scalars(statement).first()
 
         if existing:
             raise HTTPException(

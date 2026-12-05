@@ -2,7 +2,8 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
@@ -12,7 +13,7 @@ from . import get_product_category
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
     """Get a specific product by ID for a user."""
     statement = select(Product).where(Product.user_id == user_id, Product.id == product_id)
-    product = session.exec(statement).first()
+    product = session.scalars(statement).first()
 
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
@@ -22,7 +23,7 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
 def get_products(session: Session, user_id: int) -> Sequence[Product]:
     """Get all products for a user."""
     statement = select(Product).where(Product.user_id == user_id)
-    return session.exec(statement).all()
+    return session.scalars(statement).all()
 
 
 def check_product_exists(
@@ -66,7 +67,7 @@ def check_product_exists(
     if exclude_product_id:
         query = query.where(Product.id != exclude_product_id)
 
-    existing = session.exec(query).first()
+    existing = session.scalars(query).first()
     return existing is not None
 
 

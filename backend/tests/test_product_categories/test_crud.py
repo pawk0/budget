@@ -1,6 +1,6 @@
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.crud.product_categories import (
     create_product_category,

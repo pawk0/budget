@@ -2,7 +2,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 from fastapi import status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.app.models import Currency, User
 
@@ -21,12 +22,12 @@ def test_create_user(client, session: Session, user_data, expected_status):
     if expected_status == status.HTTP_201_CREATED:
         # Verify lowercase conversion and user creation
         expected_login = user_data["login"].lower()
-        user = session.exec(select(User).where(User.login == expected_login)).first()
+        user = session.scalars(select(User).where(User.login == expected_login)).first()
         assert user is not None
         assert user.login == expected_login
 
         # Verify default currency creation
-        currency = session.exec(select(Currency).where(Currency.user_id == user.id)).first()
+        currency = session.scalars(select(Currency).where(Currency.user_id == user.id)).first()
         assert currency.iso_code == "PLN"
 
 
@@ -100,7 +101,7 @@ def test_update_base_currency(client, test_user, session: Session):
     assert updated_user.base_currency_id == new_currency.id
 
     # Verify exchange rates updated
-    currencies = session.exec(select(Currency)).all()
+    currencies = session.scalars(select(Currency)).all()
     for currency in currencies:
         if currency.id == new_currency.id:
             assert currency.exchange_rate == Decimal("1.0")

@@ -1,7 +1,7 @@
 [project]
 name = "budget-python"
 version = "0.1.0"
-description = "Personal budget app (FastAPI + SQLModel backend)"
+description = "Personal budget app (FastAPI + SQLAlchemy backend)"
 requires-python = ">=3.14"
 dependencies = [
     "bcrypt>=5.1.0",
@@ -10,7 +10,6 @@ dependencies = [
     "python-jose>=3.5.0",
     "python-multipart>=0.0.34",
     "sqlalchemy>=2.1.10",
-    "sqlmodel>=0.0.50",
     "uvicorn>=0.55.0",
 ]
 
@@ -53,8 +52,6 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 # Re-exports live here, and import order matters (schemas/models depend on it).
 "__init__.py" = ["F401", "I001"]
-# SQLModel resolves relationship annotations at runtime: `Optional["X"]` works, `"X | None"` does not.
-"backend/app/models/*.py" = ["UP037", "UP045"]
 
 [tool.pyrefly]
 project-includes = ["backend"]

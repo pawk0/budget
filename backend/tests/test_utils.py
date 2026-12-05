@@ -2,7 +2,7 @@ from datetime import UTC
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.models import User
 from backend.app.utils import transactional_session, utcnow
@@ -19,9 +19,9 @@ def test_transactional_session_success(session: Session):
         session.add(user)
 
     # Should be committed
-    from sqlmodel import select
+    from sqlalchemy import select
 
-    db_user = session.exec(select(User).where(User.login == "trans_user")).first()
+    db_user = session.scalars(select(User).where(User.login == "trans_user")).first()
     assert db_user is not None
 
 
@@ -33,9 +33,9 @@ def test_transactional_session_http_exception(session: Session):
             raise HTTPException(status_code=400, detail="Fail")
 
     # Should be rolled back
-    from sqlmodel import select
+    from sqlalchemy import select
 
-    db_user = session.exec(select(User).where(User.login == "fail_user")).first()
+    db_user = session.scalars(select(User).where(User.login == "fail_user")).first()
     assert db_user is None
 
 
@@ -47,9 +47,9 @@ def test_transactional_session_generic_exception(session: Session):
             raise ValueError("Generic Fail")
 
     # Should be rolled back
-    from sqlmodel import select
+    from sqlalchemy import select
 
-    db_user = session.exec(select(User).where(User.login == "fail_user_2")).first()
+    db_user = session.scalars(select(User).where(User.login == "fail_user_2")).first()
     assert db_user is None
 
 

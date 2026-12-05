@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
@@ -10,7 +11,7 @@ from ..schemas import TransferCreate, TransferUpdate
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     """Get a specific transfer by ID for a user."""
     statement = select(Transfer).where(Transfer.user_id == user_id, Transfer.id == transfer_id)
-    transfer = session.exec(statement).first()
+    transfer = session.scalars(statement).first()
 
     if not transfer:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found")
@@ -20,7 +21,7 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
 def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
     """Get all transfers for a user."""
     statement = select(Transfer).where(Transfer.user_id == user_id)
-    transfers = session.exec(statement).all()
+    transfers = session.scalars(statement).all()
     return transfers
 
 
@@ -32,14 +33,14 @@ def validate_transfer_accounts(
     from_account_statement = select(BankAccount).where(
         BankAccount.user_id == user_id, BankAccount.id == from_account_id
     )
-    from_account = session.exec(from_account_statement).first()
+    from_account = session.scalars(from_account_statement).first()
 
     if not from_account:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid source bank account")
 
     # Validate destination account
     to_account_statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == to_account_id)
-    to_account = session.exec(to_account_statement).first()
+    to_account = session.scalars(to_account_statement).first()
 
     if not to_account:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid destination bank account")

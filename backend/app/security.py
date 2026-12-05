@@ -5,7 +5,8 @@ import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from .config import ALGORITHM, SECRET_KEY
 from .database import get_session
@@ -61,7 +62,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), session: Session = Dep
     except JWTError:
         raise credentials_exception from None
 
-    user = session.exec(select(User).where(User.login == username)).first()
+    user = session.scalars(select(User).where(User.login == username)).first()
     if user is None:
         raise credentials_exception
     return user

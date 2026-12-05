@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 from fastapi import HTTPException
 from jose import jwt
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.config import ALGORITHM, SECRET_KEY
 from backend.app.models import User

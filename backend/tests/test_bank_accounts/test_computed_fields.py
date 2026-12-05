@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 import pytest
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from backend.app.models import (
     AccountGroup,

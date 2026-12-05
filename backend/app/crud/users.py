@@ -1,8 +1,8 @@
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import case, func
-from sqlmodel import Session, select, update
+from sqlalchemy import case, func, select, update
+from sqlalchemy.orm import Session
 
 from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
@@ -13,13 +13,13 @@ from ..utils import utcnow
 def get_user_by_login(session: Session, login: str) -> User | None:
     """Get user by login."""
     statement = select(User).where(User.login == login.lower())
-    return session.exec(statement).first()
+    return session.scalars(statement).first()
 
 
 def get_user_by_id(session: Session, user_id: int) -> User | None:
     """Get user by ID."""
     statement = select(User).where(User.id == user_id)
-    return session.exec(statement).first()
+    return session.scalars(statement).first()
 
 
 def create_user(session: Session, user: UserCreate) -> User:
@@ -67,7 +67,7 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         statement = select(Currency).where(
             Currency.user_id == db_user.id, Currency.id == update_data["base_currency_id"]
         )
-        new_base_currency = session.exec(statement).first()
+        new_base_currency = session.scalars(statement).first()
 
         if not new_base_currency:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
@@ -91,7 +91,7 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # SQLite's ROUND function (and most SQL) rounds to nearest even, not HALF_UP.
         # Given the 8 decimal places and the context, standard SQL rounding is acceptable here
         # to gain significant performance and avoid N+1 issues or bulk_update_mappings overhead.
-        session.exec(
+        session.execute(
             update(Currency)
             .where(Currency.user_id == db_user.id)
             .values(

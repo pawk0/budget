@@ -1,3 +1,4 @@
+from .base import Base
 from .user import User
 from .currency import Currency
 from .product import ProductCategory, Product
@@ -10,6 +11,7 @@ from .tag import IncomeTag, TransferTag, ExpenseTag, Tag
 from .liability import LiabilityCategory, Liability
 
 __all__ = [
+    "Base",
     "User",
     "Currency",
     "ProductCategory",
