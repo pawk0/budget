@@ -2,17 +2,17 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, func, literal, select, type_coerce
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from ..utils import utcnow
 from .base import Base, IntPK, Note, UserFK
+from .expense import ExpensePaymentSplit
+from .income import Income
+from .transfer import Transfer
 
 if TYPE_CHECKING:
     from .currency import Currency
-    from .expense import ExpensePaymentSplit
-    from .income import Income
-    from .transfer import Transfer
     from .user import User
 
 
@@ -70,20 +70,9 @@ class BankAccount(Base):
         back_populates="bank_account", passive_deletes="all"
     )
 
-    @property
-    def balance(self) -> Decimal:
-        balance = Decimal(0)
-
-        for income in self.incomes:
-            balance += income.amount_in_bank_account_currency
-        for expense_split in self.expense_payment_splits:
-            balance -= expense_split.amount_in_bank_account_currency
-        for transfer_from in self.transfers_from:
-            balance -= transfer_from.amount_in_source_currency
-        for transfer_to in self.transfers_to:
-            balance += transfer_to.amount_in_destination_currency
-
-        return balance.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+    if TYPE_CHECKING:
+        # Computed in SQL; see the column_property assigned below the class.
+        balance: Mapped[Decimal]
 
     @property
     def balance_in_user_currency(self) -> Decimal:
@@ -92,3 +81,32 @@ class BankAccount(Base):
             return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
         return self.balance
+
+
+def _sum_per_account(amount_column, account_id_column, table_class):
+    """Sum of `amount_column` over the rows of `table_class` that point at the outer query's bank account."""
+    zero = literal(Decimal("0.00"), Numeric(15, 2))
+    return (
+        select(func.coalesce(func.sum(amount_column), zero))
+        .where(account_id_column == BankAccount.id)
+        .correlate_except(table_class)
+        .scalar_subquery()
+    )
+
+
+# Balance in the account's own currency: incomes and incoming transfers minus expense splits and outgoing transfers.
+# Deferred, so it is computed only when read, or in the main query when it asks for `undefer(BankAccount.balance)`.
+BankAccount.balance = column_property(
+    type_coerce(
+        _sum_per_account(Income.amount_in_bank_account_currency, Income.bank_account_id, Income)
+        - _sum_per_account(
+            ExpensePaymentSplit.amount_in_bank_account_currency,
+            ExpensePaymentSplit.bank_account_id,
+            ExpensePaymentSplit,
+        )
+        - _sum_per_account(Transfer.amount_in_source_currency, Transfer.from_account_id, Transfer)
+        + _sum_per_account(Transfer.amount_in_destination_currency, Transfer.to_account_id, Transfer),
+        Numeric(15, 2),
+    ),
+    deferred=True,
+)

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, joinedload, undefer
 
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import AccountGroup, BankAccount, Currency
@@ -10,7 +10,11 @@ from ..schemas import BankAccountCreate, BankAccountUpdate
 
 def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAccount:
     """Get a specific bank account by ID for a user."""
-    statement = select(BankAccount).where(BankAccount.user_id == user_id, BankAccount.id == account_id)
+    statement = (
+        select(BankAccount)
+        .where(BankAccount.user_id == user_id, BankAccount.id == account_id)
+        .options(undefer(BankAccount.balance))
+    )
     account = session.scalars(statement).first()
 
     if not account:
@@ -19,17 +23,14 @@ def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAcc
 
 
 def get_bank_accounts(session: Session, user_id: int) -> Sequence[BankAccount]:
-    """Get all bank accounts for a user with eager-loaded relationships to avoid N+1."""
+    """Get all bank accounts for a user; balances are computed in the same query."""
     statement = (
         select(BankAccount)
         .where(BankAccount.user_id == user_id)
         .options(
             joinedload(BankAccount.user),
             joinedload(BankAccount.currency),
-            selectinload(BankAccount.incomes),
-            selectinload(BankAccount.expense_payment_splits),
-            selectinload(BankAccount.transfers_from),
-            selectinload(BankAccount.transfers_to),
+            undefer(BankAccount.balance),
         )
     )
     bank_accounts = session.scalars(statement).all()
