@@ -1,7 +1,8 @@
 from typing import Annotated
-from pydantic import Field, ConfigDict
 
-from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
+from pydantic import ConfigDict, Field
+
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class IncomeCategoryBase(BaseSchema):

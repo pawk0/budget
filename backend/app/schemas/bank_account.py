@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import Field, ConfigDict
+from pydantic import ConfigDict, Field
 
-from . import BaseSchema, BaseUpdateSchema, OptionalNotNull, MONETARY_FIELD
+from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class BankAccountBase(BaseSchema):

@@ -1,8 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Expense, Shop, Currency, Liability
+from sqlmodel import Session, select
+
+from ..models import Currency, Expense, Liability, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
 
 
@@ -141,7 +142,7 @@ def update_expense(
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
     """Delete an expense.
-    
+
     This will automatically delete:
     - All expense items
     - All expense payment splits

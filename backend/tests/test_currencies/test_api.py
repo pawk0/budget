@@ -1,8 +1,9 @@
-import pytest
 from decimal import Decimal
+
+import pytest
 from fastapi import status
 
-from backend.app.models import Currency, BankAccount, AccountGroup, Income, IncomeCategory, Shop, Expense
+from backend.app.models import AccountGroup, BankAccount, Currency, Expense, Income, IncomeCategory, Shop
 
 
 @pytest.mark.parametrize("currency_data,expected_status", [

@@ -1,8 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Liability, LiabilityCategory, Currency, Product
+from sqlmodel import Session, select
+
+from ..models import Currency, Liability, LiabilityCategory, Product
 from ..schemas import LiabilityCreate, LiabilityUpdate
 
 

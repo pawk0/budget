@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Sequence, Optional
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
 from ..models import Currency, User
-from ..schemas import CurrencyCreate, CurrencyUpdate, CurrencyBulkRateUpdate
+from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
 
 
@@ -12,7 +13,7 @@ def validate_currency_data_duplicates(
         session: Session,
         user_id: int,
         currency_data: CurrencyCreate | CurrencyUpdate,
-        currency_id: Optional[int] = None
+        currency_id: int | None = None
 ) -> None:
     """
     Validate currency data to ensure no duplication of name or ISO code.
@@ -122,14 +123,14 @@ def update_currency(
             )
 
         # Prevent changing user's base currency to custom currency
-        if "is_custom" in update_data and update_data["is_custom"] == True:
+        if "is_custom" in update_data and update_data["is_custom"] is True:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Base currency cannot be changed to custom currency"
             )
 
     # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
-    if db_currency.is_custom == False and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
+    if not db_currency.is_custom and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Currency cannot be modified as it has linked transactions, accounts, or expenses."
@@ -205,7 +206,7 @@ def update_currency_rates(
     # Get all non-custom, non-base currencies for the user
     statement = select(Currency).where(
         Currency.user_id == user_id,
-        Currency.is_custom == False,
+        Currency.is_custom == False,  # noqa: E712 (SQL expression)
         Currency.id != base_currency_id
     )
     eligible_currencies = session.exec(statement).all()

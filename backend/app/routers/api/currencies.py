@@ -1,16 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session, select
 
+from backend.app.crud import currencies as currency_crud
 from backend.app.database import get_session
 from backend.app.dependencies import get_valid_user_id
 from backend.app.models import Currency
-from backend.app.schemas import (
-    CurrencyCreate,
-    CurrencyResponse,
-    CurrencyUpdate,
-    CurrencyBulkRateUpdate
-)
-from backend.app.crud import currencies as currency_crud
+from backend.app.schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyResponse, CurrencyUpdate
 from backend.app.utils import transactional_session
 
 router = APIRouter(

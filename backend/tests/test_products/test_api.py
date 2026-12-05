@@ -1,7 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from backend.app.models import User, Product, ProductCategory
+
+from backend.app.models import Product, ProductCategory, User
+
 
 @pytest.fixture
 def test_cat(session: Session, test_user: User):

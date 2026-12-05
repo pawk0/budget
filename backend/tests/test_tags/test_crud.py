@@ -3,14 +3,21 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.tag_associations import (
-    get_income_tag, add_income_tag, get_income_tags, remove_income_tag,
-    get_expense_tag, add_expense_tag, get_expense_tags, remove_expense_tag,
-    get_transfer_tag, add_transfer_tag, get_transfer_tags, remove_transfer_tag
+    add_expense_tag,
+    add_income_tag,
+    add_transfer_tag,
+    get_expense_tag,
+    get_expense_tags,
+    get_income_tag,
+    get_income_tags,
+    get_transfer_tag,
+    get_transfer_tags,
+    remove_expense_tag,
+    remove_income_tag,
+    remove_transfer_tag,
 )
-from backend.app.crud.tags import (
-    get_tag, get_tags, create_tag, update_tag, delete_tag
-)
-from backend.app.models import User, Income, Expense, Transfer, Shop, BankAccount, AccountGroup, IncomeCategory
+from backend.app.crud.tags import create_tag, delete_tag, get_tag, get_tags, update_tag
+from backend.app.models import AccountGroup, BankAccount, Expense, Income, IncomeCategory, Shop, Transfer, User
 from backend.app.schemas import TagCreate, TagUpdate
 
 
@@ -90,7 +97,6 @@ def test_tag_associations_crud(session: Session, test_user: User, test_setup):
     session.commit()
 
 def test_tag_crud_errors(session: Session, test_user: User, test_setup):
-    tag = test_setup
     with pytest.raises(HTTPException) as exc:
         create_tag(session, test_user.id, TagCreate(name="Test Tag"))
     assert exc.value.status_code == 400

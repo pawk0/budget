@@ -1,13 +1,14 @@
-import pytest
 from datetime import timedelta
-from jose import jwt
+
+import pytest
 from fastapi import HTTPException
+from jose import jwt
 from sqlmodel import Session
-from backend.app.security import (
-    verify_password, get_password_hash, create_access_token, get_current_user
-)
-from backend.app.config import SECRET_KEY, ALGORITHM
+
+from backend.app.config import ALGORITHM, SECRET_KEY
 from backend.app.models import User
+from backend.app.security import create_access_token, get_current_user, get_password_hash, verify_password
+
 
 def test_password_hashing():
     password = "secretpassword"

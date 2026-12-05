@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated, TypeVar, Any
-from pydantic import Field, BaseModel, ConfigDict, model_validator
+from typing import Annotated, Any, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
 
@@ -28,7 +29,7 @@ OptionalNotNull = Annotated[
 def datetime_utc_validator(value: datetime | str) -> datetime:
     if isinstance(value, datetime):
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
+            return value.replace(tzinfo=UTC)
     if isinstance(value, str):
         dt: datetime = datetime.fromisoformat(value)
         return datetime_utc_validator(dt)

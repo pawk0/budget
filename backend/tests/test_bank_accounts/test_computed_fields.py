@@ -1,7 +1,21 @@
-import pytest
 from decimal import Decimal
+
+import pytest
 from sqlmodel import Session
-from backend.app.models import BankAccount, Income, Transfer, Expense, ExpensePaymentSplit, Shop, User, AccountGroup, IncomeCategory, Currency
+
+from backend.app.models import (
+    AccountGroup,
+    BankAccount,
+    Currency,
+    Expense,
+    ExpensePaymentSplit,
+    Income,
+    IncomeCategory,
+    Shop,
+    Transfer,
+    User,
+)
+
 
 @pytest.fixture
 def test_group(session: Session, test_user: User):

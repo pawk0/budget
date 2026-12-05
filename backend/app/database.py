@@ -1,6 +1,7 @@
-from sqlmodel import SQLModel, Session, create_engine
+from collections.abc import Generator
+
 from sqlalchemy import event
-from typing import Generator
+from sqlmodel import Session, SQLModel, create_engine
 
 SQLITE_DATABASE_URL = "sqlite:///./budget.db"
 
@@ -23,7 +24,7 @@ def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
 
 
-def get_session() -> Generator[Session, None, None]:
+def get_session() -> Generator[Session]:
     """Dependency for database sessions."""
     with Session(engine) as session:
         yield session

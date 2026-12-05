@@ -1,16 +1,17 @@
+from datetime import UTC, datetime
+
 import pytest
 from fastapi import HTTPException
 from sqlmodel import Session
-from datetime import datetime, timezone
 
 from backend.app.crud.liability_categories import (
-    get_liability_category,
-    get_liability_categories,
     create_liability_category,
+    delete_liability_category,
+    get_liability_categories,
+    get_liability_category,
     update_liability_category,
-    delete_liability_category
 )
-from backend.app.models import User, Liability
+from backend.app.models import Liability, User
 from backend.app.schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
 
 
@@ -85,7 +86,7 @@ def test_delete_liability_category_with_liabilities_crud(session: Session, test_
         transaction_currency_id=test_user.base_currency_id,
         name="Macbook HP",
         principal_amount=5000,
-        liability_date=datetime.now(timezone.utc)
+        liability_date=datetime.now(UTC)
     )
     session.add(liability)
     session.commit()

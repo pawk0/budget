@@ -1,10 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from backend.app.schemas.currency import (
-    CurrencyCreate,
-    CurrencyUpdate
-)
+from backend.app.schemas.currency import CurrencyCreate, CurrencyUpdate
 
 
 # CurrencyCreate Schema Tests

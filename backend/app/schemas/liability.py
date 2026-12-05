@@ -1,13 +1,8 @@
 from typing import Annotated
-from pydantic import Field, ConfigDict, BeforeValidator, AwareDatetime
 
-from . import (
-    BaseSchema,
-    OptionalNotNull,
-    BaseUpdateSchema,
-    MONETARY_FIELD,
-    datetime_utc_validator
-)
+from pydantic import AwareDatetime, BeforeValidator, ConfigDict, Field
+
+from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
 
 
 class LiabilityBase(BaseSchema):

@@ -1,7 +1,8 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
 from ..models import Tag
 from ..schemas import TagCreate, TagUpdate
 
@@ -103,7 +104,7 @@ def update_tag(
 
 def delete_tag(session: Session, user_id: int, tag_id: int):
     """Delete a tag.
-    
+
     This will automatically delete all tag associations:
     - Income tags
     - Transfer tags

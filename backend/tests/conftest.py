@@ -4,13 +4,13 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlmodel import SQLModel, create_engine, Session
+from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
 from backend.app.database import get_session as get_prod_session
 from backend.app.main import app
-from backend.app.models import User, Currency
-from backend.app.security import get_password_hash, create_access_token
+from backend.app.models import Currency, User
+from backend.app.security import create_access_token, get_password_hash
 
 # Configurable test credentials
 TEST_USER_LOGIN = "testuser"

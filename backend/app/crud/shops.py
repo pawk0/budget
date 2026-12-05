@@ -1,7 +1,8 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
 from ..models import Shop
 from ..schemas import ShopCreate, ShopUpdate
 
@@ -101,7 +102,7 @@ def update_shop(
 
 def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
     """Delete a shop.
-    
+
     This will fail if the shop has any associated expenses.
     """
     db_shop = get_shop(session, user_id, shop_id)

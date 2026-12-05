@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from backend.app.models import User, LiabilityCategory
+from backend.app.models import LiabilityCategory, User
 
 
 def test_create_liability_category_api(client: TestClient, test_user: User):

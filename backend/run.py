@@ -1,6 +1,7 @@
-import uvicorn
-import sys
 import os
+import sys
+
+import uvicorn
 
 # Add the parent directory (budget_python) to sys.path so 'backend.app' can be found
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

@@ -1,10 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from backend.app.schemas import (
-    AccountGroupCreate,
-    AccountGroupUpdate
-)
+from backend.app.schemas import AccountGroupCreate, AccountGroupUpdate
 
 
 # AccountGroupCreate Schema Tests

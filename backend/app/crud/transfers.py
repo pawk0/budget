@@ -1,8 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Transfer, BankAccount
+from sqlmodel import Session, select
+
+from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
 
 
@@ -125,7 +126,7 @@ def update_transfer(
 
 def delete_transfer(session: Session, user_id: int, transfer_id: int) -> None:
     """Delete a transfer.
-    
+
     This will automatically delete all associated transfer tags via cascade.
     """
     db_transfer = get_transfer(session, user_id, transfer_id)

@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -6,13 +6,13 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.liabilities import (
-    get_liability,
-    get_liabilities,
     create_liability,
+    delete_liability,
+    get_liabilities,
+    get_liability,
     update_liability,
-    delete_liability
 )
-from backend.app.models import User, LiabilityCategory, Product, ProductCategory, Currency
+from backend.app.models import Currency, LiabilityCategory, Product, ProductCategory, User
 from backend.app.schemas import LiabilityCreate, LiabilityUpdate
 
 

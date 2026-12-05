@@ -1,8 +1,11 @@
-import os
 import importlib
 import logging
+import os
+
 import pytest
+
 from backend.app import config
+
 
 @pytest.fixture(autouse=True)
 def clean_env():

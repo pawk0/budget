@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from pydantic import ConfigDict, Field, AwareDatetime, BeforeValidator
+from pydantic import AwareDatetime, BeforeValidator, ConfigDict, Field
 
-from . import BaseSchema, MONETARY_FIELD, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
+from . import MONETARY_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull, datetime_utc_validator
 
 
 class TransferBase(BaseSchema):

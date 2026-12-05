@@ -1,23 +1,22 @@
 from decimal import Decimal
-from typing import Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import case, func
 from sqlmodel import Session, select, update
 
-from ..models import User, Currency
+from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
 
 
-def get_user_by_login(session: Session, login: str) -> Optional[User]:
+def get_user_by_login(session: Session, login: str) -> User | None:
     """Get user by login."""
     statement = select(User).where(User.login == login.lower())
     return session.exec(statement).first()
 
 
-def get_user_by_id(session: Session, user_id: int) -> Optional[User]:
+def get_user_by_id(session: Session, user_id: int) -> User | None:
     """Get user by ID."""
     statement = select(User).where(User.id == user_id)
     return session.exec(statement).first()
@@ -116,7 +115,7 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
 
     for key, value in update_data.items():
         if key == "password":
-            setattr(db_user, "password_hash", get_password_hash(value))
+            db_user.password_hash = get_password_hash(value)
         else:
             setattr(db_user, key, value)
 

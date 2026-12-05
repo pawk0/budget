@@ -3,13 +3,13 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.account_groups import (
+    create_account_group,
+    delete_account_group,
     get_account_group,
     get_account_groups,
-    create_account_group,
     update_account_group,
-    delete_account_group
 )
-from backend.app.models import User, BankAccount
+from backend.app.models import BankAccount, User
 from backend.app.schemas import AccountGroupCreate, AccountGroupUpdate
 
 

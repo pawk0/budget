@@ -1,5 +1,5 @@
-import os
 import logging
+import os
 
 # General configuration
 ENV = os.getenv("ENV", "development").lower()

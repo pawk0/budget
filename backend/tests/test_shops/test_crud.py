@@ -1,12 +1,10 @@
 import pytest
+from fastapi import HTTPException
 from sqlmodel import Session
-from backend.app.crud.shops import (
-    get_shop, get_shops, create_shop,
-    update_shop, delete_shop
-)
+
+from backend.app.crud.shops import create_shop, delete_shop, get_shop, get_shops, update_shop
 from backend.app.models import Shop, User
 from backend.app.schemas import ShopCreate, ShopUpdate
-from fastapi import HTTPException
 
 
 def test_create_shop_user_id(session: Session, test_user: User):

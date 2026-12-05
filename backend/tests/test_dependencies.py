@@ -1,7 +1,9 @@
 import pytest
 from fastapi import HTTPException
+
 from backend.app.dependencies import get_valid_user_id
 from backend.app.models import User
+
 
 def test_get_valid_user_id_success():
     user = User(id=1, login="testuser", password_hash="hash")

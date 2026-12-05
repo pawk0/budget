@@ -1,17 +1,19 @@
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
+from backend.app.crud import tag_associations as tag_assoc_crud
+from backend.app.crud import tags as tag_crud
 from backend.app.database import get_session
 from backend.app.dependencies import get_valid_user_id
-from backend.app.utils import transactional_session
 from backend.app.schemas import (
-    TagCreate, TagResponse, TagUpdate,
-    IncomeTagResponse, TransferTagResponse, ExpenseTagResponse,
+    ExpenseTagResponse,
+    IncomeTagResponse,
+    TagCreate,
+    TagResponse,
+    TagUpdate,
+    TransferTagResponse,
 )
-from backend.app.crud import (
-    tags as tag_crud,
-    tag_associations as tag_assoc_crud
-)
+from backend.app.utils import transactional_session
 
 router = APIRouter(
     tags=["tags"]

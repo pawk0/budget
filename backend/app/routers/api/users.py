@@ -1,12 +1,13 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
-from backend.app.database import get_session
-from backend.app.schemas import UserCreate, UserResponse, UserUpdate
-from backend.app.models import User
-from backend.app.security import get_current_user
 from backend.app.crud import users as user_crud
+from backend.app.database import get_session
+from backend.app.models import User
+from backend.app.schemas import UserCreate, UserResponse, UserUpdate
+from backend.app.security import get_current_user
 from backend.app.utils import transactional_session
 
 router = APIRouter(

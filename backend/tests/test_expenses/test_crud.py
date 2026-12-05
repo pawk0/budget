@@ -1,21 +1,35 @@
-import pytest
-from sqlmodel import Session
-from fastapi import HTTPException
+from datetime import UTC, datetime
 from decimal import Decimal
-from datetime import datetime, UTC
-from backend.app.crud.expenses import (
-    get_expense, get_expenses, create_expense, update_expense, delete_expense
-)
+
+import pytest
+from fastapi import HTTPException
+from sqlmodel import Session
+
 from backend.app.crud.expense_items import (
-    get_expense_item, get_expense_items, create_expense_item, update_expense_item, delete_expense_item
+    create_expense_item,
+    delete_expense_item,
+    get_expense_item,
+    get_expense_items,
+    update_expense_item,
 )
 from backend.app.crud.expense_payment_splits import (
-    get_expense_payment_split, get_expense_payment_splits, create_expense_payment_split, update_expense_payment_split, delete_expense_payment_split
+    create_expense_payment_split,
+    delete_expense_payment_split,
+    get_expense_payment_split,
+    get_expense_payment_splits,
+    update_expense_payment_split,
 )
+from backend.app.crud.expenses import create_expense, delete_expense, get_expense, get_expenses, update_expense
+from backend.app.models import AccountGroup, BankAccount, Product, ProductCategory, Shop, User
 from backend.app.schemas import (
-    ExpenseCreate, ExpenseUpdate, ExpenseItemCreate, ExpenseItemUpdate, ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
+    ExpenseCreate,
+    ExpenseItemCreate,
+    ExpenseItemUpdate,
+    ExpensePaymentSplitCreate,
+    ExpensePaymentSplitUpdate,
+    ExpenseUpdate,
 )
-from backend.app.models import User, Shop, BankAccount, AccountGroup, Product, ProductCategory
+
 
 @pytest.fixture
 def test_setup(session: Session, test_user: User):
@@ -105,7 +119,7 @@ def test_expense_item_crud(session: Session, test_user: User, test_setup):
 
     # Test update_expense_item conflict
     # We need another item to conflict with.
-    item2 = create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")))
+    create_expense_item(session, test_user.id, expense.id, ExpenseItemCreate(product_id=product.id, quantity=Decimal("1"), unit_price=Decimal("1")))
     session.commit()
     with pytest.raises(HTTPException) as exc:
         update_expense_item(session, test_user.id, expense.id, item.id, ExpenseItemUpdate(product_id=product.id))

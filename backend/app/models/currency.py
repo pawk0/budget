@@ -1,17 +1,18 @@
-from typing import Optional, TYPE_CHECKING
 from datetime import datetime
 from decimal import Decimal
-from sqlmodel import SQLModel, Field, Relationship
+from typing import TYPE_CHECKING, Optional
+
 from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 from ..utils import utcnow
 
 if TYPE_CHECKING:
-    from .user import User
     from .bank_account import BankAccount
-    from .income import Income
     from .expense import Expense
+    from .income import Income
     from .liability import Liability
+    from .user import User
 
 class Currency(SQLModel, table=True):
     __tablename__ = "currencies"

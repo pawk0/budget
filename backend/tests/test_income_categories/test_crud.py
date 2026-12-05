@@ -3,13 +3,13 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.income_categories import (
-    get_income_category,
-    get_income_categories,
     create_income_category,
+    delete_income_category,
+    get_income_categories,
+    get_income_category,
     update_income_category,
-    delete_income_category
 )
-from backend.app.models import User, Income, BankAccount, AccountGroup
+from backend.app.models import AccountGroup, BankAccount, Income, User
 from backend.app.schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
 
@@ -141,7 +141,7 @@ def test_update_income_category_circular_reference(session: Session, test_user: 
 def test_delete_income_category_with_subcategories(session: Session, test_user: User):
     parent_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Parent to Delete"))
     session.commit()
-    child_cat = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Node", parent_id=parent_cat.id))
+    create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Node", parent_id=parent_cat.id))
     session.commit()
 
     with pytest.raises(HTTPException) as exc:

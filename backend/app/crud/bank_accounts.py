@@ -1,9 +1,10 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
-from sqlalchemy.orm import selectinload, joinedload
 from fastapi import HTTPException, status
-from ..models import BankAccount, AccountGroup, Currency
+from sqlalchemy.orm import joinedload, selectinload
+from sqlmodel import Session, select
+
+from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
 
 

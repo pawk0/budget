@@ -4,14 +4,8 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import Session
 
-from backend.app.crud.products import (
-    get_product,
-    get_products,
-    create_product,
-    update_product,
-    delete_product
-)
-from backend.app.models import User, ProductCategory, Expense, ExpenseItem, Shop
+from backend.app.crud.products import create_product, delete_product, get_product, get_products, update_product
+from backend.app.models import Expense, ExpenseItem, ProductCategory, Shop, User
 from backend.app.schemas import ProductCreate, ProductUpdate
 
 

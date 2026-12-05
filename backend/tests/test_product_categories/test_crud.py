@@ -3,13 +3,13 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.product_categories import (
-    get_product_category,
-    get_product_categories,
     create_product_category,
+    delete_product_category,
+    get_product_categories,
+    get_product_category,
     update_product_category,
-    delete_product_category
 )
-from backend.app.models import User, Product
+from backend.app.models import Product, User
 from backend.app.schemas import ProductCategoryCreate, ProductCategoryUpdate
 
 
@@ -132,7 +132,7 @@ def test_update_product_category_circular_reference(session: Session, test_user:
 def test_delete_product_category_with_subcategories(session: Session, test_user: User):
     parent_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Parent to Delete"))
     session.commit()
-    child_cat = create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Node", parent_id=parent_cat.id))
+    create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Node", parent_id=parent_cat.id))
     session.commit()
 
     with pytest.raises(HTTPException) as exc:

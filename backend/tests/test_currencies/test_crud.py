@@ -1,17 +1,18 @@
-import pytest
 from decimal import Decimal
 
-from sqlmodel import Session
+import pytest
 from fastapi import HTTPException
-from backend.app.models import User, BankAccount, AccountGroup, Income, IncomeCategory, Shop, Expense
+from sqlmodel import Session
+
 from backend.app.crud.currencies import (
     create_currency,
-    update_currency,
     delete_currency,
+    update_currency,
+    update_currency_rates,
     validate_currency_data_duplicates,
-    update_currency_rates
 )
-from backend.app.schemas.currency import CurrencyCreate, CurrencyUpdate, CurrencyBulkRateUpdate, CurrencyRateUpdate
+from backend.app.models import AccountGroup, BankAccount, Expense, Income, IncomeCategory, Shop, User
+from backend.app.schemas.currency import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyRateUpdate, CurrencyUpdate
 
 
 @pytest.mark.parametrize("name, iso_code, exchange_rate, is_custom, valid", [
@@ -407,7 +408,7 @@ def test_update_custom_currency_with_transactions(session: Session, test_user: U
 
 def test_update_currency_rates_crud(session, test_user):
     # Setup
-    eur = create_currency(session, test_user.id, CurrencyCreate(
+    create_currency(session, test_user.id, CurrencyCreate(
         name="Euro",
         iso_code="EUR",
         exchange_rate=Decimal("4.3"),

@@ -1,5 +1,6 @@
 from fastapi import status
 
+
 def test_e2e_deletions_and_dependencies(client, test_user):
     # 1. Setup
     response = client.post("/api/account-groups", json={"name": "Temp Group"})

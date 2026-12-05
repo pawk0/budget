@@ -1,7 +1,8 @@
 from typing import Annotated
+
 from pydantic import ConfigDict, StringConstraints
 
-from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 LOGIN_PATTERN = r"^[a-zA-Z0-9][a-zA-Z0-9_]*$"
 LOGIN_CONSTRAINTS = StringConstraints(

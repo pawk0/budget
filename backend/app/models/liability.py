@@ -1,19 +1,19 @@
-from typing import Optional, TYPE_CHECKING
 from datetime import datetime
-from decimal import Decimal, ROUND_HALF_UP
-from pydantic import computed_field
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Optional
 
-from sqlmodel import SQLModel, Field, Relationship
+from pydantic import computed_field
 from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 from ..utils import utcnow
 
 if TYPE_CHECKING:
-    from .user import User
     from .currency import Currency
     from .expense import Expense
     from .income import Income
     from .product import Product
+    from .user import User
 
 
 class LiabilityCategory(SQLModel, table=True):

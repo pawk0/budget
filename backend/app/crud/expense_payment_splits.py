@@ -1,8 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import ExpensePaymentSplit, Expense, BankAccount
+from sqlmodel import Session, select
+
+from ..models import BankAccount, Expense, ExpensePaymentSplit
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 
 

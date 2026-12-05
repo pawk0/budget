@@ -1,14 +1,11 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 import pytest
-from sqlmodel import Session, select
-from decimal import Decimal, ROUND_HALF_UP
 from fastapi import HTTPException
-from backend.app.models import User, Currency
-from backend.app.crud.users import (
-    create_user,
-    update_user,
-    get_user_by_login,
-    get_user_by_id
-)
+from sqlmodel import Session, select
+
+from backend.app.crud.users import create_user, get_user_by_id, get_user_by_login, update_user
+from backend.app.models import Currency, User
 from backend.app.schemas.user import UserCreate, UserUpdate
 
 

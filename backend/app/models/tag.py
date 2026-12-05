@@ -1,13 +1,14 @@
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
+
 from pydantic import computed_field
-from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
-    from .user import User
+    from .expense import Expense
     from .income import Income
     from .transfer import Transfer
-    from .expense import Expense
+    from .user import User
 
 class IncomeTag(SQLModel, table=True):
     __tablename__ = "income_tags"

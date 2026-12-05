@@ -1,12 +1,13 @@
-from typing import Optional, TYPE_CHECKING
 from decimal import Decimal
-from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import UniqueConstraint, Index, text
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import Index, UniqueConstraint, text
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
-    from .user import User
     from .expense import ExpenseItem
     from .liability import Liability
+    from .user import User
 
 class ProductCategory(SQLModel, table=True):
     __tablename__ = "product_categories"

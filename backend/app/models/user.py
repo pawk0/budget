@@ -1,17 +1,18 @@
-from typing import Optional, TYPE_CHECKING
-from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import Column, Integer, ForeignKey
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import Column, ForeignKey, Integer
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
-    from .currency import Currency
-    from .product import ProductCategory, Product
-    from .shop import Shop
     from .bank_account import AccountGroup, BankAccount
-    from .income import IncomeCategory, Income
-    from .transfer import Transfer
+    from .currency import Currency
     from .expense import Expense, ExpenseItem, ExpensePaymentSplit
+    from .income import Income, IncomeCategory
+    from .liability import Liability, LiabilityCategory
+    from .product import Product, ProductCategory
+    from .shop import Shop
     from .tag import Tag
-    from .liability import LiabilityCategory, Liability
+    from .transfer import Transfer
 
 class User(SQLModel, table=True):
     __tablename__ = "users"

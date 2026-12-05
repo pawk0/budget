@@ -2,9 +2,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import Field, ConfigDict, StringConstraints
+from pydantic import ConfigDict, Field, StringConstraints
 
-from . import BaseSchema, OptionalNotNull, BaseUpdateSchema
+from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 ISO_CODE_CONSTRAINTS = StringConstraints(
     to_upper=True,

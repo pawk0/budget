@@ -1,13 +1,14 @@
 from decimal import Decimal
-from typing import Optional, Annotated
-from pydantic import Field, ConfigDict
+from typing import Annotated
+
+from pydantic import ConfigDict, Field
 
 from . import BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ProductBase(BaseSchema):
     name: Annotated[str, Field(min_length=3, max_length=100)]
-    barcode: Annotated[Optional[str], Field(min_length=3, max_length=50)]
+    barcode: Annotated[str | None, Field(min_length=3, max_length=50)]
     product_category_id: int
     package_size: Annotated[Decimal, Field(max_digits=10, decimal_places=4, gt=0)] = Decimal("1.0")
     unit: Annotated[str, Field(max_length=10)]
@@ -51,7 +52,7 @@ class ProductResponse(ProductBase):
 
 class ProductUpdate(BaseUpdateSchema):
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)]
-    barcode: Annotated[Optional[str], Field(min_length=3, max_length=50)] = None
+    barcode: Annotated[str | None, Field(min_length=3, max_length=50)] = None
     product_category_id: OptionalNotNull[int]
     package_size: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4, gt=0)]
     unit: Annotated[OptionalNotNull[str], Field(max_length=10)]

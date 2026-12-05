@@ -1,7 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from backend.app.models import User, Tag, Income, Expense, Transfer, Shop, BankAccount, AccountGroup, IncomeCategory
+
+from backend.app.models import AccountGroup, BankAccount, Expense, Income, IncomeCategory, Shop, Tag, Transfer, User
+
 
 @pytest.fixture
 def test_tag(session: Session, test_user: User):

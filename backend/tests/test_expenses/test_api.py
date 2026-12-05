@@ -1,11 +1,11 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from backend.app.models import User, Shop, BankAccount, AccountGroup, Product, ProductCategory
+from backend.app.models import AccountGroup, BankAccount, Product, ProductCategory, Shop, User
 
 
 @pytest.fixture

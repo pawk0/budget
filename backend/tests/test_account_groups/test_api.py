@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from backend.app.models import User, AccountGroup
+
+from backend.app.models import User
+
 
 def test_account_group_api(client: TestClient, session: Session, test_user: User):
     # Create

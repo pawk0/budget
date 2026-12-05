@@ -1,8 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import Income, BankAccount, IncomeCategory, Currency, Liability
+from sqlmodel import Session, select
+
+from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
 
 
@@ -159,7 +160,7 @@ def update_income(
 
 def delete_income(session: Session, user_id: int, income_id: int) -> None:
     """Delete an income.
-    
+
     This will automatically delete all associated income tags via cascade.
     """
     db_income = get_income(session, user_id, income_id)

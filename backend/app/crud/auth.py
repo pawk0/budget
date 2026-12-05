@@ -1,8 +1,10 @@
 from datetime import timedelta
-from sqlmodel import Session
+
 from fastapi import HTTPException, status
-from ..security import verify_password, create_access_token
+from sqlmodel import Session
+
 from ..config import ACCESS_TOKEN_EXPIRE_MINUTES
+from ..security import create_access_token, verify_password
 from . import users as user_crud
 
 

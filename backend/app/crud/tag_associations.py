@@ -1,11 +1,9 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
-from ..models import (
-    Tag, Income, Transfer, Expense,
-    IncomeTag, TransferTag, ExpenseTag
-)
+from sqlmodel import Session, select
+
+from ..models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag
 
 
 # Income Tag operations

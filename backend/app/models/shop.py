@@ -1,10 +1,11 @@
-from typing import Optional, TYPE_CHECKING
-from sqlmodel import SQLModel, Field, Relationship
+from typing import TYPE_CHECKING, Optional
+
 from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
-    from .user import User
     from .expense import Expense
+    from .user import User
 
 class Shop(SQLModel, table=True):
     __tablename__ = "shops"

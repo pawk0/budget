@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from backend.app.models import User, BankAccount, AccountGroup
+from backend.app.models import AccountGroup, BankAccount, User
 
 
 @pytest.fixture

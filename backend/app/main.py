@@ -1,11 +1,12 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from contextlib import asynccontextmanager
-import asyncio
 
-from .routers import api_router
-from .database import create_db_and_tables
 from .config import BACKEND_CORS_ORIGINS
+from .database import create_db_and_tables
+from .routers import api_router
 
 
 @asynccontextmanager

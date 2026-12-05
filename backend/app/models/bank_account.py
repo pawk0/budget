@@ -1,18 +1,19 @@
-from typing import Optional, TYPE_CHECKING
 from datetime import datetime
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Optional
+
 from pydantic import computed_field
-from sqlmodel import SQLModel, Field, Relationship
 from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 from ..utils import utcnow
 
 if TYPE_CHECKING:
-    from .user import User
     from .currency import Currency
+    from .expense import ExpensePaymentSplit
     from .income import Income
     from .transfer import Transfer
-    from .expense import ExpensePaymentSplit
+    from .user import User
 
 class AccountGroup(SQLModel, table=True):
     __tablename__ = "account_groups"

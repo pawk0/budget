@@ -1,13 +1,11 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import HTTPException
 from sqlmodel import Session
 
-from backend.app.crud.transfers import (
-    get_transfer, get_transfers, create_transfer, update_transfer, delete_transfer
-)
-from backend.app.models import User, BankAccount, AccountGroup
+from backend.app.crud.transfers import create_transfer, delete_transfer, get_transfer, get_transfers, update_transfer
+from backend.app.models import AccountGroup, BankAccount, User
 from backend.app.schemas import TransferCreate, TransferUpdate
 
 

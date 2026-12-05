@@ -1,12 +1,12 @@
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Optional, Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
 
-from . import get_product_category
 from ..models import Product
 from ..schemas import ProductCreate, ProductUpdate
+from . import get_product_category
 
 
 def get_product(session: Session, user_id: int, product_id: int) -> Product:
@@ -37,10 +37,10 @@ def check_product_exists(
         session: Session,
         user_id: int,
         name: str,
-        barcode: Optional[str],
+        barcode: str | None,
         package_size: Decimal,
         unit: str,
-        exclude_product_id: Optional[int] = None
+        exclude_product_id: int | None = None
 ) -> bool:
     """
     Check if a product with the same identifying characteristics exists.
@@ -68,7 +68,7 @@ def check_product_exists(
 
         # noinspection PyRedundantParentheses
         query = select(Product).where(
-            ((name_condition) | (barcode_condition))
+            (name_condition) | (barcode_condition)
         )
     else:
 

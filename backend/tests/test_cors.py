@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 
+
 def test_cors_middleware_logic():
     """
     Test that CORSMiddleware behaves as expected when given a specific list of origins.

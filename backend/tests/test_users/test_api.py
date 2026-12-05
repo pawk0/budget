@@ -1,9 +1,10 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 import pytest
 from fastapi import status
 from sqlmodel import Session, select
-from decimal import Decimal, ROUND_HALF_UP
 
-from backend.app.models import User, Currency
+from backend.app.models import Currency, User
 
 
 @pytest.mark.parametrize("user_data, expected_status", [

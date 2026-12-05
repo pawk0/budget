@@ -1,7 +1,8 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
 from ..models import IncomeCategory
 from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
@@ -147,7 +148,7 @@ def update_income_category(
 
 def delete_income_category(session: Session, user_id: int, category_id: int):
     """Delete an income category.
-    
+
     This will fail if the category has any associated incomes or subcategories.
     """
     db_category = get_income_category(session, user_id, category_id)

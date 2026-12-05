@@ -42,9 +42,12 @@ def test_user_create_schema(login, password, valid):
 ])
 def test_user_update_schema(login, password, base_id, valid):
     data = {}
-    if login: data["login"] = login
-    if password: data["password"] = password
-    if base_id: data["base_currency_id"] = base_id
+    if login:
+        data["login"] = login
+    if password:
+        data["password"] = password
+    if base_id:
+        data["base_currency_id"] = base_id
 
     if valid:
         user_update = UserUpdate(**data)

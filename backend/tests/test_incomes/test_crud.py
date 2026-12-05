@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -6,14 +6,14 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from backend.app.crud.incomes import (
+    create_income,
+    delete_income,
     get_income,
     get_incomes,
-    validate_income_data,
-    create_income,
     update_income,
-    delete_income
+    validate_income_data,
 )
-from backend.app.models import User, BankAccount, AccountGroup, IncomeCategory, Liability, LiabilityCategory, Currency
+from backend.app.models import AccountGroup, BankAccount, Currency, IncomeCategory, Liability, LiabilityCategory, User
 from backend.app.schemas import IncomeCreate, IncomeUpdate
 
 

@@ -1,17 +1,17 @@
-from typing import Optional, TYPE_CHECKING
 from datetime import datetime
-from decimal import Decimal, ROUND_HALF_UP
-from pydantic import computed_field
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Optional
 
-from sqlmodel import SQLModel, Field, Relationship
+from pydantic import computed_field
+from sqlmodel import Field, Relationship, SQLModel
 
 from ..utils import utcnow
 from .tag import TransferTag
 
 if TYPE_CHECKING:
-    from .user import User
     from .bank_account import BankAccount
     from .tag import Tag
+    from .user import User
 
 
 class Transfer(SQLModel, table=True):

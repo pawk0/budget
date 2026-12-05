@@ -1,12 +1,12 @@
 import logging
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlmodel import Session
 
 
-def utcnow(): return datetime.now(timezone.utc)
+def utcnow(): return datetime.now(UTC)
 
 
 logger = logging.getLogger("uvicorn.error")

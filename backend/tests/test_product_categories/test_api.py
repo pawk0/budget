@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from backend.app.models import User, ProductCategory
+from backend.app.models import ProductCategory, User
 
 
 def test_product_category_api(client: TestClient, session: Session, test_user: User):

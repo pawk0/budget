@@ -1,7 +1,8 @@
-from typing import Sequence
+from collections.abc import Sequence
 
-from sqlmodel import Session, select
 from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
 from ..models import ProductCategory
 from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
 
