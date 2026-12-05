@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
 from ..schemas import IncomeCreate, IncomeUpdate
@@ -20,7 +20,17 @@ def get_income(session: Session, user_id: int, income_id: int) -> Income:
 
 def get_incomes(session: Session, user_id: int) -> Sequence[Income]:
     """Get all incomes for a user."""
-    statement = select(Income).where(Income.user_id == user_id)
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Income)
+        .where(Income.user_id == user_id)
+        .options(
+            joinedload(Income.user),
+            joinedload(Income.bank_account),
+            joinedload(Income.transaction_currency),
+            selectinload(Income.tags),
+        )
+    )
     incomes = session.scalars(statement).all()
     return incomes
 

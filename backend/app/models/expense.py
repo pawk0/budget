@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Numeric, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -20,16 +20,12 @@ if TYPE_CHECKING:
 
 class ExpensePaymentSplit(Base):
     __tablename__ = "expense_payment_splits"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     expense_id: Mapped[int] = mapped_column(ForeignKey("expenses.id", ondelete="CASCADE"))
     bank_account_id: Mapped[int] = mapped_column(ForeignKey("bank_accounts.id", ondelete="RESTRICT"))
-    amount_in_transaction_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Split amount in transaction currency"
-    )
-    amount_in_bank_account_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Split amount in bank account's currency"
-    )
+    amount_in_transaction_currency: Mapped[Money] = mapped_column(doc="Split amount in transaction currency")
+    amount_in_bank_account_currency: Mapped[Money] = mapped_column(doc="Split amount in bank account's currency")
 
     # Relationships
     user: Mapped[User] = relationship(back_populates="expense_payment_splits")
@@ -51,12 +47,12 @@ class ExpensePaymentSplit(Base):
 
 class ExpenseItem(Base):
     __tablename__ = "expense_items"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     expense_id: Mapped[int] = mapped_column(ForeignKey("expenses.id", ondelete="CASCADE"), doc="Associated expense")
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="RESTRICT"), doc="Purchased product")
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 4), doc="Quantity of the product purchased")
-    unit_price: Mapped[Decimal] = mapped_column(Numeric(15, 2), doc="Unit price of the product in expense currency")
+    unit_price: Mapped[Money] = mapped_column(doc="Unit price of the product in expense currency")
 
     __table_args__ = (UniqueConstraint("expense_id", "product_id", name="uq_expense_item_expense_product"),)
 
@@ -89,8 +85,8 @@ class ExpenseItem(Base):
 
 class Expense(Base):
     __tablename__ = "expenses"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     shop_id: Mapped[int] = mapped_column(
         ForeignKey("shops.id", ondelete="RESTRICT"), doc="Shop where the expense occurred"
     )
@@ -98,7 +94,7 @@ class Expense(Base):
         ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the expense"
     )
     expense_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Date of the expense")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
     liability_id: Mapped[int | None] = mapped_column(
         ForeignKey("liabilities.id", ondelete="SET NULL"),
         doc="Links this expense (installment/repayment) to a liability",

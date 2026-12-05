@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import Currency, Expense, Liability, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
@@ -20,7 +20,18 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
 
 def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
     """Get all expenses for a user."""
-    statement = select(Expense).where(Expense.user_id == user_id)
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Expense)
+        .where(Expense.user_id == user_id)
+        .options(
+            joinedload(Expense.user),
+            joinedload(Expense.transaction_currency),
+            selectinload(Expense.expense_payment_splits),
+            selectinload(Expense.expense_items),
+            selectinload(Expense.tags),
+        )
+    )
     expenses = session.scalars(statement).all()
     return expenses
 

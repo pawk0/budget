@@ -1,8 +1,9 @@
 from datetime import UTC, datetime
-from typing import Any
+from decimal import Decimal
+from typing import Annotated, Any
 
-from sqlalchemy import ColumnDefault, DateTime, Dialect, inspect
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy import ColumnDefault, DateTime, Dialect, ForeignKey, Numeric, String, inspect
+from sqlalchemy.orm import DeclarativeBase, mapped_column
 from sqlalchemy.types import TypeDecorator
 
 
@@ -56,3 +57,11 @@ class Base(DeclarativeBase):
             if not hasattr(cls, key):
                 raise TypeError(f"{key!r} is an invalid keyword argument for {cls.__name__}")
             setattr(self, key, value)
+
+
+# Reusable column types, used as e.g. `id: Mapped[IntPK]`. Arguments of a `mapped_column()` on the right-hand side
+# are merged into these, e.g. `amount: Mapped[Money] = mapped_column(doc="...")`.
+IntPK = Annotated[int, mapped_column(primary_key=True)]
+UserFK = Annotated[int, mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")]
+Note = Annotated[str, mapped_column(String(1000), default="", doc="Additional notes")]
+Money = Annotated[Decimal, mapped_column(Numeric(15, 2))]

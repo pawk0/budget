@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
@@ -20,7 +20,17 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
 
 def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
     """Get all transfers for a user."""
-    statement = select(Transfer).where(Transfer.user_id == user_id)
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Transfer)
+        .where(Transfer.user_id == user_id)
+        .options(
+            joinedload(Transfer.user),
+            joinedload(Transfer.from_account).joinedload(BankAccount.currency),
+            joinedload(Transfer.to_account).joinedload(BankAccount.currency),
+            selectinload(Transfer.tags),
+        )
+    )
     transfers = session.scalars(statement).all()
     return transfers
 

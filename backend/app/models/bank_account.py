@@ -6,7 +6,7 @@ from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, Note, UserFK
 
 if TYPE_CHECKING:
     from .currency import Currency
@@ -18,10 +18,10 @@ if TYPE_CHECKING:
 
 class AccountGroup(Base):
     __tablename__ = "account_groups"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     name: Mapped[str] = mapped_column(String(30), doc="Account group name")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_account_group_user_name"),)
 
@@ -32,8 +32,8 @@ class AccountGroup(Base):
 
 class BankAccount(Base):
     __tablename__ = "bank_accounts"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     bank_account_group_id: Mapped[int] = mapped_column(
         ForeignKey("account_groups.id", ondelete="RESTRICT"), doc="Associated account group"
     )
@@ -41,7 +41,7 @@ class BankAccount(Base):
         ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the bank account"
     )
     name: Mapped[str] = mapped_column(String(50), doc="Bank account name")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
     is_included_in_total: Mapped[bool] = mapped_column(default=True, doc="Include in total calculations")
     is_visible: Mapped[bool] = mapped_column(default=True, doc="Visibility status of the account")
     created_at: Mapped[datetime] = mapped_column(default=utcnow, doc="Account creation date")

@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
+from .base import Base, IntPK, Note, UserFK
 
 if TYPE_CHECKING:
     from .expense import Expense
@@ -12,10 +12,10 @@ if TYPE_CHECKING:
 
 class Shop(Base):
     __tablename__ = "shops"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     name: Mapped[str] = mapped_column(String(50), doc="Shop name")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_shop_user_name"),)
 

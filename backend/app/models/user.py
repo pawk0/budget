@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
+from .base import Base, IntPK
 
 if TYPE_CHECKING:
     from .bank_account import AccountGroup, BankAccount
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 class User(Base):
     __tablename__ = "users"
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[IntPK]
     login: Mapped[str] = mapped_column(String(50), unique=True, doc="User login")
     password_hash: Mapped[str] = mapped_column(String(255), doc="Hashed user password")
     # use_alter: users and currencies reference each other, so let SQLAlchemy create the constraint

@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .currency import Currency
@@ -18,10 +18,10 @@ if TYPE_CHECKING:
 
 class LiabilityCategory(Base):
     __tablename__ = "liability_categories"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     name: Mapped[str] = mapped_column(String(30))  # e.g. "Hire Purchase", "Cash Loan"
-    note: Mapped[str] = mapped_column(String(1000), default="")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_liability_category_user_name"),)
 
@@ -31,17 +31,15 @@ class LiabilityCategory(Base):
 
 class Liability(Base):
     __tablename__ = "liabilities"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     liability_category_id: Mapped[int] = mapped_column(ForeignKey("liability_categories.id", ondelete="RESTRICT"))
     transaction_currency_id: Mapped[int] = mapped_column(ForeignKey("currencies.id", ondelete="RESTRICT"))
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"))
     name: Mapped[str] = mapped_column(String(100))  # e.g. "iPhone 15 Pro - MediaExpert HP"
-    principal_amount: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Original borrowed/financed amount, excluding interest"
-    )
+    principal_amount: Mapped[Money] = mapped_column(doc="Original borrowed/financed amount, excluding interest")
     liability_date: Mapped[datetime] = mapped_column(default=utcnow)
-    note: Mapped[str] = mapped_column(String(1000), default="")
+    note: Mapped[Note]
 
     # Relationships
     user: Mapped[User] = relationship(back_populates="liabilities")

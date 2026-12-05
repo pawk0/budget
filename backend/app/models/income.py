@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -18,13 +18,13 @@ if TYPE_CHECKING:
 
 class IncomeCategory(Base):
     __tablename__ = "income_categories"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     name: Mapped[str] = mapped_column(String(30), doc="Category name (e.g., Salary, Gift)")
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("income_categories.id", ondelete="RESTRICT"), doc="Parent category"
     )
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
 
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),)
 
@@ -39,8 +39,8 @@ class IncomeCategory(Base):
 
 class Income(Base):
     __tablename__ = "incomes"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     bank_account_id: Mapped[int] = mapped_column(
         ForeignKey("bank_accounts.id", ondelete="RESTRICT"), doc="Bank account credited for the income"
     )
@@ -50,14 +50,10 @@ class Income(Base):
     transaction_currency_id: Mapped[int] = mapped_column(
         ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the income"
     )
-    amount_in_transaction_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Income amount in currency of the income"
-    )
-    amount_in_bank_account_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Income amount in bank account currency"
-    )
+    amount_in_transaction_currency: Mapped[Money] = mapped_column(doc="Income amount in currency of the income")
+    amount_in_bank_account_currency: Mapped[Money] = mapped_column(doc="Income amount in bank account currency")
     income_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Date the income was received")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
     liability_id: Mapped[int | None] = mapped_column(
         ForeignKey("liabilities.id", ondelete="SET NULL"),
         doc="Links this income (disbursement) to a liability",

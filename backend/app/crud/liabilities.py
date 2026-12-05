@@ -2,9 +2,9 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from ..models import Currency, Liability, LiabilityCategory, Product
+from ..models import Currency, Expense, Liability, LiabilityCategory, Product
 from ..schemas import LiabilityCreate, LiabilityUpdate
 
 
@@ -20,7 +20,15 @@ def get_liability(session: Session, user_id: int, liability_id: int) -> Liabilit
 
 def get_liabilities(session: Session, user_id: int) -> Sequence[Liability]:
     """Get all liabilities for a user."""
-    statement = select(Liability).where(Liability.user_id == user_id)
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Liability)
+        .where(Liability.user_id == user_id)
+        .options(
+            selectinload(Liability.incomes),
+            selectinload(Liability.expenses).selectinload(Expense.expense_payment_splits),
+        )
+    )
     liabilities = session.scalars(statement).all()
     return liabilities
 

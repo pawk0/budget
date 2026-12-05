@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -18,8 +18,8 @@ if TYPE_CHECKING:
 
 class Currency(Base):
     __tablename__ = "currencies"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     name: Mapped[str] = mapped_column(String(30), doc="Currency name")
     iso_code: Mapped[str] = mapped_column(String(3), doc="ISO currency code (e.g., USD, EUR)")
     is_custom: Mapped[bool] = mapped_column(default=False, doc="Flag used to differentiate custom currencies")

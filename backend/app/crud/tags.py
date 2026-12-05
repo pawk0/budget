@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import Tag
 from ..schemas import TagCreate, TagUpdate
@@ -20,7 +20,16 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
 
 def get_tags(session: Session, user_id: int) -> Sequence[Tag]:
     """Get all tags for a user."""
-    statement = select(Tag).where(Tag.user_id == user_id)
+    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+    statement = (
+        select(Tag)
+        .where(Tag.user_id == user_id)
+        .options(
+            selectinload(Tag.incomes),
+            selectinload(Tag.expenses),
+            selectinload(Tag.transfers),
+        )
+    )
     tags = session.scalars(statement).all()
     return tags
 

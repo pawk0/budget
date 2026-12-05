@@ -2,11 +2,11 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base
+from .base import Base, IntPK, Money, Note, UserFK
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -16,22 +16,22 @@ if TYPE_CHECKING:
 
 class Transfer(Base):
     __tablename__ = "transfers"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), doc="Owner")
+    id: Mapped[IntPK]
+    user_id: Mapped[UserFK]
     from_account_id: Mapped[int] = mapped_column(
         ForeignKey("bank_accounts.id", ondelete="RESTRICT"), doc="Source bank account"
     )
     to_account_id: Mapped[int] = mapped_column(
         ForeignKey("bank_accounts.id", ondelete="RESTRICT"), doc="Destination bank account"
     )
-    amount_in_source_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Amount deducted from source account (in source account currency)"
+    amount_in_source_currency: Mapped[Money] = mapped_column(
+        doc="Amount deducted from source account (in source account currency)"
     )
-    amount_in_destination_currency: Mapped[Decimal] = mapped_column(
-        Numeric(15, 2), doc="Amount credited to destination account (in destination account currency)"
+    amount_in_destination_currency: Mapped[Money] = mapped_column(
+        doc="Amount credited to destination account (in destination account currency)"
     )
     transfer_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Transfer creation timestamp")
-    note: Mapped[str] = mapped_column(String(1000), default="", doc="Additional notes")
+    note: Mapped[Note]
 
     # Relationships:
     user: Mapped[User] = relationship(back_populates="transfers")
