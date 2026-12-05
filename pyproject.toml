@@ -28,9 +28,6 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
-filterwarnings = [
-    "ignore:datetime.datetime.utcnow:DeprecationWarning",
-]
 
 [tool.ruff]
 line-length = 120
