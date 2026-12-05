@@ -1,5 +1,4 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.product_categories import (
@@ -9,6 +8,7 @@ from backend.app.crud.product_categories import (
     get_product_category,
     update_product_category,
 )
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Product, User
 from backend.app.schemas import ProductCategoryCreate, ProductCategoryUpdate
 
@@ -28,9 +28,8 @@ def test_create_duplicate_product_category_crud(session: Session, test_user: Use
     create_product_category(session, test_user.id, cat_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_product_category(session, test_user.id, cat_in)
-    assert exc.value.status_code == 400
 
 
 def test_get_product_category_crud(session: Session, test_user: User):
@@ -64,9 +63,8 @@ def test_update_product_category_duplicate_crud(session: Session, test_user: Use
     cat2 = create_product_category(session, test_user.id, ProductCategoryCreate(name="Cat 2"))
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_product_category(session, test_user.id, cat2.id, ProductCategoryUpdate(name="Cat 1"))
-    assert exc.value.status_code == 400
 
 
 def test_delete_product_category_crud(session: Session, test_user: User):
@@ -76,9 +74,8 @@ def test_delete_product_category_crud(session: Session, test_user: User):
     delete_product_category(session, test_user.id, cat.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_product_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_product_category_with_products_crud(session: Session, test_user: User):
@@ -93,9 +90,8 @@ def test_delete_product_category_with_products_crud(session: Session, test_user:
     session.add(product)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_product_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 400
     assert "has products" in exc.value.detail
 
 
@@ -112,9 +108,8 @@ def test_create_product_category_with_parent(session: Session, test_user: User):
 
 
 def test_create_product_category_invalid_parent(session: Session, test_user: User):
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Cat", parent_id=9999))
-    assert exc.value.status_code == 404
 
 
 def test_update_product_category_parent(session: Session, test_user: User):
@@ -135,9 +130,8 @@ def test_update_product_category_circular_reference(session: Session, test_user:
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_product_category(session, test_user.id, parent_cat.id, ProductCategoryUpdate(parent_id=child_cat.id))
-    assert exc.value.status_code == 400
     assert "circular reference" in exc.value.detail
 
 
@@ -147,7 +141,6 @@ def test_delete_product_category_with_subcategories(session: Session, test_user:
     create_product_category(session, test_user.id, ProductCategoryCreate(name="Child Node", parent_id=parent_cat.id))
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_product_category(session, test_user.id, parent_cat.id)
-    assert exc.value.status_code == 400
     assert "subcategories" in exc.value.detail

@@ -1,5 +1,4 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.income_categories import (
@@ -9,6 +8,7 @@ from backend.app.crud.income_categories import (
     get_income_category,
     update_income_category,
 )
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import AccountGroup, BankAccount, Income, User
 from backend.app.schemas import IncomeCategoryCreate, IncomeCategoryUpdate
 
@@ -28,9 +28,8 @@ def test_create_duplicate_income_category_crud(session: Session, test_user: User
     create_income_category(session, test_user.id, cat_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_income_category(session, test_user.id, cat_in)
-    assert exc.value.status_code == 400
 
 
 def test_get_income_category_crud(session: Session, test_user: User):
@@ -64,9 +63,8 @@ def test_update_income_category_duplicate_crud(session: Session, test_user: User
     cat2 = create_income_category(session, test_user.id, IncomeCategoryCreate(name="Cat 2"))
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_income_category(session, test_user.id, cat2.id, IncomeCategoryUpdate(name="Cat 1"))
-    assert exc.value.status_code == 400
 
 
 def test_delete_income_category_crud(session: Session, test_user: User):
@@ -76,9 +74,8 @@ def test_delete_income_category_crud(session: Session, test_user: User):
     delete_income_category(session, test_user.id, cat.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_income_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_income_category_with_incomes_crud(session: Session, test_user: User):
@@ -105,9 +102,8 @@ def test_delete_income_category_with_incomes_crud(session: Session, test_user: U
     session.add(income)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_income_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 400
     assert "associated incomes" in exc.value.detail
 
 
@@ -124,9 +120,8 @@ def test_create_income_category_with_parent(session: Session, test_user: User):
 
 
 def test_create_income_category_invalid_parent(session: Session, test_user: User):
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Cat", parent_id=9999))
-    assert exc.value.status_code == 404
 
 
 def test_update_income_category_parent(session: Session, test_user: User):
@@ -147,9 +142,8 @@ def test_update_income_category_circular_reference(session: Session, test_user: 
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_income_category(session, test_user.id, parent_cat.id, IncomeCategoryUpdate(parent_id=child_cat.id))
-    assert exc.value.status_code == 400
     assert "circular reference" in exc.value.detail
 
 
@@ -159,7 +153,6 @@ def test_delete_income_category_with_subcategories(session: Session, test_user: 
     create_income_category(session, test_user.id, IncomeCategoryCreate(name="Child Node", parent_id=parent_cat.id))
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_income_category(session, test_user.id, parent_cat.id)
-    assert exc.value.status_code == 400
     assert "subcategories" in exc.value.detail

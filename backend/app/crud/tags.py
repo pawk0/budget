@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Tag
 from ..schemas import TagCreate, TagUpdate
 
@@ -14,7 +14,7 @@ def get_tag(session: Session, user_id: int, tag_id: int) -> Tag:
     tag = session.scalars(statement).first()
 
     if not tag:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag not found")
+        raise NotFoundError("Tag not found")
     return tag
 
 
@@ -42,7 +42,7 @@ def create_tag(session: Session, user_id: int, tag: TagCreate) -> Tag:
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tag with this name already exists")
+        raise InvalidInputError("Tag with this name already exists")
 
     db_tag = Tag(user_id=user_id, name=tag.name, note=tag.note)
     session.add(db_tag)
@@ -56,7 +56,7 @@ def update_tag(session: Session, user_id: int, tag_id: int, tag_update: TagUpdat
     db_tag = get_tag(session, user_id, tag_id)
 
     if not db_tag:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag not found")
+        raise NotFoundError("Tag not found")
 
     # Check if update would create a duplicate name
     if tag_update.name:
@@ -64,7 +64,7 @@ def update_tag(session: Session, user_id: int, tag_id: int, tag_update: TagUpdat
         existing = session.scalars(statement_existing).first()
 
         if existing:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tag with this name already exists")
+            raise InvalidInputError("Tag with this name already exists")
 
     # Update fields
     update_data = tag_update.model_dump(exclude_unset=True)

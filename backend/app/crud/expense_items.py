@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Expense, ExpenseItem, Product
 from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
 
@@ -18,7 +18,7 @@ def get_expense_item(session: Session, user_id: int, expense_id: int, item_id: i
     item = session.scalars(statement).first()
 
     if not item:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense item not found")
+        raise NotFoundError("Expense item not found")
     return item
 
 
@@ -39,14 +39,14 @@ def validate_expense_item_data(
     expense = session.scalars(statement_e).first()
 
     if not expense:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
+        raise InvalidInputError("Invalid expense")
 
     # Validate product
     statement_p = select(Product).where(Product.user_id == user_id, Product.id == product_id)
     product = session.scalars(statement_p).first()
 
     if not product:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid product")
+        raise InvalidInputError("Invalid product")
 
     return expense, product
 
@@ -64,7 +64,7 @@ def create_expense_item(session: Session, user_id: int, expense_id: int, item: E
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Product already exists in this expense")
+        raise InvalidInputError("Product already exists in this expense")
 
     db_item = ExpenseItem(user_id=user_id, expense_id=expense_id, **item.model_dump())
     session.add(db_item)
@@ -85,7 +85,7 @@ def update_expense_item(
         product = session.scalars(statement_p).first()
 
         if not product:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid product")
+            raise InvalidInputError("Invalid product")
 
         # Check if the new product would create a duplicate
         statement_existing = select(ExpenseItem).where(
@@ -96,9 +96,7 @@ def update_expense_item(
         existing = session.scalars(statement_existing).first()
 
         if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Product already exists in this expense"
-            )
+            raise InvalidInputError("Product already exists in this expense")
 
     # Update fields
     update_data = item_update.model_dump(exclude_unset=True)

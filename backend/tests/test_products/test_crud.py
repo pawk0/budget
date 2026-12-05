@@ -1,10 +1,10 @@
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.products import create_product, delete_product, get_product, get_products, update_product
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Expense, ExpenseItem, ProductCategory, Shop, User
 from backend.app.schemas import ProductCreate, ProductUpdate
 
@@ -37,9 +37,8 @@ def test_create_duplicate_product_name_crud(session: Session, test_user: User, t
     create_product(session, test_user.id, product_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_product(session, test_user.id, product_in)
-    assert exc.value.status_code == 400
 
 
 def test_create_duplicate_product_barcode_crud(session: Session, test_user: User, test_cat: ProductCategory):
@@ -52,7 +51,7 @@ def test_create_duplicate_product_barcode_crud(session: Session, test_user: User
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_product(
             session,
             test_user.id,
@@ -60,7 +59,6 @@ def test_create_duplicate_product_barcode_crud(session: Session, test_user: User
                 name="Bread", barcode="123456", product_category_id=test_cat.id, package_size=Decimal("1.0"), unit="L"
             ),
         )
-    assert exc.value.status_code == 400
 
 
 def test_get_product_crud(session: Session, test_user: User, test_cat: ProductCategory):
@@ -176,9 +174,8 @@ def test_update_product_conflict_crud(session: Session, test_user: User, test_ca
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_product(session, test_user.id, p2.id, ProductUpdate(name="Prod 1"))
-    assert exc.value.status_code == 400
 
 
 def test_delete_product_crud(session: Session, test_user: User, test_cat: ProductCategory):
@@ -194,9 +191,8 @@ def test_delete_product_crud(session: Session, test_user: User, test_cat: Produc
     delete_product(session, test_user.id, product.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_product(session, test_user.id, product.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_product_with_expenses_crud(session: Session, test_user: User, test_cat: ProductCategory):
@@ -225,9 +221,8 @@ def test_delete_product_with_expenses_crud(session: Session, test_user: User, te
     session.add(item)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_product(session, test_user.id, product.id)
-    assert exc.value.status_code == 400
     assert "associated expense items" in exc.value.detail
 
 

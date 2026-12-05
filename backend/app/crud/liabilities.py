@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, Expense, Liability, LiabilityCategory, Product
 from ..schemas import LiabilityCreate, LiabilityUpdate
 
@@ -14,7 +14,7 @@ def get_liability(session: Session, user_id: int, liability_id: int) -> Liabilit
     liability = session.scalars(statement).first()
 
     if not liability:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Liability not found")
+        raise NotFoundError("Liability not found")
     return liability
 
 
@@ -44,14 +44,14 @@ def validate_liability_data(
     category = session.scalars(statement_c).first()
 
     if not category:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid liability category")
+        raise InvalidInputError("Invalid liability category")
 
     # Validate currency
     statement_curr = select(Currency).where(Currency.user_id == user_id, Currency.id == transaction_currency_id)
     currency = session.scalars(statement_curr).first()
 
     if not currency:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
+        raise InvalidInputError("Invalid currency")
 
     # Validate product if provided
     if product_id is not None:
@@ -59,7 +59,7 @@ def validate_liability_data(
         product = session.scalars(statement_p).first()
 
         if not product:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid product")
+            raise InvalidInputError("Invalid product")
 
 
 def create_liability(session: Session, user_id: int, liability: LiabilityCreate) -> Liability:

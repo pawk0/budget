@@ -4,6 +4,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from backend.app.exceptions import InvalidInputError
 from backend.app.models import User
 from backend.app.utils import transactional_session, utcnow
 
@@ -25,12 +26,12 @@ def test_transactional_session_success(session: Session):
     assert db_user is not None
 
 
-def test_transactional_session_http_exception(session: Session):
-    with pytest.raises(HTTPException):
+def test_transactional_session_app_error(session: Session):
+    with pytest.raises(InvalidInputError):
         with transactional_session(session):
             user = User(login="fail_user", password_hash="hash")
             session.add(user)
-            raise HTTPException(status_code=400, detail="Fail")
+            raise InvalidInputError("Fail")
 
     # Should be rolled back
     from sqlalchemy import select

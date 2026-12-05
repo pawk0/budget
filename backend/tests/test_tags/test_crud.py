@@ -1,5 +1,4 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.tag_associations import (
@@ -17,6 +16,7 @@ from backend.app.crud.tag_associations import (
     remove_transfer_tag,
 )
 from backend.app.crud.tags import create_tag, delete_tag, get_tag, get_tags, update_tag
+from backend.app.exceptions import AppError, InvalidInputError, NotFoundError
 from backend.app.models import AccountGroup, BankAccount, Expense, Income, IncomeCategory, Shop, Transfer, User
 from backend.app.schemas import TagCreate, TagUpdate
 
@@ -42,7 +42,7 @@ def test_tag_crud(session: Session, test_user: User):
 
     delete_tag(session, test_user.id, tag.id)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         get_tag(session, test_user.id, tag.id)
 
 
@@ -117,34 +117,29 @@ def test_tag_associations_crud(session: Session, test_user: User, test_setup):
 
 
 def test_tag_crud_errors(session: Session, test_user: User, test_setup):
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_tag(session, test_user.id, TagCreate(name="Test Tag"))
-    assert exc.value.status_code == 400
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         update_tag(session, test_user.id, 999, TagUpdate(name="Oops"))
-    assert exc.value.status_code == 404
 
     tag2 = create_tag(session, test_user.id, TagCreate(name="Tag 2"))
     session.commit()
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_tag(session, test_user.id, tag2.id, TagUpdate(name="Test Tag"))
-    assert exc.value.status_code == 400
 
 
 def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     tag = test_setup
 
     # Test get_*_tag raise_error=True (default)
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         get_income_tag(session, test_user.id, 999, tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag association not found"
 
     # Invalid Income
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         add_income_tag(session, test_user.id, 999, tag.id)
-    assert exc.value.status_code == 400
 
     # Invalid Tag
     group = AccountGroup(user_id=test_user.id, name="Error Group")
@@ -168,23 +163,20 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     session.add(income)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         add_income_tag(session, test_user.id, income.id, 999)
-    assert exc.value.status_code == 400
 
     # Already associated
     add_income_tag(session, test_user.id, income.id, tag.id)
     session.commit()
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         add_income_tag(session, test_user.id, income.id, tag.id)
-    assert exc.value.status_code == 400
 
     # Non-existent association removal
     other_tag = create_tag(session, test_user.id, TagCreate(name="Other Tag"))
     session.commit()
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         remove_income_tag(session, test_user.id, income.id, other_tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag is not associated with this income"
 
     # Tag Associations List
@@ -198,23 +190,21 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=test_user.base_currency_id)
     session.add(expense)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_expense_tag(session, test_user.id, 999, tag.id)
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_expense_tag(session, test_user.id, expense.id, 999)
     add_expense_tag(session, test_user.id, expense.id, tag.id)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_expense_tag(session, test_user.id, expense.id, tag.id)
     assert len(get_expense_tags(session, test_user.id, expense.id)) == 1
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         remove_expense_tag(session, test_user.id, expense.id, other_tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag is not associated with this expense"
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         get_expense_tag(session, test_user.id, expense.id, other_tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag association not found"
 
     # Transfer Tag Association Error Cases
@@ -236,21 +226,19 @@ def test_tag_associations_errors(session: Session, test_user: User, test_setup):
     )
     session.add(transfer)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_transfer_tag(session, test_user.id, 999, tag.id)
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_transfer_tag(session, test_user.id, transfer.id, 999)
     add_transfer_tag(session, test_user.id, transfer.id, tag.id)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         add_transfer_tag(session, test_user.id, transfer.id, tag.id)
     assert len(get_transfer_tags(session, test_user.id, transfer.id)) == 1
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         remove_transfer_tag(session, test_user.id, transfer.id, other_tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag is not associated with this transfer"
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         get_transfer_tag(session, test_user.id, transfer.id, other_tag.id)
-    assert exc.value.status_code == 404
     assert exc.value.detail == "Tag association not found"

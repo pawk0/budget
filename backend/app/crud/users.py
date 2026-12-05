@@ -1,10 +1,10 @@
 from decimal import Decimal
 
-from fastapi import HTTPException, status
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from ..config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, User
 from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
@@ -27,7 +27,7 @@ def create_user(session: Session, user: UserCreate) -> User:
     """Create new user with default currency in a transaction."""
     # Check if user exists
     if get_user_by_login(session, user.login):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
+        raise InvalidInputError("Username already registered")
 
     # Create user without base currency
     db_user = User(
@@ -61,7 +61,7 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         and update_data["login"] != db_user.login
         and get_user_by_login(session, update_data["login"])
     ):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
+        raise InvalidInputError("Username already registered")
 
     if "base_currency_id" in update_data and update_data["base_currency_id"] != db_user.base_currency_id:
         # Check if currency exists
@@ -71,13 +71,11 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         new_base_currency = session.scalars(statement).first()
 
         if not new_base_currency:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Currency not found")
+            raise NotFoundError("Currency not found")
 
         # Prevent setting custom currency as User's base
         if new_base_currency.is_custom:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Custom currency cannot be a Base Currency"
-            )
+            raise NotFoundError("Custom currency cannot be a Base Currency")
 
         # Recalculate exchange rates of all user currencies
         new_base_currency_rate_to_old = new_base_currency.exchange_rate

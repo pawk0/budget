@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.transfers import create_transfer, delete_transfer, get_transfer, get_transfers, update_transfer
+from backend.app.exceptions import AppError
 from backend.app.models import AccountGroup, BankAccount, User
 from backend.app.schemas import TransferCreate, TransferUpdate
 
@@ -52,7 +52,7 @@ def test_transfer_crud(session: Session, test_user: User, test_setup):
 
     delete_transfer(session, test_user.id, transfer.id)
     session.commit()
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         get_transfer(session, test_user.id, transfer.id)
 
 
@@ -60,7 +60,7 @@ def test_transfer_errors(session: Session, test_user: User, test_setup):
     acc1, acc2 = test_setup
 
     # Same account
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_transfer(
             session,
             test_user.id,
@@ -75,7 +75,7 @@ def test_transfer_errors(session: Session, test_user: User, test_setup):
     assert "must be different" in exc.value.detail
 
     # Invalid from account
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         create_transfer(
             session,
             test_user.id,
@@ -89,7 +89,7 @@ def test_transfer_errors(session: Session, test_user: User, test_setup):
         )
 
     # Invalid to account
-    with pytest.raises(HTTPException):
+    with pytest.raises(AppError):
         create_transfer(
             session,
             test_user.id,

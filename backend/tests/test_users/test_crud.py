@@ -1,11 +1,11 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.crud.users import create_user, get_user_by_id, get_user_by_login, update_user
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Currency, User
 from backend.app.schemas.user import UserCreate, UserUpdate
 
@@ -29,18 +29,16 @@ def test_create_user(session: Session, login: str, password: str, valid: bool):
         assert currency.iso_code == "PLN"
         assert user.base_currency_id == currency.id
     else:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(InvalidInputError):
             create_user(session, user_data)
-        assert exc.value.status_code == 400
 
 
 def test_create_duplicate_user(session: Session):
     user_data = UserCreate(login="duplicate", password="password")
     create_user(session, user_data)
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_user(session, user_data)
-    assert exc.value.status_code == 400
     assert "already registered" in exc.value.detail
 
 
@@ -60,9 +58,8 @@ def test_update_user(session: Session, test_user: User, update_data: dict, valid
             else:
                 assert getattr(updated_user, key) == value.lower()
     else:
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(InvalidInputError):
             update_user(session, UserUpdate(**update_data), test_user)
-        assert exc.value.status_code == 400
 
 
 def test_update_user_duplicate_login(session: Session, test_user: User):
@@ -73,10 +70,9 @@ def test_update_user_duplicate_login(session: Session, test_user: User):
     # Attempt to update the first user's login to the second user's login
     update_data = UserUpdate(login="seconduser")
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         update_user(session, update_data, test_user)
 
-    assert exc.value.status_code == 400
     assert "already registered" in exc.value.detail
 
 
@@ -117,9 +113,8 @@ def test_update_to_invalid_base_currency(session: Session, test_user: User):
 
     # Test invalid custom currency update
     update_data = UserUpdate(base_currency_id=custom_currency.id)
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError) as exc:
         update_user(session, update_data, test_user)
-    assert exc.value.status_code == 404
     assert "Custom currency" in exc.value.detail
 
 

@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
 
@@ -14,7 +14,7 @@ def get_bank_account(session: Session, user_id: int, account_id: int) -> BankAcc
     account = session.scalars(statement).first()
 
     if not account:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bank account not found")
+        raise NotFoundError("Bank account not found")
     return account
 
 
@@ -44,12 +44,12 @@ def validate_account_data(session: Session, user_id: int, bank_account_group_id:
     group = session.scalars(validate_group_statement).first()
 
     if not group:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid account group")
+        raise InvalidInputError("Invalid account group")
     validate_currency_statement = select(Currency).where(Currency.user_id == user_id, Currency.id == currency_id)
     currency = session.scalars(validate_currency_statement).first()
 
     if not currency:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid currency")
+        raise InvalidInputError("Invalid currency")
 
 
 def create_bank_account(session: Session, user_id: int, account: BankAccountCreate) -> BankAccount:
@@ -62,9 +62,7 @@ def create_bank_account(session: Session, user_id: int, account: BankAccountCrea
     existing = session.scalars(statement).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Bank account with this name already exists"
-        )
+        raise InvalidInputError("Bank account with this name already exists")
 
     db_account = BankAccount(user_id=user_id, **account.model_dump())
     session.add(db_account)
@@ -96,9 +94,7 @@ def update_bank_account(
         existing = session.scalars(statement).first()
 
         if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Bank account with this name already exists"
-            )
+            raise InvalidInputError("Bank account with this name already exists")
 
     # Update fields
     update_data = account_update.model_dump(exclude_unset=True)
@@ -115,18 +111,12 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
 
     # Check if account has any transactions
     if db_account.incomes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete bank account that has income transactions"
-        )
+        raise InvalidInputError("Cannot delete bank account that has income transactions")
 
     if db_account.transfers_from or db_account.transfers_to:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete bank account that has transfer transactions"
-        )
+        raise InvalidInputError("Cannot delete bank account that has transfer transactions")
 
     if db_account.expense_payment_splits:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete bank account that has expense transactions"
-        )
+        raise InvalidInputError("Cannot delete bank account that has expense transactions")
 
     session.delete(db_account)

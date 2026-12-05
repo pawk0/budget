@@ -1,5 +1,4 @@
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.bank_accounts import (
@@ -9,6 +8,7 @@ from backend.app.crud.bank_accounts import (
     get_bank_accounts,
     update_bank_account,
 )
+from backend.app.exceptions import AppError, InvalidInputError, NotFoundError
 from backend.app.models import AccountGroup, Expense, ExpensePaymentSplit, Income, Shop, Transfer, User
 from backend.app.schemas import BankAccountCreate, BankAccountUpdate
 
@@ -39,9 +39,8 @@ def test_create_bank_account_invalid_group_crud(session: Session, test_user: Use
     account_in = BankAccountCreate(
         name="Invalid Group Account", bank_account_group_id=999, currency_id=test_user.base_currency_id
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_bank_account(session, test_user.id, account_in)
-    assert exc.value.status_code == 400
     assert "Invalid account group" in exc.value.detail
 
 
@@ -49,9 +48,8 @@ def test_create_bank_account_invalid_currency_crud(session: Session, test_user: 
     account_in = BankAccountCreate(
         name="Invalid Currency Account", bank_account_group_id=test_group.id, currency_id=999
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         create_bank_account(session, test_user.id, account_in)
-    assert exc.value.status_code == 400
     assert "Invalid currency" in exc.value.detail
 
 
@@ -62,9 +60,8 @@ def test_create_duplicate_bank_account_crud(session: Session, test_user: User, t
     create_bank_account(session, test_user.id, account_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_bank_account(session, test_user.id, account_in)
-    assert exc.value.status_code == 400
 
 
 def test_get_bank_account_crud(session: Session, test_user: User, test_group: AccountGroup):
@@ -126,9 +123,8 @@ def test_update_bank_account_duplicate_name_crud(session: Session, test_user: Us
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_bank_account(session, test_user.id, account2.id, BankAccountUpdate(name="Account 1"))
-    assert exc.value.status_code == 400
 
 
 def test_update_bank_account_validate_data_crud(session: Session, test_user: User, test_group: AccountGroup):
@@ -141,9 +137,8 @@ def test_update_bank_account_validate_data_crud(session: Session, test_user: Use
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_bank_account(session, test_user.id, account.id, BankAccountUpdate(bank_account_group_id=999))
-    assert exc.value.status_code == 400
 
 
 def test_delete_bank_account_crud(session: Session, test_user: User, test_group: AccountGroup):
@@ -159,9 +154,8 @@ def test_delete_bank_account_crud(session: Session, test_user: User, test_group:
     delete_bank_account(session, test_user.id, account.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_bank_account(session, test_user.id, account.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_bank_account_with_income_crud(session: Session, test_user: User, test_group: AccountGroup):
@@ -191,7 +185,7 @@ def test_delete_bank_account_with_income_crud(session: Session, test_user: User,
     session.add(income)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         delete_bank_account(session, test_user.id, account.id)
     assert "income transactions" in exc.value.detail
 
@@ -219,7 +213,7 @@ def test_delete_bank_account_with_transfer_crud(session: Session, test_user: Use
     session.add(transfer)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         delete_bank_account(session, test_user.id, acc1.id)
     assert "transfer transactions" in exc.value.detail
 
@@ -252,6 +246,6 @@ def test_delete_bank_account_with_expense_crud(session: Session, test_user: User
     session.add(split)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         delete_bank_account(session, test_user.id, account.id)
     assert "expense transactions" in exc.value.detail

@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.liability_categories import (
@@ -11,6 +10,7 @@ from backend.app.crud.liability_categories import (
     get_liability_category,
     update_liability_category,
 )
+from backend.app.exceptions import InvalidInputError, NotFoundError
 from backend.app.models import Liability, User
 from backend.app.schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
 
@@ -30,9 +30,8 @@ def test_create_duplicate_liability_category_crud(session: Session, test_user: U
     create_liability_category(session, test_user.id, cat_in)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         create_liability_category(session, test_user.id, cat_in)
-    assert exc.value.status_code == 400
 
 
 def test_get_liability_category_crud(session: Session, test_user: User):
@@ -66,9 +65,8 @@ def test_update_liability_category_duplicate_crud(session: Session, test_user: U
     cat2 = create_liability_category(session, test_user.id, LiabilityCategoryCreate(name="Cat 2"))
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_liability_category(session, test_user.id, cat2.id, LiabilityCategoryUpdate(name="Cat 1"))
-    assert exc.value.status_code == 400
 
 
 def test_delete_liability_category_crud(session: Session, test_user: User):
@@ -78,9 +76,8 @@ def test_delete_liability_category_crud(session: Session, test_user: User):
     delete_liability_category(session, test_user.id, cat.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_liability_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 404
 
 
 def test_delete_liability_category_with_liabilities_crud(session: Session, test_user: User):
@@ -98,7 +95,6 @@ def test_delete_liability_category_with_liabilities_crud(session: Session, test_
     session.add(liability)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         delete_liability_category(session, test_user.id, cat.id)
-    assert exc.value.status_code == 400
     assert "associated liabilities" in exc.value.detail

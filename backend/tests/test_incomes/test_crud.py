@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.crud.incomes import (
@@ -13,6 +12,7 @@ from backend.app.crud.incomes import (
     update_income,
     validate_income_data,
 )
+from backend.app.exceptions import AppError, InvalidInputError, NotFoundError
 from backend.app.models import AccountGroup, BankAccount, Currency, IncomeCategory, Liability, LiabilityCategory, User
 from backend.app.schemas import IncomeCreate, IncomeUpdate
 
@@ -60,7 +60,7 @@ def test_create_income_invalid_ba_crud(session: Session, test_user: User, test_s
         amount_in_bank_account_currency=Decimal("100.00"),
         income_date=datetime.now(UTC),
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_income(session, test_user.id, income_in)
     assert "bank account" in exc.value.detail
 
@@ -75,7 +75,7 @@ def test_create_income_invalid_cat_crud(session: Session, test_user: User, test_
         amount_in_bank_account_currency=Decimal("100.00"),
         income_date=datetime.now(UTC),
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_income(session, test_user.id, income_in)
     assert "income category" in exc.value.detail
 
@@ -90,7 +90,7 @@ def test_create_income_invalid_curr_crud(session: Session, test_user: User, test
         amount_in_bank_account_currency=Decimal("100.00"),
         income_date=datetime.now(UTC),
     )
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(AppError) as exc:
         create_income(session, test_user.id, income_in)
     assert "currency" in exc.value.detail
 
@@ -174,9 +174,8 @@ def test_update_income_validate_crud(session: Session, test_user: User, test_set
     )
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError):
         update_income(session, test_user.id, income.id, IncomeUpdate(bank_account_id=999))
-    assert exc.value.status_code == 400
 
 
 def test_delete_income_crud(session: Session, test_user: User, test_setup):
@@ -198,9 +197,8 @@ def test_delete_income_crud(session: Session, test_user: User, test_setup):
     delete_income(session, test_user.id, income.id)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(NotFoundError):
         get_income(session, test_user.id, income.id)
-    assert exc.value.status_code == 404
 
 
 def test_validate_income_data_success(session: Session, test_user: User, test_setup):
@@ -236,9 +234,8 @@ def test_validate_income_data_with_liability_success(session: Session, test_user
 
 def test_validate_income_data_invalid_bank_account(session: Session, test_user: User, test_setup):
     _, cat = test_setup
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, 999, cat.id, test_user.base_currency_id)
-    assert exc.value.status_code == 400
     assert "bank account" in exc.value.detail.lower()
 
 
@@ -256,17 +253,15 @@ def test_validate_income_data_wrong_user_bank_account(session: Session, test_use
     session.add(other_account)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, other_account.id, cat.id, test_user.base_currency_id)
-    assert exc.value.status_code == 400
     assert "bank account" in exc.value.detail.lower()
 
 
 def test_validate_income_data_invalid_income_category(session: Session, test_user: User, test_setup):
     account, _ = test_setup
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, 999, test_user.base_currency_id)
-    assert exc.value.status_code == 400
     assert "income category" in exc.value.detail.lower()
 
 
@@ -279,17 +274,15 @@ def test_validate_income_data_wrong_user_income_category(session: Session, test_
     session.add(other_cat)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, other_cat.id, test_user.base_currency_id)
-    assert exc.value.status_code == 400
     assert "income category" in exc.value.detail.lower()
 
 
 def test_validate_income_data_invalid_currency(session: Session, test_user: User, test_setup):
     account, cat = test_setup
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, cat.id, 999)
-    assert exc.value.status_code == 400
     assert "currency" in exc.value.detail.lower()
 
 
@@ -302,17 +295,15 @@ def test_validate_income_data_wrong_user_currency(session: Session, test_user: U
     session.add(other_cur)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, cat.id, other_cur.id)
-    assert exc.value.status_code == 400
     assert "currency" in exc.value.detail.lower()
 
 
 def test_validate_income_data_invalid_liability(session: Session, test_user: User, test_setup):
     account, cat = test_setup
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, cat.id, test_user.base_currency_id, 999)
-    assert exc.value.status_code == 400
     assert "liability" in exc.value.detail.lower()
 
 
@@ -334,7 +325,6 @@ def test_validate_income_data_wrong_user_liability(session: Session, test_user: 
     session.add(other_liability)
     session.commit()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(InvalidInputError) as exc:
         validate_income_data(session, test_user.id, account.id, cat.id, test_user.base_currency_id, other_liability.id)
-    assert exc.value.status_code == 400
     assert "liability" in exc.value.detail.lower()

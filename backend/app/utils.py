@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from .exceptions import AppError
+
 
 def utcnow():
     return datetime.now(UTC)
@@ -18,7 +20,7 @@ def transactional_session(session: Session, error_message: str = "Operation fail
     try:
         yield
         session.commit()
-    except HTTPException:
+    except AppError:
         session.rollback()
         raise
     except Exception as ee:

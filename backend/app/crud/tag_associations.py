@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag
 
 
@@ -27,7 +27,7 @@ def get_income_tag(
     income_tag = session.scalars(statement).first()
 
     if not income_tag and raise_error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
+        raise NotFoundError("Tag association not found")
 
     return income_tag
 
@@ -45,23 +45,21 @@ def add_income_tag(session: Session, user_id: int, income_id: int, tag_id: int) 
     income = session.scalars(statement_income).first()
 
     if not income:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid income")
+        raise InvalidInputError("Invalid income")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
     tag = session.scalars(statement_tag).first()
 
     if not tag:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
+        raise InvalidInputError("Invalid tag")
 
     # Check if association already exists
     statement_association = select(IncomeTag).where(IncomeTag.income_id == income_id, IncomeTag.tag_id == tag_id)
     existing = session.scalars(statement_association).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Tag is already associated with this income"
-        )
+        raise InvalidInputError("Tag is already associated with this income")
 
     # Create association
     db_assoc = IncomeTag(
@@ -77,7 +75,7 @@ def remove_income_tag(session: Session, user_id: int, income_id: int, tag_id: in
     assoc = get_income_tag(session, user_id, income_id, tag_id, raise_error=False)
 
     if not assoc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag is not associated with this income")
+        raise NotFoundError("Tag is not associated with this income")
 
     session.delete(assoc)
 
@@ -95,7 +93,7 @@ def get_transfer_tag(
     tag = session.scalars(statement).first()
 
     if not tag and raise_error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
+        raise NotFoundError("Tag association not found")
     return tag
 
 
@@ -116,23 +114,21 @@ def add_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id: i
     transfer = session.scalars(statement_transfer).first()
 
     if not transfer:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid transfer")
+        raise InvalidInputError("Invalid transfer")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
     tag = session.scalars(statement_tag).first()
 
     if not tag:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
+        raise InvalidInputError("Invalid tag")
 
     # Check if association already exists
     statement_assoc = select(TransferTag).where(TransferTag.transfer_id == transfer_id, TransferTag.tag_id == tag_id)
     existing = session.scalars(statement_assoc).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Tag is already associated with this transfer"
-        )
+        raise InvalidInputError("Tag is already associated with this transfer")
 
     # Create association
     db_assoc = TransferTag(
@@ -149,7 +145,7 @@ def remove_transfer_tag(session: Session, user_id: int, transfer_id: int, tag_id
     assoc = get_transfer_tag(session, user_id, transfer_id, tag_id, raise_error=False)
 
     if not assoc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag is not associated with this transfer")
+        raise NotFoundError("Tag is not associated with this transfer")
 
     session.delete(assoc)
 
@@ -169,7 +165,7 @@ def get_expense_tag(
     tag = session.scalars(statement).first()
 
     if not tag and raise_error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag association not found")
+        raise NotFoundError("Tag association not found")
     return tag
 
 
@@ -188,23 +184,21 @@ def add_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: int
     expense = session.scalars(statement_expense).first()
 
     if not expense:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid expense")
+        raise InvalidInputError("Invalid expense")
 
     # Validate tag
     statement_tag = select(Tag).where(Tag.user_id == user_id, Tag.id == tag_id)
     tag = session.scalars(statement_tag).first()
 
     if not tag:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tag")
+        raise InvalidInputError("Invalid tag")
 
     # Check if association already exists
     statement_assoc = select(ExpenseTag).where(ExpenseTag.expense_id == expense_id, ExpenseTag.tag_id == tag_id)
     existing = session.scalars(statement_assoc).first()
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Tag is already associated with this expense"
-        )
+        raise InvalidInputError("Tag is already associated with this expense")
 
     # Create association
     db_assoc = ExpenseTag(
@@ -221,6 +215,6 @@ def remove_expense_tag(session: Session, user_id: int, expense_id: int, tag_id: 
     assoc = get_expense_tag(session, user_id, expense_id, tag_id, raise_error=False)
 
     if not assoc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag is not associated with this expense")
+        raise NotFoundError("Tag is not associated with this expense")
 
     session.delete(assoc)
