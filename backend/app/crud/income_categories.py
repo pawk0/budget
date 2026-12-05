@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import IncomeCategory
 from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
+from .common import has_related
 
 
 def get_income_category(session: Session, user_id: int, category_id: int) -> IncomeCategory:
@@ -116,11 +117,11 @@ def delete_income_category(session: Session, user_id: int, category_id: int):
     db_category = get_income_category(session, user_id, category_id)
 
     # Check if category has any incomes
-    if db_category.incomes:
+    if has_related(session, IncomeCategory.incomes, db_category.id):
         raise InvalidInputError("Cannot delete income category that has associated incomes")
 
     # Check if category has any subcategories
-    if db_category.subcategories:
+    if has_related(session, IncomeCategory.subcategories, db_category.id):
         raise InvalidInputError("Cannot delete income category that has subcategories")
 
     session.delete(db_category)

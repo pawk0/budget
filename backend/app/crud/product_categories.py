@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import ProductCategory
 from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
+from .common import has_related
 
 
 def get_product_category(session: Session, user_id: int, category_id: int) -> ProductCategory:
@@ -109,11 +110,11 @@ def delete_product_category(session: Session, user_id: int, category_id: int):
     db_category = get_product_category(session, user_id, category_id)
 
     # Check if category has any products
-    if db_category.products:
+    if has_related(session, ProductCategory.products, db_category.id):
         raise InvalidInputError("Cannot delete product category that has products")
 
     # Check if category has any subcategories
-    if db_category.subcategories:
+    if has_related(session, ProductCategory.subcategories, db_category.id):
         raise InvalidInputError("Cannot delete product category that has subcategories")
 
     session.delete(db_category)

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import AccountGroup
 from ..schemas import AccountGroupCreate, AccountGroupUpdate
+from .common import has_related
 
 
 def get_account_group(session: Session, user_id: int, group_id: int) -> AccountGroup:
@@ -71,7 +72,7 @@ def delete_account_group(session: Session, user_id: int, group_id: int) -> None:
     db_group = get_account_group(session, user_id, group_id)
 
     # Check if group has any bank accounts
-    if db_group.bank_accounts:
+    if has_related(session, AccountGroup.bank_accounts, db_group.id):
         raise InvalidInputError("Cannot delete account group that has bank accounts")
 
     session.delete(db_group)

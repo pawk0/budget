@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import LiabilityCategory
 from ..schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
+from .common import has_related
 
 
 def get_liability_category(session: Session, user_id: int, category_id: int) -> LiabilityCategory:
@@ -82,7 +83,7 @@ def delete_liability_category(session: Session, user_id: int, category_id: int):
     db_category = get_liability_category(session, user_id, category_id)
 
     # Check if category has any liabilities
-    if db_category.liabilities:
+    if has_related(session, LiabilityCategory.liabilities, db_category.id):
         raise InvalidInputError("Cannot delete liability category that has associated liabilities")
 
     session.delete(db_category)

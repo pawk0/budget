@@ -18,15 +18,14 @@ def update_currency_rates(
 ):
     """Update currency exchange rates for multiple currencies, excluding base and custom ones."""
     updated_currencies = currency_crud.update_currency_rates(session, user_id, bulk_update)
+    # Read the ids before committing: the commit expires the objects, and touching each one would reload it with
+    # its own query. Reload them all in one query instead.
+    updated_ids = [c.id for c in updated_currencies]
     commit(session)
 
-    # Refresh updated items using a single bulk query to avoid N+1 queries
-    if updated_currencies:
-        ids = [c.id for c in updated_currencies]
-        statement = select(Currency).where(Currency.id.in_(ids))
-        updated_currencies = session.scalars(statement).all()
-
-    return updated_currencies
+    if not updated_ids:
+        return []
+    return session.scalars(select(Currency).where(Currency.id.in_(updated_ids))).all()
 
 
 @router.get("/{currency_id}", response_model=CurrencyResponse)

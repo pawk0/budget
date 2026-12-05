@@ -8,6 +8,7 @@ from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Currency, User
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
+from .common import has_related
 
 
 def validate_currency_data_duplicates(
@@ -93,7 +94,11 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
             raise InvalidInputError("Base currency cannot be changed to custom currency")
 
     # Prevent ISO code updates for non-custom currencies (is_custom=False) if they are linked to transactions.
-    if not db_currency.is_custom and (db_currency.incomes or db_currency.expenses or db_currency.bank_accounts):
+    if not db_currency.is_custom and (
+        has_related(session, Currency.incomes, db_currency.id)
+        or has_related(session, Currency.expenses, db_currency.id)
+        or has_related(session, Currency.bank_accounts, db_currency.id)
+    ):
         raise InvalidInputError("Currency cannot be modified as it has linked transactions, accounts, or expenses.")
 
     # Update fields
@@ -118,15 +123,15 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
         raise InvalidInputError("Cannot delete base currency")
 
     # Check for associated bank accounts
-    if currency.bank_accounts:
+    if has_related(session, Currency.bank_accounts, currency.id):
         raise InvalidInputError("Cannot delete currency that has associated bank accounts")
 
     # Check for associated incomes
-    if currency.incomes:
+    if has_related(session, Currency.incomes, currency.id):
         raise InvalidInputError("Cannot delete currency that has associated income transactions")
 
     # Check for associated expenses
-    if currency.expenses:
+    if has_related(session, Currency.expenses, currency.id):
         raise InvalidInputError("Cannot delete currency that has associated expense transactions")
 
     session.delete(currency)

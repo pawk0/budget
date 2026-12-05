@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import Shop
 from ..schemas import ShopCreate, ShopUpdate
+from .common import has_related
 
 
 def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
@@ -75,7 +76,7 @@ def delete_shop(session: Session, user_id: int, shop_id: int) -> None:
     db_shop = get_shop(session, user_id, shop_id)
 
     # Check if shop has any expenses
-    if db_shop.expenses:
+    if has_related(session, Shop.expenses, db_shop.id):
         raise InvalidInputError("Cannot delete shop that has associated expenses")
 
     session.delete(db_shop)

@@ -60,7 +60,7 @@ def client_fixture(session: Session, test_user: User):
     client = TestClient(app)
 
     # Create long-lived access token for tests
-    access_token = create_access_token(data={"sub": test_user.login}, expires_delta=timedelta(hours=1))
+    access_token = create_access_token(test_user.id, expires_delta=timedelta(hours=1))
     client.headers = {"Authorization": f"Bearer {access_token}"}
     yield client
     app.dependency_overrides.clear()

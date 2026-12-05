@@ -144,12 +144,12 @@ def test_user_response_case_consistency(client, session):
     # Create new user with mixed case login
     create_response = client.post("/api/users", json={"login": "MixedCaseUser", "password": "password"})
     assert create_response.status_code == status.HTTP_201_CREATED
-    created_login = create_response.json()["login"]  # Will be lowercase
+    created_id = create_response.json()["id"]
 
     # Get new access token for the created user
     from backend.app.security import create_access_token
 
-    access_token = create_access_token(data={"sub": created_login})
+    access_token = create_access_token(created_id)
 
     # Update client authentication
     client.headers = {"Authorization": f"Bearer {access_token}"}

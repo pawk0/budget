@@ -3,15 +3,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, join, mapped_column, relationship
 
 from ..utils import utcnow
-from .base import Base, IntPK, Money, Note, UserFK
+from .base import Base, IntPK, Money, Note, UserFK, money_sum
+from .expense import Expense, ExpensePaymentSplit
+from .income import Income
 
 if TYPE_CHECKING:
     from .currency import Currency
-    from .expense import Expense
-    from .income import Income
     from .product import Product
     from .user import User
 
@@ -49,19 +49,10 @@ class Liability(Base):
     expenses: Mapped[list[Expense]] = relationship(back_populates="liability", passive_deletes="all")
     incomes: Mapped[list[Income]] = relationship(back_populates="liability", passive_deletes="all")
 
-    @property
-    def total_disbursed(self) -> Decimal:
-        """Total cash received against this liability (relevant for Cash Loans)."""
-        total = sum((i.amount_in_transaction_currency for i in self.incomes), Decimal("0.00"))
-        return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
-
-    @property
-    def total_repaid(self) -> Decimal:
-        """Sum of all linked expense payments (installments / repayments)."""
-        total = sum(
-            (s.amount_in_transaction_currency for e in self.expenses for s in e.expense_payment_splits), Decimal("0.00")
-        )
-        return total.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
+    if TYPE_CHECKING:
+        # Computed in SQL; see the column_property assignments below the class.
+        total_disbursed: Mapped[Decimal]
+        total_repaid: Mapped[Decimal]
 
     @property
     def total_interest(self) -> Decimal:
@@ -75,3 +66,21 @@ class Liability(Base):
     @property
     def is_settled(self) -> bool:
         return self.remaining_balance <= Decimal("0.00")
+
+
+# Deferred, so they are computed only when read, or in the main query when it asks for them with `undefer(...)`.
+Liability.total_disbursed = column_property(
+    # Total cash received against this liability (relevant for cash loans).
+    money_sum(Income.amount_in_transaction_currency, Income.liability_id == Liability.id, own_tables=(Income,)),
+    deferred=True,
+)
+Liability.total_repaid = column_property(
+    # Sum of the payments of all linked expenses (installments / repayments).
+    money_sum(
+        ExpensePaymentSplit.amount_in_transaction_currency,
+        Expense.liability_id == Liability.id,
+        select_from=join(ExpensePaymentSplit, Expense),
+        own_tables=(ExpensePaymentSplit, Expense),
+    ),
+    deferred=True,
+)
