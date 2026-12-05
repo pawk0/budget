@@ -1,0 +1,33 @@
+[project]
+name = "budget-python"
+version = "0.1.0"
+description = "Personal budget app (FastAPI + SQLModel backend)"
+requires-python = ">=3.14"
+dependencies = [
+    "bcrypt>=5.1.0",
+    "fastapi>=0.165.2",
+    "pydantic>=2.14.4",
+    "python-jose>=3.5.0",
+    "python-multipart>=0.0.34",
+    "sqlalchemy>=2.1.10",
+    "sqlmodel>=0.0.50",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.5.0",
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.uv]
+# Application, not a library: install dependencies only, don't build/install the project itself.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+filterwarnings = [
+    "ignore:datetime.datetime.utcnow:DeprecationWarning",
+]
