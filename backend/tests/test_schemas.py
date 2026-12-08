@@ -92,6 +92,10 @@ class TestCurrency:
         with pytest.raises(ValidationError):
             CurrencyCreate(name="Euro", iso_code=iso_code)
 
+    @pytest.mark.parametrize("iso_code", ["usd", "Usd", "USD"])
+    def test_iso_code_is_upper_cased(self, iso_code: str):
+        assert CurrencyCreate(name="US Dollar", iso_code=iso_code).iso_code == "USD"
+
     def test_rate_defaults_to_one(self):
         assert CurrencyCreate(name="Euro", iso_code="EUR").exchange_rate == Decimal("1")
 

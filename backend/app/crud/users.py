@@ -18,12 +18,6 @@ def get_user_by_login(session: Session, login: str) -> User | None:
     return session.scalars(statement).first()
 
 
-def get_user_by_id(session: Session, user_id: int) -> User | None:
-    """Get user by ID."""
-    statement = select(User).where(User.id == user_id)
-    return session.scalars(statement).first()
-
-
 def build_default_currency(user_id: int) -> Currency:
     """The base currency every new user starts with (not yet added to a session)."""
     return Currency(
