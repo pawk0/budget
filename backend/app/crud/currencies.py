@@ -112,6 +112,9 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
     if has_related(session, Currency.expenses, currency.id):
         raise InvalidInputError("Cannot delete currency that has associated expense transactions")
 
+    if has_related(session, Currency.liabilities, currency.id):
+        raise InvalidInputError("Cannot delete currency that has associated liabilities")
+
     session.delete(currency)
 
 

@@ -3,9 +3,10 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
 
+from ..exceptions import InvalidInputError
 from ..models import Currency, Liability, LiabilityCategory, Product
 from ..schemas import LiabilityCreate, LiabilityUpdate
-from .common import apply_update, get_owned, is_updating, require_ref, updated_value
+from .common import apply_update, get_owned, has_related, is_updating, require_ref, updated_value
 
 
 def get_liability(session: Session, user_id: int, liability_id: int) -> Liability:
@@ -65,6 +66,14 @@ def update_liability(session: Session, user_id: int, liability_id: int, liabilit
             updated_value(liability_update, db_liability, "transaction_currency_id"),
             updated_value(liability_update, db_liability, "product_id"),  # may be set back to null
         )
+
+    # Linked expenses and incomes must be in the liability's currency (their amounts are added as they are).
+    new_currency_id = updated_value(liability_update, db_liability, "transaction_currency_id")
+    if new_currency_id != db_liability.transaction_currency_id and (
+        has_related(session, Liability.expenses, db_liability.id)
+        or has_related(session, Liability.incomes, db_liability.id)
+    ):
+        raise InvalidInputError("Cannot change the currency of a liability that has linked expenses or incomes")
 
     apply_update(db_liability, liability_update)
     return db_liability

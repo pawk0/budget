@@ -88,6 +88,20 @@ def test_currency_with_expense(session: Session, test_user: User, make: Factory)
     assert_refused(lambda: delete_currency(session, test_user.id, currency.id), "associated expense transactions")
 
 
+def test_currency_with_liability(session: Session, test_user: User, make: Factory):
+    currency = make.currency()
+    make.add(
+        Liability(
+            user_id=test_user.id,
+            liability_category_id=make.liability_category().id,
+            transaction_currency_id=currency.id,
+            name="Loan",
+            principal_amount=Decimal("100.00"),
+        )
+    )
+    assert_refused(lambda: delete_currency(session, test_user.id, currency.id), "associated liabilities")
+
+
 @pytest.mark.parametrize("linked", ["income", "expense", "bank_account"])
 def test_linked_currency_cannot_change_iso_code(session: Session, test_user: User, make: Factory, linked: str):
     currency = make.currency()

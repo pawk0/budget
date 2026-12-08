@@ -123,4 +123,11 @@ class Expense(Tagged, Base):
 
     @property
     def amount_in_user_currency(self) -> Decimal:
+        """The sum of the payment splits' amounts in the user's currency, so it agrees with them.
+
+        A split paid from a base-currency account counts what was actually charged, not a conversion at today's rate.
+        With no splits, the items' total is converted at the currency's current exchange rate.
+        """
+        if self.expense_payment_splits:
+            return sum((split.amount_in_user_currency for split in self.expense_payment_splits), Decimal("0.00"))
         return to_user_currency(self.amount_in_transaction_currency, self.transaction_currency, self.user)

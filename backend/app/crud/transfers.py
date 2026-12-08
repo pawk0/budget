@@ -6,7 +6,14 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..exceptions import InvalidInputError
 from ..models import BankAccount, Transfer
 from ..schemas import TransferCreate, TransferUpdate
-from .common import apply_update, get_owned, is_updating, require_ref, updated_value
+from .common import (
+    apply_update,
+    get_owned,
+    is_updating,
+    require_amount_on_currency_change,
+    require_ref,
+    updated_value,
+)
 
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
@@ -57,11 +64,25 @@ def update_transfer(session: Session, user_id: int, transfer_id: int, transfer_u
     db_transfer = get_transfer(session, user_id, transfer_id)
 
     if is_updating(transfer_update, "from_account_id", "to_account_id"):
-        validate_transfer_accounts(
+        from_account, to_account = validate_transfer_accounts(
             session,
             user_id,
             updated_value(transfer_update, db_transfer, "from_account_id"),
             updated_value(transfer_update, db_transfer, "to_account_id"),
+        )
+        require_amount_on_currency_change(
+            transfer_update,
+            db_transfer.from_account.currency_id,
+            from_account.currency_id,
+            "amount_in_source_currency",
+            "the source account",
+        )
+        require_amount_on_currency_change(
+            transfer_update,
+            db_transfer.to_account.currency_id,
+            to_account.currency_id,
+            "amount_in_destination_currency",
+            "the destination account",
         )
 
     apply_update(db_transfer, transfer_update)
