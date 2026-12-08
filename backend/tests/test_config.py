@@ -1,119 +1,112 @@
+"""Settings that `backend.app.config` reads from the environment.
+
+`config` reads the environment when it is imported, so each test sets the variables it needs and reloads the module.
+The autouse `environment` fixture starts every test with none of those variables set, and afterwards restores the
+environment and reloads `config` again, so no later test sees a setting changed here.
+"""
+
 import importlib
 import logging
-import os
+from types import ModuleType
 
 import pytest
 
 from backend.app import config
 
+CONFIG_VARIABLES = (
+    "ENV",
+    "DATABASE_URL",
+    "DEFAULT_CURRENCY_NAME",
+    "DEFAULT_CURRENCY_ISO_CODE",
+    "SECRET_KEY",
+    "ALGORITHM",
+    "ACCESS_TOKEN_EXPIRE_MINUTES",
+    "BACKEND_CORS_ORIGINS",
+)
+PROD_SECRET_KEY = "super-secret-prod-key-0123456789abcdef"
+PROD_ORIGINS = "https://app.example.com"
+
 
 @pytest.fixture(autouse=True)
-def clean_env():
-    # Save original env
-    original_env = os.environ.get("ENV")
-    original_secret_key = os.environ.get("SECRET_KEY")
-
+def environment(monkeypatch: pytest.MonkeyPatch):
+    for name in CONFIG_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
     yield
-
-    # Restore original env
-    if original_env:
-        os.environ["ENV"] = original_env
-    elif "ENV" in os.environ:
-        del os.environ["ENV"]
-
-    if original_secret_key:
-        os.environ["SECRET_KEY"] = original_secret_key
-    elif "SECRET_KEY" in os.environ:
-        del os.environ["SECRET_KEY"]
-
-
-def test_secret_key_dev_default_warning(caplog):
-    os.environ["ENV"] = "development"
-    if "SECRET_KEY" in os.environ:
-        del os.environ["SECRET_KEY"]
-
-    with caplog.at_level(logging.WARNING):
-        importlib.reload(config)
-
-    assert config.SECRET_KEY == config.DEV_SECRET_KEY_PLACEHOLDER
-    assert "SECRET_KEY is using the default placeholder" in caplog.text
-
-
-def test_secret_key_dev_custom():
-    os.environ["ENV"] = "development"
-    os.environ["SECRET_KEY"] = "dev-secret-key"
-
+    monkeypatch.undo()
     importlib.reload(config)
-    assert config.SECRET_KEY == "dev-secret-key"
 
 
-def test_secret_key_prod_default_raises():
-    os.environ["ENV"] = "production"
-    if "SECRET_KEY" in os.environ:
-        del os.environ["SECRET_KEY"]
+@pytest.fixture
+def load(monkeypatch: pytest.MonkeyPatch):
+    """Set the given environment variables, then reload `config` and return it."""
 
-    with pytest.raises(ValueError) as exc:
-        importlib.reload(config)
-    assert "SECRET_KEY must be set via environment variable in production" in str(exc.value)
+    def load(**variables: str) -> ModuleType:
+        for name, value in variables.items():
+            monkeypatch.setenv(name, value)
+        return importlib.reload(config)
 
-
-def test_secret_key_prod_empty_raises():
-    os.environ["ENV"] = "production"
-    os.environ["SECRET_KEY"] = ""
-
-    with pytest.raises(ValueError) as exc:
-        importlib.reload(config)
-    assert "SECRET_KEY must be set via environment variable in production" in str(exc.value)
+    return load
 
 
-def test_secret_key_prod_custom_works():
-    os.environ["ENV"] = "production"
-    os.environ["SECRET_KEY"] = "super-secret-prod-key-0123456789abcdef"
-    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:3000"
-
-    importlib.reload(config)
-    assert config.SECRET_KEY == "super-secret-prod-key-0123456789abcdef"
-
-
-def test_secret_key_prod_too_short_raises():
-    os.environ["ENV"] = "production"
-    os.environ["SECRET_KEY"] = "short-prod-key"
-    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:3000"
-
-    with pytest.raises(ValueError) as exc:
-        importlib.reload(config)
-    assert "at least 32 bytes" in str(exc.value)
-
-
-def test_cors_origins_dev_default(caplog):
-    os.environ["ENV"] = "development"
-    if "BACKEND_CORS_ORIGINS" in os.environ:
-        del os.environ["BACKEND_CORS_ORIGINS"]
-
+def test_development_defaults(load, caplog: pytest.LogCaptureFixture):
     with caplog.at_level(logging.INFO):
-        importlib.reload(config)
+        settings = load()
 
-    assert config.BACKEND_CORS_ORIGINS == ["http://localhost:3000", "http://localhost:5173"]
+    assert settings.ENV == "development"
+    assert settings.DATABASE_URL == "sqlite:///./budget.db"
+    assert settings.SECRET_KEY == settings.DEV_SECRET_KEY_PLACEHOLDER
+    assert "SECRET_KEY is using the default placeholder" in caplog.text
+    assert settings.BACKEND_CORS_ORIGINS == ["http://localhost:3000", "http://localhost:5173"]
     assert "allowing common localhost origins in development mode" in caplog.text
 
 
-def test_cors_origins_dev_custom():
-    os.environ["ENV"] = "development"
-    os.environ["BACKEND_CORS_ORIGINS"] = "http://localhost:8000"
+def test_database_and_default_currency_from_env(load):
+    settings = load(DATABASE_URL="sqlite:///./other.db", DEFAULT_CURRENCY_NAME="Euro", DEFAULT_CURRENCY_ISO_CODE="EUR")
+    assert settings.DATABASE_URL == "sqlite:///./other.db"
+    assert settings.DEFAULT_CURRENCY_NAME == "Euro"
+    assert settings.DEFAULT_CURRENCY_ISO_CODE == "EUR"
 
-    importlib.reload(config)
-    assert config.BACKEND_CORS_ORIGINS == ["http://localhost:8000"]
+
+def test_secret_key_dev_custom(load):
+    assert load(SECRET_KEY="dev-secret-key").SECRET_KEY == "dev-secret-key"
 
 
-def test_database_and_default_currency_from_env(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", "sqlite:///./other.db")
-    monkeypatch.setenv("DEFAULT_CURRENCY_NAME", "Euro")
-    monkeypatch.setenv("DEFAULT_CURRENCY_ISO_CODE", "EUR")
-    try:
-        importlib.reload(config)
-        assert config.DATABASE_URL == "sqlite:///./other.db"
-        assert config.DEFAULT_CURRENCY_NAME == "Euro"
-        assert config.DEFAULT_CURRENCY_ISO_CODE == "EUR"
-    finally:
-        monkeypatch.undo()
-        importlib.reload(config)
+def test_secret_key_prod_custom(load):
+    settings = load(ENV="Production", SECRET_KEY=PROD_SECRET_KEY, BACKEND_CORS_ORIGINS=PROD_ORIGINS)
+    assert settings.ENV == "production"
+    assert settings.SECRET_KEY == PROD_SECRET_KEY
+
+
+@pytest.mark.parametrize("secret_key", [None, "", config.DEV_SECRET_KEY_PLACEHOLDER])
+def test_secret_key_prod_must_be_set(load, secret_key: str | None):
+    variables = {"ENV": "production", "BACKEND_CORS_ORIGINS": PROD_ORIGINS}
+    if secret_key is not None:
+        variables["SECRET_KEY"] = secret_key
+    with pytest.raises(ValueError, match="SECRET_KEY must be set via environment variable in production"):
+        load(**variables)
+
+
+def test_secret_key_prod_too_short(load):
+    with pytest.raises(ValueError, match="at least 32 bytes"):
+        load(ENV="production", SECRET_KEY="short-prod-key", BACKEND_CORS_ORIGINS=PROD_ORIGINS)
+
+
+def test_cors_origins_parsed(load):
+    settings = load(BACKEND_CORS_ORIGINS=" http://localhost:8000 , ,https://app.example.com,")
+    assert settings.BACKEND_CORS_ORIGINS == ["http://localhost:8000", "https://app.example.com"]
+
+
+@pytest.mark.parametrize(
+    ("origins", "message"),
+    [
+        (None, "BACKEND_CORS_ORIGINS must be explicitly set in production"),
+        (" , ", "BACKEND_CORS_ORIGINS must be explicitly set in production"),
+        ("https://app.example.com,*", "Wildcard origin '\\*' is not allowed in production"),
+    ],
+)
+def test_cors_origins_prod_must_be_listed(load, origins: str | None, message: str):
+    variables = {"ENV": "production", "SECRET_KEY": PROD_SECRET_KEY}
+    if origins is not None:
+        variables["BACKEND_CORS_ORIGINS"] = origins
+    with pytest.raises(ValueError, match=message):
+        load(**variables)

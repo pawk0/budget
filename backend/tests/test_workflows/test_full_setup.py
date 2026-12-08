@@ -1,7 +1,11 @@
+"""One of everything, created through the API the way a new user would set up their budget, then read back."""
+
+from decimal import Decimal
+
 from fastapi import status
 
 
-def test_e2e_create_resources(client, test_user):
+def test_create_every_kind_of_resource(client, test_user):
     # Create USD Currency
     response = client.post("/api/currencies", json={"name": "Dollar", "iso_code": "USD", "exchange_rate": "1.0"})
     assert response.status_code == status.HTTP_201_CREATED
@@ -125,3 +129,16 @@ def test_e2e_create_resources(client, test_user):
     # Add Tag to Expense
     response = client.post(f"/api/expenses/{expense_id}/tags/{tag_id}")
     assert response.status_code == status.HTTP_201_CREATED
+
+    # What was stored, read back through the API
+    def balance(account_id: int) -> Decimal:
+        return Decimal(client.get(f"/api/bank-accounts/{account_id}").json()["balance"])
+
+    assert balance(bank_account_usd_id) == Decimal("3900.00")  # 5000 income - 1000 transfer - 100 expense
+    assert balance(bank_account_eur_id) == Decimal("850.00")
+
+    items = client.get(f"/api/expenses/{expense_id}/items").json()
+    assert [(item["product_id"], Decimal(item["quantity"])) for item in items] == [(product_id, Decimal(2))]
+
+    tag = client.get(f"/api/tags/{tag_id}").json()
+    assert (tag["income_ids"], tag["transfer_ids"], tag["expense_ids"]) == ([income_id], [transfer_id], [expense_id])
