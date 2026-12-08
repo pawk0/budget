@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 
-def test_e2e_balance_and_currency_conversion(client, test_user):
+def test_balances_across_currencies(client, test_user):
     # 1. Setup Currencies
     # User base currency is PLN (created in test_user fixture)
     # Create USD

@@ -2,9 +2,10 @@ from datetime import timedelta
 from decimal import Decimal
 from itertools import count
 
+import bcrypt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import StaticPool, create_engine, text
+from sqlalchemy import StaticPool, create_engine
 from sqlalchemy.orm import Session
 
 from backend.app.crud.users import build_default_currency
@@ -37,37 +38,42 @@ TEST_USER_LOGIN = "testuser"
 TEST_USER_PASSWORD = "testpass123"
 
 
-@pytest.fixture(name="session")
-def session_fixture():
-    # Create new isolated in-memory database for each test
+@pytest.fixture(autouse=True, scope="session")
+def fast_password_hashing():
+    """bcrypt's default cost (12 rounds) takes about 0.3 s a hash. Tests use its minimum, 4."""
+    gensalt = bcrypt.gensalt
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(bcrypt, "gensalt", lambda *args, **kwargs: gensalt(rounds=4))
+        yield
+
+
+@pytest.fixture
+def engine():
+    """A new in-memory database for each test. It is gone once its only connection closes."""
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-
     enable_sqlite_foreign_keys(engine)
-
-    # Create fresh tables for each test
     Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
 
+
+@pytest.fixture
+def session(engine):
+    """The test's own session, for setting up rows and checking what requests stored."""
     with Session(engine) as session:
-        yield session  # Test runs with this session
-
-    # Cleanup after test completes
-    # Disable foreign keys before dropping tables to prevent IntegrityError with self-referential relationships
-    with engine.connect() as conn:
-        conn.execute(text("PRAGMA foreign_keys=OFF"))
-    Base.metadata.drop_all(engine)  # Drop all tables
-    engine.dispose()  # Explicitly dispose the engine
+        yield session
 
 
-@pytest.fixture(name="client")
-def client_fixture(session: Session, test_user: User):
+@pytest.fixture
+def client(engine, test_user: User):
     def get_session_override():
-        return session
+        # A new session per request, closed when the request ends, as in production: a change an endpoint does not
+        # commit is rolled back, so the next request (or the test's own session) does not see it.
+        with Session(engine) as request_session:
+            yield request_session
 
-    # Dependency overrides
     app.dependency_overrides[get_prod_session] = get_session_override
-
     client = TestClient(app)
-
     client.headers = auth_headers(test_user)
     yield client
     app.dependency_overrides.clear()
@@ -116,7 +122,10 @@ def other_client(client: TestClient, other_user: User):
 
 
 class Factory:
-    """Creates rows for one user straight in the database, flushing so each gets an id.
+    """Creates rows for one user straight in the database.
+
+    Each row is committed: requests use their own sessions, and the one connection all sessions share (StaticPool) is
+    rolled back whenever a request ends without committing, which would take uncommitted rows with it.
 
     Arguments left out get a fresh related row (or the user's base currency), so a test only names what it cares about.
     """
@@ -128,7 +137,7 @@ class Factory:
 
     def add[M](self, obj: M) -> M:
         self.session.add(obj)
-        self.session.flush()
+        self.session.commit()
         return obj
 
     def _name(self, prefix: str) -> str:

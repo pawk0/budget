@@ -1,7 +1,7 @@
 from fastapi import status
 
 
-def test_e2e_deletions_and_dependencies(client, test_user):
+def test_delete_in_dependency_order(client, test_user):
     # 1. Setup
     response = client.post("/api/account-groups", json={"name": "Temp Group"})
     group_id = response.json()["id"]

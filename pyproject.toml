@@ -35,6 +35,8 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 addopts = ["--strict-markers"]
+# An xfail test that starts passing fails the run, so the marker is removed once the bug is fixed.
+xfail_strict = true
 # A warning fails the test that raised it, so leaks (ResourceWarning) and deprecations
 # surface where they happen instead of in whichever test the garbage collector runs during.
 filterwarnings = ["error"]

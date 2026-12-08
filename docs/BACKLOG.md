@@ -14,8 +14,7 @@ G, TRY400, TRY401, PT, N, TID, S, PTH`) finds:
   an f-string log message (`G004`) and `error(..., exc_info=True)` instead of `exception()`
   (`G201`), mutable class defaults (`RUF012`) in `models/base.py` and `schemas/tag.py`, plus a
   few one-offs (`SIM102`, `N805`, `C416`, `RUF022`, `S105`).
-- `backend/tests`: `FURB157` (9, autofixable), `PT006` (6) and broad `pytest.raises(ValueError)`
-  without `match` (`PT011`, 3).
+- `backend/tests`: `FURB157` (9, autofixable) and `PT006` (6).
 
 Leave out `TID252` (237 relative parent imports: the codebase uses them by design) and ignore
 `S101`, `S105` and `S106` in `backend/tests/**` (asserts and fixture passwords), as StreamDL does.
@@ -47,9 +46,10 @@ which the history already follows.
 ## Parallel tests
 
 The suite takes about 15 s. StreamDL runs its tests with `pytest-xdist` (`-n auto`). Each test
-here gets its own in-memory SQLite engine (`backend/tests/conftest.py`), so it is likely safe,
-but check for shared module state (`backend/app/config.py` reads the environment at import)
-before turning it on by default.
+here gets its own in-memory SQLite engine (`backend/tests/conftest.py`), so it is likely safe.
+`backend/app/config.py` reads the environment at import, but `test_config.py` restores the
+environment and reloads `config` after each test. Run the suite in random order a few times
+(`pytest-randomly`) before turning xdist on by default.
 
 ## Revisit when the project changes
 
