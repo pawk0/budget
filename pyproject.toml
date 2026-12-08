@@ -16,10 +16,16 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.18.0",
+    # Enforces the layering of backend.app (see [tool.importlinter]).
+    "import-linter>=2.17",
     "pyrefly>=1.5.2",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    # Turns each test failure into an annotation on the PR (only active under GitHub Actions).
+    "pytest-github-actions-annotate-failures>=0.4.3",
     "ruff>=0.17.6",
+    # Security audit of .github (workflows, composite action, Dependabot config).
+    "zizmor>=1.33.1",
 ]
 
 [tool.uv]
@@ -28,6 +34,18 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+addopts = ["--strict-markers"]
+# A warning fails the test that raised it, so leaks (ResourceWarning) and deprecations
+# surface where they happen instead of in whichever test the garbage collector runs during.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["backend/app"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 120
@@ -56,3 +74,25 @@ search-path = ["."]
 # Errors that existed when pyrefly was adopted; only new errors fail the check.
 # Regenerate after fixing some: `uv run pyrefly check --update-baseline`
 baseline = "pyrefly-baseline.json"
+
+[tool.importlinter]
+root_packages = ["backend"]
+
+# Each module of backend.app may import only the layers below it. "|" separates modules of
+# one layer, which must not import each other. Exhaustive: a new module directly under
+# backend.app fails the check until it is given a layer here.
+[[tool.importlinter.contracts]]
+name = "backend.app layers"
+type = "layers"
+containers = ["backend.app"]
+exhaustive = true
+layers = [
+    "main",
+    "routers",
+    "dependencies",
+    "crud",
+    "security",
+    "database",
+    "models | schemas",
+    "config | exceptions | utils",
+]

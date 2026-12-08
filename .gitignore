@@ -2,3 +2,7 @@
 /.idea/
 /.venv/
 /budget.db
+
+# Coverage data (pytest --cov)
+.coverage
+.coverage.*

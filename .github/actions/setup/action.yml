@@ -1,0 +1,24 @@
+name: Set up Budget
+description: Install uv, Python and the locked dependencies.
+
+inputs:
+  save-cache:
+    description: >-
+      Save the uv cache after the run. Jobs in one workflow run that install the
+      same locked dependencies on the same OS share a cache key, so only one of
+      them should save; the others fail to reserve the key and log a warning.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # Python comes from .python-version.
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      with:
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+        save-cache: ${{ inputs.save-cache }}
+
+    - name: Install locked dependencies
+      shell: bash
+      run: uv sync --locked
