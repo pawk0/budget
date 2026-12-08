@@ -106,8 +106,6 @@ def update_product(session: Session, user_id: int, product_id: int, product_upda
     if check_product_exists(session, user_id, name, barcode, package_size, unit, exclude_product_id=product_id):
         raise InvalidInputError("Updated values conflict with existing product.")
 
-    if update_data.get("barcode") == "":
-        update_data["barcode"] = None
     apply_update(db_product, update_data)
     return db_product
 

@@ -6,7 +6,9 @@ from pydantic import ConfigDict, Field, StringConstraints
 
 from . import EXCHANGE_RATE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
-ISO_CODE_CONSTRAINTS = StringConstraints(to_upper=True, min_length=3, max_length=3, pattern="^[A-Z]{3}$")
+# Pydantic checks the pattern before applying to_upper, so the pattern accepts either case and
+# to_upper then stores the code upper-cased ("usd" -> "USD").
+ISO_CODE_CONSTRAINTS = StringConstraints(to_upper=True, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
 
 
 class CurrencyBase(BaseSchema):
