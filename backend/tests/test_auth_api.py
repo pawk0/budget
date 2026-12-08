@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.models import User
@@ -18,8 +19,9 @@ def test_login_returns_token_that_authenticates(client: TestClient, test_user: U
     assert me.json()["id"] == test_user.id
 
 
-def test_login_with_wrong_password_is_rejected(client: TestClient, test_user: User):
-    response = client.post("/api/token", data={"username": TEST_USER_LOGIN, "password": "wrong"})
+@pytest.mark.parametrize("username, password", [(TEST_USER_LOGIN, "wrong"), ("nobody", TEST_USER_PASSWORD)])
+def test_login_with_wrong_credentials_is_rejected(client: TestClient, test_user: User, username: str, password: str):
+    response = client.post("/api/token", data={"username": username, "password": password})
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
