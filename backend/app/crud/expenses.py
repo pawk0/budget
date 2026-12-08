@@ -3,9 +3,10 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..models import Currency, Expense, Liability, Shop
+from ..exceptions import InvalidInputError
+from ..models import Currency, Expense, ExpensePaymentSplit, Liability, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
-from .common import apply_update, get_owned, is_updating, require_ref, updated_value
+from .common import apply_update, get_owned, has_related, is_updating, require_ref, updated_value
 
 
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
@@ -22,7 +23,7 @@ def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
         .options(
             joinedload(Expense.user),
             joinedload(Expense.transaction_currency),
-            selectinload(Expense.expense_payment_splits),
+            selectinload(Expense.expense_payment_splits).joinedload(ExpensePaymentSplit.bank_account),
             selectinload(Expense.expense_items),
             selectinload(Expense.tags),
         )
@@ -33,11 +34,14 @@ def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
 def validate_expense_data(
     session: Session, user_id: int, shop_id: int, transaction_currency_id: int, liability_id: int | None = None
 ) -> tuple[Shop, Currency]:
-    """Validate shop, currency and liability belong to user."""
+    """Validate shop, currency and liability belong to user, and that the expense is in the liability's currency."""
     shop = require_ref(session, Shop, user_id, shop_id, "shop")
     currency = require_ref(session, Currency, user_id, transaction_currency_id, "currency")
     if liability_id is not None:
-        require_ref(session, Liability, user_id, liability_id, "liability")
+        liability = require_ref(session, Liability, user_id, liability_id, "liability")
+        # The liability's totals add the amounts of its expenses as they are, so they must share its currency.
+        if liability.transaction_currency_id != transaction_currency_id:
+            raise InvalidInputError("Expense currency must match the liability's currency")
     return shop, currency
 
 
@@ -62,6 +66,14 @@ def update_expense(session: Session, user_id: int, expense_id: int, expense_upda
             updated_value(expense_update, db_expense, "transaction_currency_id"),
             updated_value(expense_update, db_expense, "liability_id"),
         )
+
+    # Items and payment splits store amounts in the expense's currency; changing it would silently reinterpret them.
+    new_currency_id = updated_value(expense_update, db_expense, "transaction_currency_id")
+    if new_currency_id != db_expense.transaction_currency_id and (
+        has_related(session, Expense.expense_items, db_expense.id)
+        or has_related(session, Expense.expense_payment_splits, db_expense.id)
+    ):
+        raise InvalidInputError("Cannot change the currency of an expense that has items or payment splits")
 
     apply_update(db_expense, expense_update)
     return db_expense

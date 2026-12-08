@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ..exceptions import InvalidInputError, NotFoundError
 from ..models import BankAccount, Expense, ExpensePaymentSplit
 from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
-from .common import apply_update, require_ref, updated_value
+from .common import apply_update, require_amount_on_currency_change, require_ref, updated_value
 
 
 def get_expense_payment_split(session: Session, user_id: int, expense_id: int, split_id: int) -> ExpensePaymentSplit:
@@ -66,12 +66,19 @@ def update_expense_payment_split(
     """Update an expense payment split."""
     db_split = get_expense_payment_split(session, user_id, expense_id, split_id)
 
-    validate_expense_payment_split_data(
+    _, bank_account = validate_expense_payment_split_data(
         session,
         user_id,
         expense_id,
         updated_value(split_update, db_split, "bank_account_id"),
         exclude_split_id=split_id,
+    )
+    require_amount_on_currency_change(
+        split_update,
+        db_split.bank_account.currency_id,
+        bank_account.currency_id,
+        "amount_in_bank_account_currency",
+        "the bank account",
     )
 
     apply_update(db_split, split_update)

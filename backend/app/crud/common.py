@@ -88,6 +88,19 @@ def is_updating(update: BaseModel, *fields: str) -> bool:
     return not update.model_fields_set.isdisjoint(fields)
 
 
+def require_amount_on_currency_change(
+    update: BaseModel, old_currency_id: int, new_currency_id: int, amount_field: str, what: str
+) -> None:
+    """Refuse a PATCH that moves an amount into another currency without sending the amount in that currency.
+
+    A stored amount is only meaningful in its currency: e.g. moving an income to an account in another currency
+    leaves `amount_in_bank_account_currency` in the old one unless the client sends the new value too. `what` names
+    the change in the message, e.g. "the bank account".
+    """
+    if old_currency_id != new_currency_id and amount_field not in update.model_fields_set:
+        raise InvalidInputError(f"Changing {what} to another currency requires a new {amount_field}")
+
+
 def validate_category_tree(
     session: Session,
     model: type,

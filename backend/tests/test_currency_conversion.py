@@ -101,6 +101,45 @@ def test_expense_converts_by_multiplying_rate(
     assert expense.amount_in_user_currency == Decimal("86.00")
 
 
+def test_expense_counts_what_base_currency_splits_charged(
+    session: Session, test_user: User, eur: Currency, group: AccountGroup
+):
+    # 100 EUR, paid 60 EUR from a PLN account (charged 260 PLN, not 60 * 4.3 = 258) and 40 EUR from a EUR account.
+    assert test_user.base_currency_id is not None
+    pln_account = make_account(session, test_user, group, session.get_one(Currency, test_user.base_currency_id))
+    eur_account = make_account(session, test_user, group, eur)
+    shop = Shop(user_id=test_user.id, name="Shop")
+    session.add(shop)
+    session.flush()
+    expense = Expense(user_id=test_user.id, shop_id=shop.id, transaction_currency_id=eur.id)
+    session.add(expense)
+    session.flush()
+    session.add_all(
+        [
+            ExpensePaymentSplit(
+                user_id=test_user.id,
+                expense_id=expense.id,
+                bank_account_id=pln_account.id,
+                amount_in_transaction_currency=Decimal("60.00"),
+                amount_in_bank_account_currency=Decimal("260.00"),
+            ),
+            ExpensePaymentSplit(
+                user_id=test_user.id,
+                expense_id=expense.id,
+                bank_account_id=eur_account.id,
+                amount_in_transaction_currency=Decimal("40.00"),
+                amount_in_bank_account_currency=Decimal("40.00"),
+            ),
+        ]
+    )
+    session.commit()
+    session.refresh(expense)
+
+    splits = [split.amount_in_user_currency for split in expense.expense_payment_splits]
+    assert sorted(splits) == [Decimal("172.00"), Decimal("260.00")]  # 40.00 EUR * 4.3, and what was charged
+    assert expense.amount_in_user_currency == Decimal("432.00")  # not 100.00 EUR * 4.3 = 430.00
+
+
 def test_income_converts_by_multiplying_rate(
     session: Session, test_user: User, eur: Currency, usd: Currency, group: AccountGroup
 ):
