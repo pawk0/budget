@@ -31,6 +31,19 @@ def account(session: Session, test_user: User) -> BankAccount:
     return account
 
 
+@pytest.fixture
+def savings(session: Session, test_user: User, account: BankAccount) -> BankAccount:
+    savings = BankAccount(
+        user_id=test_user.id,
+        bank_account_group_id=account.bank_account_group_id,
+        currency_id=test_user.base_currency_id,
+        name="Savings",
+    )
+    session.add(savings)
+    session.flush()
+    return savings
+
+
 def make_liability(session: Session, user: User, principal: str = "1000.00") -> Liability:
     category = session.scalars(select(LiabilityCategory)).first()
     if category is None:
@@ -70,8 +83,9 @@ def add_income(session: Session, user: User, account: BankAccount, amount: str, 
 
 
 def add_expense(
-    session: Session, user: User, account: BankAccount, split_amounts: list[str], liability: Liability | None
+    session: Session, user: User, payments: list[tuple[BankAccount, str]], liability: Liability | None
 ) -> None:
+    """An expense paid by one split per (account, amount) in `payments`."""
     shop = session.scalars(select(Shop)).first()
     if shop is None:
         shop = Shop(user_id=user.id, name="Bank")
@@ -85,7 +99,7 @@ def add_expense(
     )
     session.add(expense)
     session.flush()
-    for amount in split_amounts:
+    for account, amount in payments:
         session.add(
             ExpensePaymentSplit(
                 user_id=user.id,
@@ -109,7 +123,9 @@ def test_totals_without_linked_records(session: Session, test_user: User):
     assert liability.is_settled is False
 
 
-def test_totals_count_only_linked_records(session: Session, test_user: User, account: BankAccount):
+def test_totals_count_only_linked_records(
+    session: Session, test_user: User, account: BankAccount, savings: BankAccount
+):
     liability = make_liability(session, test_user)
     other = make_liability(session, test_user, principal="50.00")
 
@@ -118,10 +134,10 @@ def test_totals_count_only_linked_records(session: Session, test_user: User, acc
     add_income(session, test_user, account, "999.00", None)  # unrelated
     add_income(session, test_user, account, "50.00", other)  # another liability
 
-    add_expense(session, test_user, account, ["100.00", "50.25"], liability)  # one installment paid from two splits
-    add_expense(session, test_user, account, ["200.00"], liability)
-    add_expense(session, test_user, account, ["777.00"], None)  # unrelated
-    add_expense(session, test_user, account, ["10.00"], other)
+    add_expense(session, test_user, [(account, "100.00"), (savings, "50.25")], liability)  # paid from two accounts
+    add_expense(session, test_user, [(account, "200.00")], liability)
+    add_expense(session, test_user, [(account, "777.00")], None)  # unrelated
+    add_expense(session, test_user, [(account, "10.00")], other)
     session.commit()
 
     assert liability.total_disbursed == Decimal("1000.00")
@@ -136,8 +152,8 @@ def test_totals_count_only_linked_records(session: Session, test_user: User, acc
 
 def test_settled_once_repaid_reaches_principal(session: Session, test_user: User, account: BankAccount):
     liability = make_liability(session, test_user, principal="300.00")
-    add_expense(session, test_user, account, ["150.00"], liability)
-    add_expense(session, test_user, account, ["165.50"], liability)
+    add_expense(session, test_user, [(account, "150.00")], liability)
+    add_expense(session, test_user, [(account, "165.50")], liability)
     session.commit()
 
     assert liability.total_repaid == Decimal("315.50")
@@ -149,8 +165,8 @@ def test_settled_once_repaid_reaches_principal(session: Session, test_user: User
 def test_total_repaid_when_loaded_through_expense_join(session: Session, test_user: User, account: BankAccount):
     """The outer query already selects from expenses; the subquery must still sum all of the liability's expenses."""
     liability = make_liability(session, test_user)
-    add_expense(session, test_user, account, ["100.00"], liability)
-    add_expense(session, test_user, account, ["200.00"], liability)
+    add_expense(session, test_user, [(account, "100.00")], liability)
+    add_expense(session, test_user, [(account, "200.00")], liability)
     session.commit()
     session.expunge_all()
 
@@ -164,7 +180,7 @@ def test_total_repaid_when_loaded_through_expense_join(session: Session, test_us
 def test_liability_list_api_totals(client, session: Session, test_user: User, account: BankAccount):
     liability = make_liability(session, test_user)
     add_income(session, test_user, account, "1000.00", liability)
-    add_expense(session, test_user, account, ["250.00"], liability)
+    add_expense(session, test_user, [(account, "250.00")], liability)
     session.commit()
 
     response = client.get("/api/liabilities")

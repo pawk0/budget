@@ -6,7 +6,10 @@ runs for each of them.
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
 
+from backend.app.models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag, User
 from backend.tests.conftest import Factory
 
 PARENTS = ["income", "expense", "transfer"]
@@ -100,3 +103,27 @@ def test_deleting_tag_removes_its_links(client: TestClient, make: Factory, kind:
 def test_requires_authentication(client: TestClient, kind: str, method: str, suffix: str):
     client.headers.pop("Authorization")
     assert client.request(method, tags_url(kind, 1) + suffix).status_code == 401
+
+
+PARENT_MODELS = {"income": (Income, IncomeTag), "expense": (Expense, ExpenseTag), "transfer": (Transfer, TransferTag)}
+
+
+@pytest.mark.parametrize("deleted", ["parent", "tag", "user"])
+def test_links_go_when_the_database_deletes_a_side(
+    session: Session, test_user: User, make: Factory, kind: str, deleted: str
+):
+    """Deleting in SQL, not through the ORM (e.g. the cascade from users), also removes the tag links."""
+    model, link_model = PARENT_MODELS[kind]
+    parent, tag = getattr(make, kind)(), make.tag()
+    parent.tags.append(tag)
+    session.commit()
+
+    statement = {
+        "parent": delete(model).where(model.id == parent.id),
+        "tag": delete(Tag).where(Tag.id == tag.id),
+        "user": delete(User).where(User.id == test_user.id),
+    }[deleted]
+    session.execute(statement)
+    session.commit()
+
+    assert session.scalar(select(func.count()).select_from(link_model)) == 0
