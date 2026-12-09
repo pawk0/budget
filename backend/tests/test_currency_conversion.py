@@ -24,22 +24,17 @@ from backend.app.models import (
     Transfer,
     User,
 )
+from backend.tests.conftest import add_currency
 
 
 @pytest.fixture
 def eur(session: Session, test_user: User) -> Currency:
-    currency = Currency(user_id=test_user.id, name="Euro", iso_code="EUR", exchange_rate=Decimal("4.3"))
-    session.add(currency)
-    session.commit()
-    return currency
+    return add_currency(session, test_user, "EUR", "4.3", name="Euro")
 
 
 @pytest.fixture
 def usd(session: Session, test_user: User) -> Currency:
-    currency = Currency(user_id=test_user.id, name="US Dollar", iso_code="USD", exchange_rate=Decimal("4.0"))
-    session.add(currency)
-    session.commit()
-    return currency
+    return add_currency(session, test_user, "USD", "4.0", name="US Dollar")
 
 
 @pytest.fixture

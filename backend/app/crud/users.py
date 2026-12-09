@@ -10,6 +10,7 @@ from ..schemas import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
 from .common import apply_update, get_owned
+from .currencies import derive_rates_for_new_base
 
 
 def get_user_by_login(session: Session, login: str) -> User | None:
@@ -71,6 +72,10 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # Prevent setting custom currency as User's base
         if new_base_currency.is_custom:
             raise InvalidInputError("Custom currency cannot be a Base Currency")
+
+        # Rate history in the new base, so recorded amounts keep converting at the rates of their day
+        if db_user.base_currency is not None:
+            derive_rates_for_new_base(session, db_user.id, db_user.base_currency, new_base_currency)
 
         # Recalculate exchange rates of all user currencies
         new_base_currency_rate_to_old = new_base_currency.exchange_rate

@@ -2,11 +2,12 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, type_coerce
+from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, select, type_coerce
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from ..utils import utcnow
 from .base import Base, IntPK, Note, UserFK, money_sum, to_user_currency
+from .exchange_rate import rate_to_base_on
 from .expense import ExpensePaymentSplit
 from .income import Income
 from .transfer import Transfer
@@ -76,7 +77,7 @@ class BankAccount(Base):
 
     @property
     def balance_in_user_currency(self) -> Decimal:
-        return to_user_currency(self.balance, self.currency, self.user)
+        return to_user_currency(self.balance, self.currency, self.user, self.currency.exchange_rate)
 
 
 # Balance in the account's own currency: incomes and incoming transfers minus expense splits and outgoing transfers.
@@ -102,4 +103,16 @@ BankAccount.balance = column_property(
         Numeric(15, 2),
     ),
     deferred=True,
+)
+
+
+Transfer.rate_to_base = column_property(
+    rate_to_base_on(
+        select(BankAccount.currency_id)
+        .where(BankAccount.id == Transfer.from_account_id)
+        .correlate_except(BankAccount)
+        .scalar_subquery(),
+        Transfer.user_id,
+        Transfer.transfer_date,
+    )
 )

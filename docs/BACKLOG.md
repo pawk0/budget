@@ -38,7 +38,8 @@ Fix the findings first, then extend `select`, so the change does not land red.
 ## AGENTS.md
 
 StreamDL's `AGENTS.md` tells contributors and coding agents how to work in the repo. This repo
-has neither it nor a README. Cover: `uv sync --locked`; the lint, type, import and test commands
+has no README, and its `AGENTS.md` (read by Claude Code through `CLAUDE.md`) only covers
+backwards compatibility so far. Still to cover: `uv sync --locked`; the lint, type, import and test commands
 CI runs (`.github/workflows/ci.yml`); regenerating the pyrefly baseline; the layering in
 `[tool.importlinter]`; Conventional Commits (`feat`, `fix`, `refactor`, `test`, `build`, `ci`, ...),
 which the history already follows.
