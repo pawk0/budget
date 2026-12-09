@@ -93,7 +93,8 @@ def test_expense_converts_by_multiplying_rate(
     assert item.unit_price_in_user_currency == Decimal("43.00")  # 10.00 EUR * 4.3
     assert item.total_price_in_user_currency == Decimal("86.00")  # 20.00 EUR * 4.3
     assert split.amount_in_user_currency == Decimal("86.00")
-    assert expense.amount_in_user_currency == Decimal("86.00")
+    assert expense.amount_paid_in_user_currency == Decimal("86.00")
+    assert expense.items_total_in_user_currency == Decimal("86.00")
 
 
 def test_expense_counts_what_base_currency_splits_charged(
@@ -132,7 +133,8 @@ def test_expense_counts_what_base_currency_splits_charged(
 
     splits = [split.amount_in_user_currency for split in expense.expense_payment_splits]
     assert sorted(splits) == [Decimal("172.00"), Decimal("260.00")]  # 40.00 EUR * 4.3, and what was charged
-    assert expense.amount_in_user_currency == Decimal("432.00")  # not 100.00 EUR * 4.3 = 430.00
+    assert expense.amount_paid == Decimal("100.00")
+    assert expense.amount_paid_in_user_currency == Decimal("432.00")  # not 100.00 EUR * 4.3 = 430.00
 
 
 def test_income_converts_by_multiplying_rate(

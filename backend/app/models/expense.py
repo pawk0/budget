@@ -116,34 +116,34 @@ class Expense(Tagged, Base):
         # Computed in SQL; see the column_property assigned below the class.
         rate_to_base: Mapped[Decimal | None]
 
-    @property
-    def amount_in_transaction_currency(self) -> Decimal:
-        """
-        Compute the total amount in transaction currency for this expense.
-        This is calculated by summing the amounts from the associated payment splits.
-        If no splits are found, it falls back to summing the total price from expense items.
-        They are expected to be equal when both exist.
-        """
-        if len(self.expense_payment_splits) > 0:
-            total = sum(
-                (split.amount_in_transaction_currency for split in self.expense_payment_splits), Decimal("0.00")
-            )
-        else:
-            total = sum((item.total_price for item in self.expense_items), Decimal("0.00"))
-        return round_money(total)
+    # Two totals, each from its own rows and never standing in for the other: what the payment splits paid, and what
+    # the items cost. They are expected to agree once the expense is fully entered, but nothing enforces it, and an
+    # expense is entered step by step. An expense with no splits has paid nothing.
 
     @property
-    def amount_in_user_currency(self) -> Decimal:
+    def amount_paid(self) -> Decimal:
+        """The sum of the payment splits, in the transaction currency; 0.00 with no splits."""
+        return round_money(
+            sum((split.amount_in_transaction_currency for split in self.expense_payment_splits), Decimal("0.00"))
+        )
+
+    @property
+    def amount_paid_in_user_currency(self) -> Decimal:
         """The sum of the payment splits' amounts in the user's currency, so it agrees with them.
 
         A split paid from a base-currency account counts what was actually charged, not a conversion at a rate.
-        With no splits, the items' total is converted at the rate on the expense date.
         """
-        if self.expense_payment_splits:
-            return sum((split.amount_in_user_currency for split in self.expense_payment_splits), Decimal("0.00"))
-        return to_user_currency(
-            self.amount_in_transaction_currency, self.transaction_currency, self.user, self.rate_to_base
-        )
+        return sum((split.amount_in_user_currency for split in self.expense_payment_splits), Decimal("0.00"))
+
+    @property
+    def items_total(self) -> Decimal:
+        """The sum of the items' total prices, in the transaction currency; 0.00 with no items."""
+        return round_money(sum((item.total_price for item in self.expense_items), Decimal("0.00")))
+
+    @property
+    def items_total_in_user_currency(self) -> Decimal:
+        """The items' total converted at the rate on the expense date."""
+        return to_user_currency(self.items_total, self.transaction_currency, self.user, self.rate_to_base)
 
 
 Expense.rate_to_base = column_property(

@@ -30,8 +30,11 @@ class ExpenseCreate(ExpenseBase):
 class ExpenseResponse(ExpenseBase):
     id: int
     user_id: int
-    amount_in_transaction_currency: MONETARY_FIELD
-    amount_in_user_currency: MONETARY_FIELD
+    # What the payment splits paid, and what the items cost; each 0.00 with none (see the Expense model).
+    amount_paid: MONETARY_FIELD
+    amount_paid_in_user_currency: MONETARY_FIELD
+    items_total: MONETARY_FIELD
+    items_total_in_user_currency: MONETARY_FIELD
     tag_ids: list[int]
 
     model_config = ConfigDict(
@@ -41,8 +44,10 @@ class ExpenseResponse(ExpenseBase):
                 "user_id": 1,
                 "shop_id": 1,
                 "transaction_currency_id": 1,
-                "amount_in_transaction_currency": "156.78",
-                "amount_in_user_currency": "156.78",
+                "amount_paid": "156.78",
+                "amount_paid_in_user_currency": "156.78",
+                "items_total": "156.78",
+                "items_total_in_user_currency": "156.78",
                 "expense_date": "2024-02-16T10:00:00Z",
                 "note": "Weekly grocery shopping",
                 "tag_ids": [1, 2, 3],

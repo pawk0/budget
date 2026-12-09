@@ -50,7 +50,7 @@ def income_on(make: Factory, currency: Currency, day: date, amount: str = "100.0
     )
 
 
-def in_base(session: Session, obj: Income | Expense | Transfer) -> Decimal:
+def in_base(session: Session, obj: Income | Transfer) -> Decimal:
     session.expire_all()
     session.refresh(obj)
     return obj.amount_in_user_currency
@@ -95,7 +95,9 @@ def test_expense_items_and_transfers_use_the_rate_of_their_day(session: Session,
         )
     )
 
-    assert in_base(session, expense) == Decimal("80.00")  # 20 EUR * 4.00, not today's 4.50
+    session.expire_all()
+    session.refresh(expense)
+    assert expense.items_total_in_user_currency == Decimal("80.00")  # 20 EUR * 4.00, not today's 4.50
     assert item.unit_price_in_user_currency == Decimal("40.00")
     assert in_base(session, transfer) == Decimal("40.00")
 
