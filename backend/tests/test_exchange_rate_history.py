@@ -9,11 +9,9 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.database import backfill_exchange_rate_history
-from backend.app.models import Currency, ExchangeRate, Expense, ExpenseItem, Income, RateSource, Transfer, User
+from backend.app.models import Currency, ExchangeRate, Expense, ExpenseItem, Income, Transfer, User
 from backend.app.utils import utcnow
 from backend.tests.conftest import Factory
 
@@ -199,19 +197,3 @@ def test_changing_base_currency_keeps_rates_of_the_day(
     assert client.patch("/api/users/me", json={"base_currency_id": pln_id}).status_code == 200
     assert in_base(session, january) == Decimal("400.00")
     assert in_base(session, march) == Decimal("450.00")
-
-
-def test_backfill_gives_currencies_without_history_their_current_rate(session: Session, make: Factory, test_user: User):
-    usd = make.currency("USD", rate="3.90")
-    income = income_on(make, usd, JAN)
-
-    backfill_exchange_rate_history(session)
-    backfill_exchange_rate_history(session)  # Running again adds nothing
-
-    rows = session.scalars(select(ExchangeRate).where(ExchangeRate.currency_id == usd.id)).all()
-    assert [(row.rate, row.source, row.quote_currency_id) for row in rows] == [
-        (Decimal("3.90000000"), RateSource.INITIAL, test_user.base_currency_id)
-    ]
-    usd.exchange_rate = Decimal("10")  # What a later rate does to the latest rate
-    session.commit()
-    assert in_base(session, income) == Decimal("390.00")

@@ -28,12 +28,11 @@ RATE_TYPE = Numeric(15, 8)
 
 class RateSource(StrEnum):
     MANUAL = "manual"  # Entered by the user
-    INITIAL = "initial"  # The rate a currency had when rate history was introduced
     DERIVED = "derived"  # Computed from other rates when the user changed their base currency
 
 
 # The sources budget amounts are converted with. A rate series kept for another purpose gets a source not listed here.
-BUDGET_RATE_SOURCES = (RateSource.MANUAL, RateSource.INITIAL, RateSource.DERIVED)
+BUDGET_RATE_SOURCES = (RateSource.MANUAL, RateSource.DERIVED)
 
 
 class ExchangeRate(Base):

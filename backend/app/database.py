@@ -1,10 +1,10 @@
 from collections.abc import Generator
 
-from sqlalchemy import Engine, create_engine, event, exists, select
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 
 from .config import DATABASE_URL
-from .models import Base, Currency, ExchangeRate, RateSource, User
+from .models import Base
 
 
 def enable_sqlite_foreign_keys(engine: Engine) -> None:
@@ -29,40 +29,9 @@ if _is_sqlite:
     enable_sqlite_foreign_keys(engine)
 
 
-def backfill_exchange_rate_history(session: Session) -> None:
-    """Give every currency with no rate history in its owner's base currency one rate: its current one.
-
-    For databases made before rate history existed. The rate is dated the day it was last set. A transaction is
-    converted at the rate of its day, or the first rate if it is older, so amounts recorded so far keep today's
-    values from here on instead of following later rate changes. Does nothing once every currency has a history.
-    """
-    has_history = exists().where(
-        ExchangeRate.currency_id == Currency.id, ExchangeRate.quote_currency_id == User.base_currency_id
-    )
-    statement = (
-        select(Currency, User.base_currency_id)
-        .join(User, User.id == Currency.user_id)
-        .where(User.base_currency_id.is_not(None), Currency.id != User.base_currency_id, ~has_history)
-    )
-    for currency, base_currency_id in session.execute(statement):
-        session.add(
-            ExchangeRate(
-                user_id=currency.user_id,
-                currency_id=currency.id,
-                quote_currency_id=base_currency_id,
-                rate_date=currency.updated_at.date(),
-                rate=currency.exchange_rate,
-                source=RateSource.INITIAL,
-            )
-        )
-    session.commit()
-
-
 def create_db_and_tables() -> None:
-    """Create database and tables, and fill in data that a newer version of the app expects."""
+    """Create database and tables."""
     Base.metadata.create_all(engine)
-    with Session(engine) as session:
-        backfill_exchange_rate_history(session)
 
 
 def get_session() -> Generator[Session]:
