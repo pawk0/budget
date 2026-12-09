@@ -111,11 +111,15 @@ def round_money(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
-def to_user_currency(amount: Decimal, currency: Currency, user: User) -> Decimal:
-    """`amount`, given in `currency`, in the user's base currency at the currency's current exchange rate."""
+def to_user_currency(amount: Decimal, currency: Currency, user: User, rate: Decimal | None = None) -> Decimal:
+    """`amount`, given in `currency`, in the user's base currency.
+
+    Converted at `rate` (base currency per 1 unit of `currency`), e.g. the rate on a transaction's date. Without one,
+    at the currency's latest rate, which is right for what is held now, such as an account balance.
+    """
     if currency.id == user.base_currency_id:
         return amount
-    return round_money(amount * currency.exchange_rate)
+    return round_money(amount * (currency.exchange_rate if rate is None else rate))
 
 
 class Tagged:

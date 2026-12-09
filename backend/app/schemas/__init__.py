@@ -17,6 +17,7 @@ from .currency import (
     CurrencyUpdate,
     CurrencyRateUpdate,
     CurrencyBulkRateUpdate,
+    ExchangeRateResponse,
 )
 from .product import ProductBase, ProductCreate, ProductResponse, ProductUpdate
 from .product_category import (
@@ -93,6 +94,7 @@ __all__ = [
     "CurrencyUpdate",
     "CurrencyRateUpdate",
     "CurrencyBulkRateUpdate",
+    "ExchangeRateResponse",
     # Product Category Schemas
     "ProductCategoryBase",
     "ProductCategoryCreate",

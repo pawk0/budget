@@ -3,10 +3,11 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Numeric, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from ..utils import utcnow
 from .base import Base, IntPK, Money, Note, Tagged, UserFK, round_money, to_user_currency
+from .exchange_rate import rate_to_base_on
 
 if TYPE_CHECKING:
     from .bank_account import BankAccount
@@ -46,7 +47,9 @@ class ExpensePaymentSplit(Base):
             and self.bank_account.currency_id == base_currency_id
         ):
             return self.amount_in_bank_account_currency
-        return to_user_currency(self.amount_in_transaction_currency, self.expense.transaction_currency, self.user)
+        return to_user_currency(
+            self.amount_in_transaction_currency, self.expense.transaction_currency, self.user, self.expense.rate_to_base
+        )
 
 
 class ExpenseItem(Base):
@@ -71,11 +74,15 @@ class ExpenseItem(Base):
 
     @property
     def unit_price_in_user_currency(self) -> Decimal:
-        return to_user_currency(self.unit_price, self.expense.transaction_currency, self.user)
+        return to_user_currency(
+            self.unit_price, self.expense.transaction_currency, self.user, self.expense.rate_to_base
+        )
 
     @property
     def total_price_in_user_currency(self) -> Decimal:
-        return to_user_currency(self.total_price, self.expense.transaction_currency, self.user)
+        return to_user_currency(
+            self.total_price, self.expense.transaction_currency, self.user, self.expense.rate_to_base
+        )
 
 
 class Expense(Tagged, Base):
@@ -110,6 +117,11 @@ class Expense(Tagged, Base):
     tags: Mapped[list[Tag]] = relationship(back_populates="expenses", secondary="expense_tags")
     liability: Mapped[Liability | None] = relationship(back_populates="expenses")
 
+    if TYPE_CHECKING:
+        # The transaction currency's rate in the user's base currency on the expense date (None: no rate history).
+        # Computed in SQL; see the column_property assigned below the class.
+        rate_to_base: Mapped[Decimal | None]
+
     @property
     def amount_in_transaction_currency(self) -> Decimal:
         """
@@ -130,9 +142,16 @@ class Expense(Tagged, Base):
     def amount_in_user_currency(self) -> Decimal:
         """The sum of the payment splits' amounts in the user's currency, so it agrees with them.
 
-        A split paid from a base-currency account counts what was actually charged, not a conversion at today's rate.
-        With no splits, the items' total is converted at the currency's current exchange rate.
+        A split paid from a base-currency account counts what was actually charged, not a conversion at a rate.
+        With no splits, the items' total is converted at the rate on the expense date.
         """
         if self.expense_payment_splits:
             return sum((split.amount_in_user_currency for split in self.expense_payment_splits), Decimal("0.00"))
-        return to_user_currency(self.amount_in_transaction_currency, self.transaction_currency, self.user)
+        return to_user_currency(
+            self.amount_in_transaction_currency, self.transaction_currency, self.user, self.rate_to_base
+        )
+
+
+Expense.rate_to_base = column_property(
+    rate_to_base_on(Expense.transaction_currency_id, Expense.user_id, Expense.expense_date)
+)

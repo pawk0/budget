@@ -4,7 +4,13 @@ from sqlalchemy import select
 from ...crud import currencies as currency_crud
 from ...dependencies import SessionDep, UserIdDep
 from ...models import Currency
-from ...schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyResponse, CurrencyUpdate
+from ...schemas import (
+    CurrencyBulkRateUpdate,
+    CurrencyCreate,
+    CurrencyResponse,
+    CurrencyUpdate,
+    ExchangeRateResponse,
+)
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/currencies", tags=["currencies"])
@@ -16,7 +22,7 @@ def update_currency_rates(
     user_id: UserIdDep,
     session: SessionDep,
 ):
-    """Update currency exchange rates for multiple currencies, excluding base and custom ones."""
+    """Record exchange rates for multiple currencies, excluding base and custom ones."""
     updated_currencies = currency_crud.update_currency_rates(session, user_id, bulk_update)
     # Read the ids before committing: the commit expires the objects, and touching each one would reload it with
     # its own query. Reload them all in one query instead.
@@ -32,6 +38,12 @@ def update_currency_rates(
 def get_currency(currency_id: int, user_id: UserIdDep, session: SessionDep):
     """Get a specific currency by ID."""
     return currency_crud.get_currency(session, user_id, currency_id)
+
+
+@router.get("/{currency_id}/rates", response_model=list[ExchangeRateResponse])
+def get_currency_rates(currency_id: int, user_id: UserIdDep, session: SessionDep):
+    """A currency's exchange rate history in the base currency, oldest first. Each rate applies until the next."""
+    return currency_crud.get_rate_history(session, user_id, currency_id)
 
 
 @router.get("", response_model=list[CurrencyResponse])

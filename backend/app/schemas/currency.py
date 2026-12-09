@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -86,3 +86,13 @@ class CurrencyRateUpdate(BaseSchema):
 
 class CurrencyBulkRateUpdate(BaseSchema):
     updates: list[CurrencyRateUpdate]
+    rate_date: date | None = Field(
+        default=None, description="Day the rates apply from (default: today). Earlier days keep their own rates."
+    )
+
+
+class ExchangeRateResponse(BaseSchema):
+    rate_date: date
+    rate: EXCHANGE_RATE_FIELD
+    quote_currency_id: int
+    source: str
