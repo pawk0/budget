@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
+from ..enums import AccountKind
 from . import MONETARY_FIELD, NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
@@ -10,6 +11,7 @@ class BankAccountBase(BaseSchema):
     bank_account_group_id: int
     currency_id: int
     name: Annotated[str, Field(min_length=3, max_length=50)]
+    kind: AccountKind = AccountKind.OWN
     note: NOTE_FIELD = ""
     is_included_in_total: bool = True
     is_visible: bool = True
@@ -22,6 +24,7 @@ class BankAccountCreate(BankAccountBase):
                 "bank_account_group_id": 1,
                 "currency_id": 1,
                 "name": "Savings Account",
+                "kind": "own",
                 "note": "Main savings account",
                 "is_included_in_total": True,
                 "is_visible": True,
@@ -45,6 +48,7 @@ class BankAccountResponse(BankAccountBase):
                 "bank_account_group_id": 1,
                 "currency_id": 1,
                 "name": "Savings Account",
+                "kind": "own",
                 "note": "Main savings account",
                 "is_included_in_total": True,
                 "is_visible": True,
@@ -60,6 +64,7 @@ class BankAccountUpdate(BaseUpdateSchema):
     bank_account_group_id: OptionalNotNull[int]
     currency_id: OptionalNotNull[int]
     name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)]
+    kind: OptionalNotNull[AccountKind]
     note: OptionalNotNull[NOTE_FIELD]
 
     is_included_in_total: OptionalNotNull[bool]

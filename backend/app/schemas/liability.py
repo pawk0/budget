@@ -4,14 +4,18 @@ from pydantic import ConfigDict, Field
 
 from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
+INSTALLMENT_COUNT_FIELD = Annotated[int, Field(gt=0)]
+POSITIVE_MONETARY_FIELD = Annotated[MONETARY_FIELD, Field(gt=0)]
+
 
 class LiabilityBase(BaseSchema):
+    bank_account_id: int
     liability_category_id: int
-    transaction_currency_id: int
     product_id: int | None = None
-    name: Annotated[str, Field(min_length=3, max_length=100)]
-    principal_amount: MONETARY_FIELD
-    liability_date: UTC_DATETIME_FIELD
+    principal_amount: POSITIVE_MONETARY_FIELD
+    start_date: UTC_DATETIME_FIELD
+    installment_count: INSTALLMENT_COUNT_FIELD | None = None
+    installment_amount: POSITIVE_MONETARY_FIELD | None = None
     note: NOTE_FIELD = ""
 
 
@@ -19,12 +23,13 @@ class LiabilityCreate(LiabilityBase):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
+                "bank_account_id": 3,
                 "liability_category_id": 1,
-                "transaction_currency_id": 1,
                 "product_id": 1,
-                "name": "iPhone 15 Pro - MediaExpert HP",
                 "principal_amount": "5000.00",
-                "liability_date": "2024-03-15T10:00:00Z",
+                "start_date": "2024-03-15T10:00:00Z",
+                "installment_count": 10,
+                "installment_amount": "500.00",
                 "note": "0% APR over 10 months",
             }
         }
@@ -34,10 +39,9 @@ class LiabilityCreate(LiabilityBase):
 class LiabilityResponse(LiabilityBase):
     id: int
     user_id: int
-    total_disbursed: MONETARY_FIELD
+    total_borrowed: MONETARY_FIELD
     total_repaid: MONETARY_FIELD
-    total_interest: MONETARY_FIELD
-    remaining_balance: MONETARY_FIELD
+    amount_owed: MONETARY_FIELD
     is_settled: bool
 
     model_config = ConfigDict(
@@ -45,17 +49,17 @@ class LiabilityResponse(LiabilityBase):
             "example": {
                 "id": 1,
                 "user_id": 1,
+                "bank_account_id": 3,
                 "liability_category_id": 1,
-                "transaction_currency_id": 1,
                 "product_id": 1,
-                "name": "iPhone 15 Pro - MediaExpert HP",
                 "principal_amount": "5000.00",
-                "liability_date": "2024-03-15T10:00:00Z",
+                "start_date": "2024-03-15T10:00:00Z",
+                "installment_count": 10,
+                "installment_amount": "500.00",
                 "note": "0% APR over 10 months",
-                "total_disbursed": "0.00",
+                "total_borrowed": "5000.00",
                 "total_repaid": "500.00",
-                "total_interest": "0.00",
-                "remaining_balance": "4500.00",
+                "amount_owed": "4500.00",
                 "is_settled": False,
             }
         }
@@ -63,18 +67,19 @@ class LiabilityResponse(LiabilityBase):
 
 
 class LiabilityUpdate(BaseUpdateSchema):
+    bank_account_id: OptionalNotNull[int]
     liability_category_id: OptionalNotNull[int]
-    transaction_currency_id: OptionalNotNull[int]
     product_id: int | None = None
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)]
-    principal_amount: OptionalNotNull[MONETARY_FIELD]
-    liability_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    principal_amount: OptionalNotNull[POSITIVE_MONETARY_FIELD]
+    start_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    installment_count: INSTALLMENT_COUNT_FIELD | None = None
+    installment_amount: POSITIVE_MONETARY_FIELD | None = None
     note: OptionalNotNull[NOTE_FIELD]
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "name": "Updated iPhone 15 Pro - MediaExpert HP",
+                "installment_count": 12,
                 "note": "0% APR over 12 months",
             }
         }

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
-from ..models import Currency, Expense, ExpensePaymentSplit, Liability, Shop
+from ..models import Currency, Expense, ExpensePaymentSplit, Shop
 from ..schemas import ExpenseCreate, ExpenseUpdate
 from .common import apply_update, get_owned, has_related, is_updating, require_ref, updated_value
 
@@ -32,22 +32,17 @@ def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
 
 
 def validate_expense_data(
-    session: Session, user_id: int, shop_id: int, transaction_currency_id: int, liability_id: int | None = None
+    session: Session, user_id: int, shop_id: int, transaction_currency_id: int
 ) -> tuple[Shop, Currency]:
-    """Validate shop, currency and liability belong to user, and that the expense is in the liability's currency."""
+    """Validate shop and currency belong to user."""
     shop = require_ref(session, Shop, user_id, shop_id, "shop")
     currency = require_ref(session, Currency, user_id, transaction_currency_id, "currency")
-    if liability_id is not None:
-        liability = require_ref(session, Liability, user_id, liability_id, "liability")
-        # The liability's totals add the amounts of its expenses as they are, so they must share its currency.
-        if liability.transaction_currency_id != transaction_currency_id:
-            raise InvalidInputError("Expense currency must match the liability's currency")
     return shop, currency
 
 
 def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Expense:
     """Create a new expense for a user."""
-    validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id, expense.liability_id)
+    validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id)
 
     db_expense = Expense(user_id=user_id, **expense.model_dump())
     session.add(db_expense)
@@ -58,13 +53,12 @@ def update_expense(session: Session, user_id: int, expense_id: int, expense_upda
     """Update an expense."""
     db_expense = get_expense(session, user_id, expense_id)
 
-    if is_updating(expense_update, "shop_id", "transaction_currency_id", "liability_id"):
+    if is_updating(expense_update, "shop_id", "transaction_currency_id"):
         validate_expense_data(
             session,
             user_id,
             updated_value(expense_update, db_expense, "shop_id"),
             updated_value(expense_update, db_expense, "transaction_currency_id"),
-            updated_value(expense_update, db_expense, "liability_id"),
         )
 
     # Items and payment splits store amounts in the expense's currency; changing it would silently reinterpret them.

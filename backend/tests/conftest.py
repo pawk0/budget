@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from backend.app.crud.users import build_default_currency
 from backend.app.database import enable_sqlite_foreign_keys
 from backend.app.database import get_session as get_prod_session
+from backend.app.enums import AccountKind
 from backend.app.main import app
 from backend.app.models import (
     AccountGroup,
@@ -185,7 +186,11 @@ class Factory:
         return self.add(AccountGroup(user_id=self.user.id, name=name or self._name("Group")))
 
     def account(
-        self, name: str | None = None, currency: Currency | None = None, group: AccountGroup | None = None
+        self,
+        name: str | None = None,
+        currency: Currency | None = None,
+        group: AccountGroup | None = None,
+        kind: AccountKind = AccountKind.OWN,
     ) -> BankAccount:
         return self.add(
             BankAccount(
@@ -193,6 +198,7 @@ class Factory:
                 bank_account_group_id=(group or self.group()).id,
                 currency_id=self._currency_id(currency),
                 name=name or self._name("Account"),
+                kind=kind,
             )
         )
 
@@ -211,7 +217,6 @@ class Factory:
         category: IncomeCategory | None = None,
         currency: Currency | None = None,
         amount: str = "10.00",
-        liability: Liability | None = None,
     ) -> Income:
         return self.add(
             Income(
@@ -221,33 +226,31 @@ class Factory:
                 transaction_currency_id=self._currency_id(currency),
                 amount_in_transaction_currency=Decimal(amount),
                 amount_in_bank_account_currency=Decimal(amount),
-                liability_id=liability.id if liability else None,
             )
         )
 
-    def transfer(self, source: BankAccount | None = None, destination: BankAccount | None = None) -> Transfer:
+    def transfer(
+        self, source: BankAccount | None = None, destination: BankAccount | None = None, amount: str = "1.00"
+    ) -> Transfer:
         return self.add(
             Transfer(
                 user_id=self.user.id,
                 from_account_id=(source or self.account()).id,
                 to_account_id=(destination or self.account()).id,
-                amount_in_source_currency=Decimal("1.00"),
-                amount_in_destination_currency=Decimal("1.00"),
+                amount_in_source_currency=Decimal(amount),
+                amount_in_destination_currency=Decimal(amount),
             )
         )
 
     def shop(self, name: str | None = None) -> Shop:
         return self.add(Shop(user_id=self.user.id, name=name or self._name("Shop")))
 
-    def expense(
-        self, shop: Shop | None = None, currency: Currency | None = None, liability: Liability | None = None
-    ) -> Expense:
+    def expense(self, shop: Shop | None = None, currency: Currency | None = None) -> Expense:
         return self.add(
             Expense(
                 user_id=self.user.id,
                 shop_id=(shop or self.shop()).id,
                 transaction_currency_id=self._currency_id(currency),
-                liability_id=liability.id if liability else None,
             )
         )
 
@@ -301,13 +304,20 @@ class Factory:
     def liability_category(self, name: str | None = None) -> LiabilityCategory:
         return self.add(LiabilityCategory(user_id=self.user.id, name=name or self._name("Liability category")))
 
-    def liability(self, category: LiabilityCategory | None = None, principal: str = "1000.00") -> Liability:
+    def loan_account(self, currency: Currency | None = None) -> BankAccount:
+        return self.account(self._name("Loan"), currency=currency, kind=AccountKind.LOAN)
+
+    def liability(
+        self,
+        account: BankAccount | None = None,
+        category: LiabilityCategory | None = None,
+        principal: str = "1000.00",
+    ) -> Liability:
         return self.add(
             Liability(
                 user_id=self.user.id,
+                bank_account_id=(account or self.loan_account()).id,
                 liability_category_id=(category or self.liability_category()).id,
-                transaction_currency_id=self.user.base_currency_id,
-                name=self._name("Loan"),
                 principal_amount=Decimal(principal),
             )
         )

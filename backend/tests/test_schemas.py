@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from backend.app.schemas import (
     CurrencyCreate,
-    IncomeUpdate,
+    LiabilityUpdate,
     ShopCreate,
     ShopUpdate,
     TransferCreate,
@@ -36,8 +36,8 @@ class TestUpdateSchemas:
             ShopUpdate.model_validate({"name": None})
 
     def test_null_is_allowed_for_nullable_field(self):
-        assert IncomeUpdate.model_validate({"liability_id": None}).model_dump(exclude_unset=True) == {
-            "liability_id": None
+        assert LiabilityUpdate.model_validate({"product_id": None}).model_dump(exclude_unset=True) == {
+            "product_id": None
         }
 
     def test_unknown_fields_are_ignored(self):

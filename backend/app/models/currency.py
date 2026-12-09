@@ -12,7 +12,6 @@ if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .expense import Expense
     from .income import Income
-    from .liability import Liability
     from .user import User
 
 
@@ -44,4 +43,3 @@ class Currency(Base):
     bank_accounts: Mapped[list[BankAccount]] = relationship(back_populates="currency", passive_deletes="all")
     incomes: Mapped[list[Income]] = relationship(back_populates="transaction_currency", passive_deletes="all")
     expenses: Mapped[list[Expense]] = relationship(back_populates="transaction_currency", passive_deletes="all")
-    liabilities: Mapped[list[Liability]] = relationship(back_populates="transaction_currency", passive_deletes="all")

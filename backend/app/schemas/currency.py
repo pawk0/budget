@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field, StringConstraints
 
+from ..enums import RateSource
 from . import EXCHANGE_RATE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 # Pydantic checks the pattern before applying to_upper, so the pattern accepts either case and
@@ -95,4 +96,4 @@ class ExchangeRateResponse(BaseSchema):
     rate_date: date
     rate: EXCHANGE_RATE_FIELD
     quote_currency_id: int
-    source: str
+    source: RateSource

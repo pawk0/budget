@@ -1,7 +1,7 @@
 from .base import Base
 from .user import User
 from .currency import Currency
-from .exchange_rate import ExchangeRate, RateSource
+from .exchange_rate import ExchangeRate
 from .product import ProductCategory, Product
 from .shop import Shop
 from .bank_account import AccountGroup, BankAccount
@@ -16,7 +16,6 @@ __all__ = [
     "User",
     "Currency",
     "ExchangeRate",
-    "RateSource",
     "ProductCategory",
     "Product",
     "Shop",

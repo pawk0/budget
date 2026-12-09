@@ -1,8 +1,7 @@
 """Stored amounts stay in the currency they were entered in.
 
-A liability's totals add its expenses' and incomes' amounts as they are, so those must share its currency. And an edit
-that moves an amount into another currency (an account's, an expense's, a transaction's account) is refused unless
-the client also sends the amount in the new currency.
+An edit that moves an amount into another currency (an account's, an expense's, a transaction's account) is refused
+unless the client also sends the amount in the new currency.
 """
 
 from datetime import UTC, datetime
@@ -13,20 +12,16 @@ from sqlalchemy.orm import Session
 
 from backend.app.crud.bank_accounts import update_bank_account
 from backend.app.crud.expense_payment_splits import update_expense_payment_split
-from backend.app.crud.expenses import create_expense, update_expense
-from backend.app.crud.incomes import create_income, update_income
-from backend.app.crud.liabilities import update_liability
+from backend.app.crud.expenses import update_expense
+from backend.app.crud.incomes import update_income
 from backend.app.crud.transfers import update_transfer
 from backend.app.exceptions import InvalidInputError
-from backend.app.models import Currency, Liability, User
+from backend.app.models import Currency, User
 from backend.app.schemas import (
     BankAccountUpdate,
-    ExpenseCreate,
     ExpensePaymentSplitUpdate,
     ExpenseUpdate,
-    IncomeCreate,
     IncomeUpdate,
-    LiabilityUpdate,
     TransferUpdate,
 )
 from backend.tests.conftest import Factory
@@ -43,103 +38,6 @@ def assert_refused(action, message: str) -> None:
 @pytest.fixture
 def eur(make: Factory) -> Currency:
     return make.currency("EUR")
-
-
-@pytest.fixture
-def eur_liability(make: Factory, test_user: User, eur: Currency) -> Liability:
-    return make.add(
-        Liability(
-            user_id=test_user.id,
-            liability_category_id=make.liability_category().id,
-            transaction_currency_id=eur.id,
-            name="EUR loan",
-            principal_amount=Decimal("100.00"),
-        )
-    )
-
-
-# Liabilities
-
-
-def test_expense_in_other_currency_cannot_be_linked_to_liability(
-    session: Session, test_user: User, make: Factory, eur_liability: Liability
-):
-    assert test_user.base_currency_id is not None
-    expense = ExpenseCreate(
-        shop_id=make.shop().id,
-        transaction_currency_id=test_user.base_currency_id,
-        liability_id=eur_liability.id,
-        expense_date=NOW,
-    )
-    assert_refused(lambda: create_expense(session, test_user.id, expense), "must match the liability's currency")
-
-
-def test_expense_in_liability_currency_can_be_linked(
-    session: Session, test_user: User, make: Factory, eur: Currency, eur_liability: Liability
-):
-    expense = ExpenseCreate(
-        shop_id=make.shop().id, transaction_currency_id=eur.id, liability_id=eur_liability.id, expense_date=NOW
-    )
-    assert create_expense(session, test_user.id, expense).liability_id == eur_liability.id
-
-
-def test_linking_existing_expense_checks_liability_currency(
-    session: Session, test_user: User, make: Factory, eur_liability: Liability
-):
-    expense = make.expense()  # in the base currency
-    update = ExpenseUpdate.model_validate({"liability_id": eur_liability.id})
-    assert_refused(
-        lambda: update_expense(session, test_user.id, expense.id, update), "must match the liability's currency"
-    )
-
-
-def test_linked_expense_cannot_leave_liability_currency(
-    session: Session, test_user: User, make: Factory, eur: Currency, eur_liability: Liability
-):
-    expense = make.expense(currency=eur, liability=eur_liability)
-    assert test_user.base_currency_id is not None
-    update = ExpenseUpdate.model_validate({"transaction_currency_id": test_user.base_currency_id})
-    assert_refused(
-        lambda: update_expense(session, test_user.id, expense.id, update), "must match the liability's currency"
-    )
-
-
-def test_income_in_other_currency_cannot_be_linked_to_liability(
-    session: Session, test_user: User, make: Factory, eur_liability: Liability
-):
-    assert test_user.base_currency_id is not None
-    income = IncomeCreate(
-        bank_account_id=make.account().id,
-        income_category_id=make.income_category().id,
-        transaction_currency_id=test_user.base_currency_id,
-        liability_id=eur_liability.id,
-        amount_in_transaction_currency=Decimal("400.00"),
-        amount_in_bank_account_currency=Decimal("400.00"),
-        income_date=NOW,
-    )
-    assert_refused(lambda: create_income(session, test_user.id, income), "must match the liability's currency")
-
-
-@pytest.mark.parametrize("linked", ["expense", "income"])
-def test_liability_with_links_cannot_change_currency(
-    session: Session, test_user: User, make: Factory, eur: Currency, eur_liability: Liability, linked: str
-):
-    if linked == "expense":
-        make.expense(currency=eur, liability=eur_liability)
-    else:
-        make.income(currency=eur, liability=eur_liability)
-    assert test_user.base_currency_id is not None
-    update = LiabilityUpdate.model_validate({"transaction_currency_id": test_user.base_currency_id})
-    assert_refused(
-        lambda: update_liability(session, test_user.id, eur_liability.id, update), "has linked expenses or incomes"
-    )
-
-
-def test_unlinked_liability_can_change_currency(session: Session, test_user: User, eur_liability: Liability):
-    assert test_user.base_currency_id is not None
-    update = LiabilityUpdate.model_validate({"transaction_currency_id": test_user.base_currency_id})
-    liability = update_liability(session, test_user.id, eur_liability.id, update)
-    assert liability.transaction_currency_id == test_user.base_currency_id
 
 
 # Bank accounts and expenses

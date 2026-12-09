@@ -7,8 +7,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..enums import RateSource
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import Currency, ExchangeRate, RateSource, User
+from ..models import Currency, ExchangeRate, User
 from ..models.exchange_rate import BUDGET_RATE_SOURCES
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
@@ -251,9 +252,6 @@ def delete_currency(session: Session, user_id: int, currency_id: int) -> None:
     # Check for associated expenses
     if has_related(session, Currency.expenses, currency.id):
         raise InvalidInputError("Cannot delete currency that has associated expense transactions")
-
-    if has_related(session, Currency.liabilities, currency.id):
-        raise InvalidInputError("Cannot delete currency that has associated liabilities")
 
     session.delete(currency)
 

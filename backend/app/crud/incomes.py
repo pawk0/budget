@@ -3,8 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..exceptions import InvalidInputError
-from ..models import BankAccount, Currency, Income, IncomeCategory, Liability
+from ..models import BankAccount, Currency, Income, IncomeCategory
 from ..schemas import IncomeCreate, IncomeUpdate
 from .common import (
     apply_update,
@@ -43,19 +42,11 @@ def validate_income_data(
     bank_account_id: int,
     income_category_id: int,
     transaction_currency_id: int,
-    liability_id: int | None = None,
 ) -> tuple[BankAccount, IncomeCategory, Currency]:
-    """Validate bank account, income category, currency and liability belong to user.
-
-    The income must be in the liability's currency: the liability's totals add its incomes' amounts as they are.
-    """
+    """Validate bank account, income category and currency belong to user."""
     bank_account = require_ref(session, BankAccount, user_id, bank_account_id, "bank account")
     income_category = require_ref(session, IncomeCategory, user_id, income_category_id, "income category")
     currency = require_ref(session, Currency, user_id, transaction_currency_id, "currency")
-    if liability_id is not None:
-        liability = require_ref(session, Liability, user_id, liability_id, "liability")
-        if liability.transaction_currency_id != transaction_currency_id:
-            raise InvalidInputError("Income currency must match the liability's currency")
     return bank_account, income_category, currency
 
 
@@ -67,7 +58,6 @@ def create_income(session: Session, user_id: int, income: IncomeCreate) -> Incom
         income.bank_account_id,
         income.income_category_id,
         income.transaction_currency_id,
-        income.liability_id,
     )
 
     db_income = Income(user_id=user_id, **income.model_dump())
@@ -79,14 +69,13 @@ def update_income(session: Session, user_id: int, income_id: int, income_update:
     """Update an income."""
     db_income = get_income(session, user_id, income_id)
 
-    if is_updating(income_update, "bank_account_id", "income_category_id", "transaction_currency_id", "liability_id"):
+    if is_updating(income_update, "bank_account_id", "income_category_id", "transaction_currency_id"):
         bank_account, _, currency = validate_income_data(
             session,
             user_id,
             updated_value(income_update, db_income, "bank_account_id"),
             updated_value(income_update, db_income, "income_category_id"),
             updated_value(income_update, db_income, "transaction_currency_id"),
-            updated_value(income_update, db_income, "liability_id"),
         )
         require_amount_on_currency_change(
             income_update,

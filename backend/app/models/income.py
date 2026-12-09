@@ -12,7 +12,6 @@ from .exchange_rate import rate_to_base_on
 if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .currency import Currency
-    from .liability import Liability
     from .tag import Tag
     from .user import User
 
@@ -55,10 +54,6 @@ class Income(Tagged, Base):
     amount_in_bank_account_currency: Mapped[Money] = mapped_column(doc="Income amount in bank account currency")
     income_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Date the income was received")
     note: Mapped[Note]
-    liability_id: Mapped[int | None] = mapped_column(
-        ForeignKey("liabilities.id", ondelete="SET NULL"),
-        doc="Links this income (disbursement) to a liability",
-    )
 
     # Relationships:
     user: Mapped[User] = relationship(back_populates="incomes")
@@ -66,7 +61,6 @@ class Income(Tagged, Base):
     income_category: Mapped[IncomeCategory] = relationship(back_populates="incomes")
     transaction_currency: Mapped[Currency] = relationship(back_populates="incomes")
     tags: Mapped[list[Tag]] = relationship(back_populates="incomes", secondary="income_tags")
-    liability: Mapped[Liability | None] = relationship(back_populates="incomes")
 
     if TYPE_CHECKING:
         # The transaction currency's rate in the user's base currency on the income date (None for the base currency).
