@@ -27,6 +27,11 @@ class ExpensePaymentSplit(Base):
     amount_in_transaction_currency: Mapped[Money] = mapped_column(doc="Split amount in transaction currency")
     amount_in_bank_account_currency: Mapped[Money] = mapped_column(doc="Split amount in bank account's currency")
 
+    # One split per account per expense.
+    __table_args__ = (
+        UniqueConstraint("expense_id", "bank_account_id", name="uq_expense_payment_split_expense_bank_account"),
+    )
+
     # Relationships
     user: Mapped[User] = relationship(back_populates="expense_payment_splits")
     expense: Mapped[Expense] = relationship(back_populates="expense_payment_splits")

@@ -11,7 +11,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 
+from backend.app.models import ExpenseItem, ExpensePaymentSplit
 from backend.tests.conftest import Factory
 
 
@@ -94,6 +96,31 @@ def test_each_product_or_account_once_per_expense(client: TestClient, make: Fact
     url = f"{children_url(expense.id, child)}/{other['id']}"
     assert client.patch(url, json={child.ref: body[child.ref]}).status_code == 400
     assert client.patch(url, json={child.ref: other[child.ref]}).status_code == 200
+
+
+def test_database_keeps_each_product_or_account_once_per_expense(make: Factory, child: Child):
+    expense = make.expense()
+    duplicate: ExpenseItem | ExpensePaymentSplit
+    if child.path == "items":
+        item = make.expense_item(expense)
+        duplicate = ExpenseItem(
+            user_id=item.user_id,
+            expense_id=expense.id,
+            product_id=item.product_id,
+            quantity=Decimal("1"),
+            unit_price=Decimal("1.00"),
+        )
+    else:
+        split = make.payment_split(expense)
+        duplicate = ExpensePaymentSplit(
+            user_id=split.user_id,
+            expense_id=expense.id,
+            bank_account_id=split.bank_account_id,
+            amount_in_transaction_currency=Decimal("1.00"),
+            amount_in_bank_account_currency=Decimal("1.00"),
+        )
+    with pytest.raises(IntegrityError):
+        make.add(duplicate)
 
 
 def test_reference_must_be_own_existing_row(client: TestClient, make: Factory, make_other: Factory, child: Child):

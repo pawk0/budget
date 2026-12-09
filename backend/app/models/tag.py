@@ -12,30 +12,38 @@ if TYPE_CHECKING:
     from .user import User
 
 
+# Association tables. Their composite primary key keeps each pair unique; rows go with the tag or the tagged row,
+# also when the database deletes those itself (e.g. through the cascade from users).
+
+
 class IncomeTag(Base):
     __tablename__ = "income_tags"
-    income_id: Mapped[int] = mapped_column(ForeignKey("incomes.id"), primary_key=True, doc="Reference to the income")
-    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
-
-    __table_args__ = (UniqueConstraint("income_id", "tag_id", name="uq_income_tag_incomeid_tagid"),)
+    income_id: Mapped[int] = mapped_column(
+        ForeignKey("incomes.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the income"
+    )
+    tag_id: Mapped[int] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the tag"
+    )
 
 
 class TransferTag(Base):
     __tablename__ = "transfer_tags"
     transfer_id: Mapped[int] = mapped_column(
-        ForeignKey("transfers.id"), primary_key=True, doc="Reference to the transfer"
+        ForeignKey("transfers.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the transfer"
     )
-    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
-
-    __table_args__ = (UniqueConstraint("transfer_id", "tag_id", name="uq_transfer_tag_transferid_tagid"),)
+    tag_id: Mapped[int] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the tag"
+    )
 
 
 class ExpenseTag(Base):
     __tablename__ = "expense_tags"
-    expense_id: Mapped[int] = mapped_column(ForeignKey("expenses.id"), primary_key=True, doc="Reference to the expense")
-    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id"), primary_key=True, doc="Reference to the tag")
-
-    __table_args__ = (UniqueConstraint("expense_id", "tag_id", name="uq_expense_tag_expenseid_tagid"),)
+    expense_id: Mapped[int] = mapped_column(
+        ForeignKey("expenses.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the expense"
+    )
+    tag_id: Mapped[int] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, doc="Reference to the tag"
+    )
 
 
 class Tag(Base):
