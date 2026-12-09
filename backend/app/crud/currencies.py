@@ -72,9 +72,7 @@ def _rate_as_of(series: list[tuple[date, Decimal]], day: date) -> Decimal:
     return series[max(index - 1, 0)][1]
 
 
-def derive_rates_for_new_base(
-    session: Session, user_id: int, old_base: Currency, new_base: Currency, today: date
-) -> None:
+def derive_rates_for_new_base(session: Session, user_id: int, old_base: Currency, new_base: Currency) -> None:
     """Add every currency's rate history in `new_base`, computed from the history in `old_base`.
 
     Run before the base currency changes. Rates are added, never rewritten: the history in `old_base` stays, and a
@@ -94,8 +92,10 @@ def derive_rates_for_new_base(
         by_currency[row.currency_id][row.rate_date] = row.rate  # The latest written rate of a day wins
     series = {currency_id: sorted(rates.items()) for currency_id, rates in by_currency.items()}
 
-    # How much of the old base one unit of the new base was worth, day by day. Without history, its latest rate.
-    new_base_series = series.pop(new_base.id, None) or [(today, new_base.exchange_rate)]
+    # How much of the old base one unit of the new base was worth, day by day.
+    new_base_series = series.pop(new_base.id, None)
+    if new_base_series is None:
+        raise ValueError(f"No exchange rate history for {new_base.iso_code} in {old_base.iso_code}")
     new_base_days = [day for day, _ in new_base_series]
     # The old base is worth exactly 1 of itself on every day.
     series[old_base.id] = [(new_base_days[0], Decimal(1))]

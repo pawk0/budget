@@ -111,15 +111,17 @@ def round_money(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.00"), rounding=ROUND_HALF_UP)
 
 
-def to_user_currency(amount: Decimal, currency: Currency, user: User, rate: Decimal | None = None) -> Decimal:
-    """`amount`, given in `currency`, in the user's base currency.
+def to_user_currency(amount: Decimal, currency: Currency, user: User, rate: Decimal | None) -> Decimal:
+    """`amount`, given in `currency`, in the user's base currency at `rate` (base currency per 1 unit of `currency`).
 
-    Converted at `rate` (base currency per 1 unit of `currency`), e.g. the rate on a transaction's date. Without one,
-    at the currency's latest rate, which is right for what is held now, such as an account balance.
+    A transaction passes the rate of its day; what is held now, such as an account balance, the latest rate.
+    Every currency other than the base one has a rate history, so a missing rate is a bug and raises.
     """
     if currency.id == user.base_currency_id:
         return amount
-    return round_money(amount * (currency.exchange_rate if rate is None else rate))
+    if rate is None:
+        raise ValueError(f"No exchange rate for {currency.iso_code} in the user's base currency")
+    return round_money(amount * rate)
 
 
 class Tagged:

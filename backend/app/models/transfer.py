@@ -48,8 +48,8 @@ class Transfer(Tagged, Base):
     tags: Mapped[list[Tag]] = relationship(back_populates="transfers", secondary="transfer_tags")
 
     if TYPE_CHECKING:
-        # The source account currency's rate in the user's base currency on the transfer date (None: no rate
-        # history). Computed in SQL; see the column_property assigned in bank_account.py, where BankAccount exists.
+        # The source account currency's rate in the user's base currency on the transfer date (None for the base
+        # currency). Computed in SQL; see the column_property assigned in bank_account.py, where BankAccount exists.
         rate_to_base: Mapped[Decimal | None]
 
     @property

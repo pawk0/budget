@@ -17,6 +17,7 @@ from backend.app.models import (
     BankAccount,
     Base,
     Currency,
+    ExchangeRate,
     Expense,
     ExpenseItem,
     ExpensePaymentSplit,
@@ -32,6 +33,7 @@ from backend.app.models import (
     User,
 )
 from backend.app.security import create_access_token, get_password_hash
+from backend.app.utils import utcnow
 
 # Configurable test credentials
 TEST_USER_LOGIN = "testuser"
@@ -89,6 +91,33 @@ def make_user(session: Session, login: str, password_hash: str) -> User:
     session.commit()
     session.refresh(user)
     return user
+
+
+def add_currency(
+    session: Session, user: User, iso_code: str, rate: str, name: str | None = None, is_custom: bool = False
+) -> Currency:
+    """A currency with its first rate in the user's base currency, as creating one through the API records it."""
+    assert user.base_currency_id is not None
+    currency = Currency(
+        user_id=user.id,
+        name=name or f"{iso_code} currency",
+        iso_code=iso_code,
+        exchange_rate=Decimal(rate),
+        is_custom=is_custom,
+    )
+    session.add(currency)
+    session.flush()
+    session.add(
+        ExchangeRate(
+            user_id=user.id,
+            currency_id=currency.id,
+            quote_currency_id=user.base_currency_id,
+            rate_date=utcnow().date(),
+            rate=Decimal(rate),
+        )
+    )
+    session.commit()
+    return currency
 
 
 def auth_headers(user: User) -> dict[str, str]:
@@ -150,15 +179,7 @@ class Factory:
         return self.user.base_currency_id
 
     def currency(self, iso_code: str = "EUR", rate: str = "4", is_custom: bool = False) -> Currency:
-        return self.add(
-            Currency(
-                user_id=self.user.id,
-                name=f"{iso_code} currency",
-                iso_code=iso_code,
-                exchange_rate=Decimal(rate),
-                is_custom=is_custom,
-            )
-        )
+        return add_currency(self.session, self.user, iso_code, rate, is_custom=is_custom)
 
     def group(self, name: str | None = None) -> AccountGroup:
         return self.add(AccountGroup(user_id=self.user.id, name=name or self._name("Group")))

@@ -75,7 +75,7 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
 
         # Rate history in the new base, so recorded amounts keep converting at the rates of their day
         if db_user.base_currency is not None:
-            derive_rates_for_new_base(session, db_user.id, db_user.base_currency, new_base_currency, utcnow().date())
+            derive_rates_for_new_base(session, db_user.id, db_user.base_currency, new_base_currency)
 
         # Recalculate exchange rates of all user currencies
         new_base_currency_rate_to_old = new_base_currency.exchange_rate

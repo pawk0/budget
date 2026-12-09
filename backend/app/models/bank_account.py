@@ -77,7 +77,7 @@ class BankAccount(Base):
 
     @property
     def balance_in_user_currency(self) -> Decimal:
-        return to_user_currency(self.balance, self.currency, self.user)
+        return to_user_currency(self.balance, self.currency, self.user, self.currency.exchange_rate)
 
 
 # Balance in the account's own currency: incomes and incoming transfers minus expense splits and outgoing transfers.

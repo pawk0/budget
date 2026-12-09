@@ -118,7 +118,7 @@ class Expense(Tagged, Base):
     liability: Mapped[Liability | None] = relationship(back_populates="expenses")
 
     if TYPE_CHECKING:
-        # The transaction currency's rate in the user's base currency on the expense date (None: no rate history).
+        # The transaction currency's rate in the user's base currency on the expense date (None for the base currency).
         # Computed in SQL; see the column_property assigned below the class.
         rate_to_base: Mapped[Decimal | None]
 

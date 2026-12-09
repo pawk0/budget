@@ -197,3 +197,12 @@ def test_changing_base_currency_keeps_rates_of_the_day(
     assert client.patch("/api/users/me", json={"base_currency_id": pln_id}).status_code == 200
     assert in_base(session, january) == Decimal("400.00")
     assert in_base(session, march) == Decimal("450.00")
+
+
+def test_currency_without_rate_history_is_an_error(session: Session, make: Factory, test_user: User):
+    # Currencies get their first rate when created through the API; one without any has no fallback.
+    bare = make.add(Currency(user_id=test_user.id, name="Bare", iso_code="BAR", exchange_rate=Decimal("2")))
+    income = income_on(make, bare, JAN)
+
+    with pytest.raises(ValueError, match="No exchange rate for BAR"):
+        in_base(session, income)

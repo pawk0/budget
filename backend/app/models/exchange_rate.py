@@ -71,7 +71,7 @@ def rate_to_base_on(
     """SQL for a `column_property`: the rate of `currency_id` in the user's base currency on the day of `moment`.
 
     That is the latest rate dated on or before that day; for a day before the first recorded rate, the first one.
-    NULL when the currency has no rates in the base currency (then callers use the currency's latest rate).
+    NULL for the base currency itself, which has no rates in itself.
     The day is taken in UTC.
     """
     day = func.date(moment)
