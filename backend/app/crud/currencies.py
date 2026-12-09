@@ -7,8 +7,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..enums import RateSource
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import Currency, ExchangeRate, RateSource, User
+from ..models import Currency, ExchangeRate, User
 from ..models.exchange_rate import BUDGET_RATE_SOURCES
 from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow

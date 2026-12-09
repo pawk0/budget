@@ -3,6 +3,13 @@
 from enum import StrEnum
 
 
+class RateSource(StrEnum):
+    """Where an exchange rate comes from; see ExchangeRate."""
+
+    MANUAL = "manual"  # Entered by the user
+    DERIVED = "derived"  # Computed from other rates when the user changed their base currency
+
+
 class AccountKind(StrEnum):
     """Whether an account holds the user's own money or tracks what they owe on a loan.
 

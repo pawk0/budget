@@ -1,6 +1,5 @@
 from datetime import date, datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -16,6 +15,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, QueryableAttribute, mapped_column, relationship
 
+from ..enums import RateSource
 from ..utils import utcnow
 from .base import Base, IntPK, UserFK
 from .user import User
@@ -24,11 +24,6 @@ if TYPE_CHECKING:
     from .currency import Currency
 
 RATE_TYPE = Numeric(15, 8)
-
-
-class RateSource(StrEnum):
-    MANUAL = "manual"  # Entered by the user
-    DERIVED = "derived"  # Computed from other rates when the user changed their base currency
 
 
 # The sources budget amounts are converted with. A rate series kept for another purpose gets a source not listed here.
