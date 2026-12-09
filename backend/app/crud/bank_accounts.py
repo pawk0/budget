@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, undefer
 
+from ..enums import AccountKind
 from ..exceptions import InvalidInputError
 from ..models import AccountGroup, BankAccount, Currency
 from ..schemas import BankAccountCreate, BankAccountUpdate
@@ -63,6 +64,9 @@ def update_bank_account(
     if account_update.name is not None:
         ensure_unique(session, BankAccount, user_id, DUPLICATE_NAME, exclude_id=account_id, name=account_update.name)
 
+    if updated_value(account_update, db_account, "kind") != AccountKind.LOAN and db_account.liability is not None:
+        raise InvalidInputError("Cannot change the kind of a loan account that has a liability")
+
     # The account's transactions store amounts in its currency; changing it would silently reinterpret its balance.
     if updated_value(account_update, db_account, "currency_id") != db_account.currency_id and _has_transactions(
         session, db_account.id
@@ -96,5 +100,8 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
 
     if has_related(session, BankAccount.expense_payment_splits, db_account.id):
         raise InvalidInputError("Cannot delete bank account that has expense transactions")
+
+    if db_account.liability is not None:
+        raise InvalidInputError("Cannot delete bank account that has a liability")
 
     session.delete(db_account)

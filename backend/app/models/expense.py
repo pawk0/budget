@@ -12,7 +12,6 @@ from .exchange_rate import rate_to_base_on
 if TYPE_CHECKING:
     from .bank_account import BankAccount
     from .currency import Currency
-    from .liability import Liability
     from .product import Product
     from .shop import Shop
     from .tag import Tag
@@ -97,10 +96,6 @@ class Expense(Tagged, Base):
     )
     expense_date: Mapped[datetime] = mapped_column(default=utcnow, doc="Date of the expense")
     note: Mapped[Note]
-    liability_id: Mapped[int | None] = mapped_column(
-        ForeignKey("liabilities.id", ondelete="SET NULL"),
-        doc="Links this expense (installment/repayment) to a liability",
-    )
 
     # Relationships
     user: Mapped[User] = relationship(back_populates="expenses")
@@ -115,7 +110,6 @@ class Expense(Tagged, Base):
         cascade="all, delete-orphan",  # Delete splits when expense is deleted
     )
     tags: Mapped[list[Tag]] = relationship(back_populates="expenses", secondary="expense_tags")
-    liability: Mapped[Liability | None] = relationship(back_populates="expenses")
 
     if TYPE_CHECKING:
         # The transaction currency's rate in the user's base currency on the expense date (None for the base currency).

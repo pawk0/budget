@@ -10,7 +10,6 @@ from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUp
 class ExpenseBase(BaseSchema):
     shop_id: int
     transaction_currency_id: int
-    liability_id: int | None = None
     expense_date: UTC_DATETIME_FIELD
     note: NOTE_FIELD = ""
 
@@ -55,7 +54,6 @@ class ExpenseResponse(ExpenseBase):
 class ExpenseUpdate(BaseUpdateSchema):
     shop_id: OptionalNotNull[int]
     transaction_currency_id: OptionalNotNull[int]
-    liability_id: int | None = None
     expense_date: OptionalNotNull[UTC_DATETIME_FIELD]
     note: OptionalNotNull[NOTE_FIELD]
 

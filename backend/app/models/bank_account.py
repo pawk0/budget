@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import ForeignKey, Numeric, String, UniqueConstraint, select, type_coerce
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
+from ..enums import AccountKind
 from ..utils import utcnow
 from .base import Base, IntPK, Note, UserFK, money_sum, to_user_currency
 from .exchange_rate import rate_to_base_on
@@ -14,6 +15,7 @@ from .transfer import Transfer
 
 if TYPE_CHECKING:
     from .currency import Currency
+    from .liability import Liability
     from .user import User
 
 
@@ -42,6 +44,7 @@ class BankAccount(Base):
         ForeignKey("currencies.id", ondelete="RESTRICT"), doc="Currency of the bank account"
     )
     name: Mapped[str] = mapped_column(String(50), doc="Bank account name")
+    kind: Mapped[str] = mapped_column(String(10), default=AccountKind.OWN, doc="OWN or LOAN; see AccountKind")
     note: Mapped[Note]
     is_included_in_total: Mapped[bool] = mapped_column(default=True, doc="Include in total calculations")
     is_visible: Mapped[bool] = mapped_column(default=True, doc="Visibility status of the account")
@@ -70,6 +73,7 @@ class BankAccount(Base):
     expense_payment_splits: Mapped[list[ExpensePaymentSplit]] = relationship(
         back_populates="bank_account", passive_deletes="all"
     )
+    liability: Mapped[Liability | None] = relationship(back_populates="bank_account", passive_deletes="all")
 
     if TYPE_CHECKING:
         # Computed in SQL; see the column_property assigned below the class.

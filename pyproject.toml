@@ -96,5 +96,5 @@ layers = [
     "security",
     "database",
     "models | schemas",
-    "config | exceptions | utils",
+    "config | enums | exceptions | utils",
 ]

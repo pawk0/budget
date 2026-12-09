@@ -64,7 +64,6 @@ RESOURCES = [
             "amount_in_transaction_currency": "200.00",
             "amount_in_bank_account_currency": "200.00",
             "income_date": NOW,
-            "liability_id": f.liability().id,
         },
         {"amount_in_transaction_currency": "250.00"},
     ),
@@ -85,21 +84,21 @@ RESOURCES = [
             "shop_id": f.shop().id,
             "transaction_currency_id": f.user.base_currency_id,
             "expense_date": NOW,
-            "liability_id": f.liability().id,
         },
         {"note": "Updated"},
     ),
     Resource(
         "/api/liabilities",
         lambda f: {
+            "bank_account_id": f.loan_account().id,
             "liability_category_id": f.liability_category().id,
-            "transaction_currency_id": f.user.base_currency_id,
             "product_id": f.product().id,
-            "name": "Laptop",
             "principal_amount": "5000.00",
-            "liability_date": NOW,
+            "start_date": NOW,
+            "installment_count": 10,
+            "installment_amount": "500.00",
         },
-        {"name": "Renamed"},
+        {"principal_amount": "4000.00", "installment_count": 8},
     ),
 ]
 BY_PATH = {r.path: r for r in RESOURCES}
@@ -108,15 +107,13 @@ UNIQUE = [r for r in RESOURCES if r.unique]
 REFERENCES = {
     "/api/bank-accounts": ["bank_account_group_id", "currency_id"],
     "/api/products": ["product_category_id"],
-    "/api/incomes": ["bank_account_id", "income_category_id", "transaction_currency_id", "liability_id"],
+    "/api/incomes": ["bank_account_id", "income_category_id", "transaction_currency_id"],
     "/api/transfers": ["from_account_id", "to_account_id"],
-    "/api/expenses": ["shop_id", "transaction_currency_id", "liability_id"],
-    "/api/liabilities": ["liability_category_id", "transaction_currency_id", "product_id"],
+    "/api/expenses": ["shop_id", "transaction_currency_id"],
+    "/api/liabilities": ["bank_account_id", "liability_category_id", "product_id"],
 }
 # References that may be left out or cleared again.
 OPTIONAL_REFERENCES = [
-    ("/api/incomes", "liability_id"),
-    ("/api/expenses", "liability_id"),
     ("/api/liabilities", "product_id"),
 ]
 
@@ -243,6 +240,7 @@ def test_optional_reference_can_be_left_out_and_cleared(client: TestClient, make
     assert response.status_code == 200
     assert response.json()[field] is None
 
+    body = resource.create(make)  # fresh referenced rows: a liability's loan account takes one liability only
     del body[field]
     assert post(client, resource, body)[field] is None
 

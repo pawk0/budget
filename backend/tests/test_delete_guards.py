@@ -17,7 +17,7 @@ from backend.app.crud.product_categories import delete_product_category
 from backend.app.crud.products import delete_product
 from backend.app.crud.shops import delete_shop
 from backend.app.exceptions import InvalidInputError
-from backend.app.models import ExpenseItem, ExpensePaymentSplit, Liability, LiabilityCategory, Transfer, User
+from backend.app.models import ExpenseItem, ExpensePaymentSplit, Transfer, User
 from backend.app.schemas import CurrencyUpdate
 from backend.tests.conftest import Factory
 
@@ -70,6 +70,12 @@ def test_bank_account_with_expense_split(session: Session, test_user: User, make
     assert_refused(lambda: delete_bank_account(session, test_user.id, account.id), "has expense transactions")
 
 
+def test_loan_account_with_liability(session: Session, test_user: User, make: Factory):
+    account = make.loan_account()
+    make.liability(account)
+    assert_refused(lambda: delete_bank_account(session, test_user.id, account.id), "has a liability")
+
+
 def test_currency_with_bank_account(session: Session, test_user: User, make: Factory):
     currency = make.currency()
     make.account(currency=currency)
@@ -86,20 +92,6 @@ def test_currency_with_expense(session: Session, test_user: User, make: Factory)
     currency = make.currency()
     make.expense(currency=currency)
     assert_refused(lambda: delete_currency(session, test_user.id, currency.id), "associated expense transactions")
-
-
-def test_currency_with_liability(session: Session, test_user: User, make: Factory):
-    currency = make.currency()
-    make.add(
-        Liability(
-            user_id=test_user.id,
-            liability_category_id=make.liability_category().id,
-            transaction_currency_id=currency.id,
-            name="Loan",
-            principal_amount=Decimal("100.00"),
-        )
-    )
-    assert_refused(lambda: delete_currency(session, test_user.id, currency.id), "associated liabilities")
 
 
 @pytest.mark.parametrize("linked", ["income", "expense", "bank_account"])
@@ -138,16 +130,8 @@ def test_income_category_with_subcategory(session: Session, test_user: User, mak
 
 
 def test_liability_category_with_liability(session: Session, test_user: User, make: Factory):
-    category = make.add(LiabilityCategory(user_id=test_user.id, name="Loans"))
-    make.add(
-        Liability(
-            user_id=test_user.id,
-            liability_category_id=category.id,
-            transaction_currency_id=test_user.base_currency_id,
-            name="Loan",
-            principal_amount=Decimal("100.00"),
-        )
-    )
+    category = make.liability_category()
+    make.liability(category=category)
     assert_refused(lambda: delete_liability_category(session, test_user.id, category.id), "has associated liabilities")
 
 
