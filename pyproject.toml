@@ -73,9 +73,9 @@ ignore = ["B008"]
 [tool.pyrefly]
 project-includes = ["backend"]
 search-path = ["."]
-# Errors that existed when pyrefly was adopted; only new errors fail the check.
-# Regenerate after fixing some: `uv run pyrefly check --update-baseline`
-baseline = "pyrefly-baseline.json"
+preset = "strict"
+# Warnings (e.g. deprecated APIs) fail the check too, not only errors.
+min-severity = "warn"
 
 [tool.importlinter]
 root_packages = ["backend"]

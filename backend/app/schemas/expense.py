@@ -57,10 +57,10 @@ class ExpenseResponse(ExpenseBase):
 
 
 class ExpenseUpdate(BaseUpdateSchema):
-    shop_id: OptionalNotNull[int]
-    transaction_currency_id: OptionalNotNull[int]
-    expense_date: OptionalNotNull[UTC_DATETIME_FIELD]
-    note: OptionalNotNull[NOTE_FIELD]
+    shop_id: OptionalNotNull[int] = None
+    transaction_currency_id: OptionalNotNull[int] = None
+    expense_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
 
@@ -106,9 +106,9 @@ class ExpensePaymentSplitResponse(ExpensePaymentSplitBase):
 
 
 class ExpensePaymentSplitUpdate(BaseUpdateSchema):
-    bank_account_id: OptionalNotNull[int]
-    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
-    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
+    bank_account_id: OptionalNotNull[int] = None
+    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD] = None
+    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -160,8 +160,8 @@ class ExpenseItemResponse(ExpenseItemBase):
 
 
 class ExpenseItemUpdate(BaseUpdateSchema):
-    product_id: OptionalNotNull[int]
-    quantity: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4)]
-    unit_price: OptionalNotNull[MONETARY_FIELD]
+    product_id: OptionalNotNull[int] = None
+    quantity: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4)] = None
+    unit_price: OptionalNotNull[MONETARY_FIELD] = None
 
     model_config = ConfigDict(json_schema_extra={"example": {"quantity": "3.000", "unit_price": "3.99"}})

@@ -61,14 +61,14 @@ class BankAccountResponse(BankAccountBase):
 
 
 class BankAccountUpdate(BaseUpdateSchema):
-    bank_account_group_id: OptionalNotNull[int]
-    currency_id: OptionalNotNull[int]
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)]
-    kind: OptionalNotNull[AccountKind]
-    note: OptionalNotNull[NOTE_FIELD]
+    bank_account_group_id: OptionalNotNull[int] = None
+    currency_id: OptionalNotNull[int] = None
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)] = None
+    kind: OptionalNotNull[AccountKind] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
-    is_included_in_total: OptionalNotNull[bool]
-    is_visible: OptionalNotNull[bool]
+    is_included_in_total: OptionalNotNull[bool] = None
+    is_visible: OptionalNotNull[bool] = None
 
     model_config = ConfigDict(
         json_schema_extra={

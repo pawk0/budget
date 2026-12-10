@@ -1,7 +1,11 @@
 from decimal import Decimal
 
+from fastapi.testclient import TestClient
 
-def test_balances_across_currencies(client, test_user):
+from backend.app.models import User
+
+
+def test_balances_across_currencies(client: TestClient, test_user: User):
     # 1. Setup Currencies
     # User base currency is PLN (created in test_user fixture)
     # Create USD

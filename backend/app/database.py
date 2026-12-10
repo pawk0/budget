@@ -1,7 +1,9 @@
 from collections.abc import Generator
 
 from sqlalchemy import Engine, create_engine, event
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import ConnectionPoolEntry
 
 from .config import DATABASE_URL
 from .models import Base
@@ -11,7 +13,7 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
     """SQLite leaves foreign key enforcement off unless each connection turns it on."""
 
     @event.listens_for(engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
+    def set_sqlite_pragma(dbapi_connection: DBAPIConnection, connection_record: ConnectionPoolEntry) -> None:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()

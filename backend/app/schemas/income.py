@@ -55,13 +55,13 @@ class IncomeResponse(IncomeBase):
 
 
 class IncomeUpdate(BaseUpdateSchema):
-    bank_account_id: OptionalNotNull[int]
-    income_category_id: OptionalNotNull[int]
-    transaction_currency_id: OptionalNotNull[int]
-    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD]
-    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD]
-    income_date: OptionalNotNull[UTC_DATETIME_FIELD]
-    note: OptionalNotNull[NOTE_FIELD]
+    bank_account_id: OptionalNotNull[int] = None
+    income_category_id: OptionalNotNull[int] = None
+    transaction_currency_id: OptionalNotNull[int] = None
+    amount_in_transaction_currency: OptionalNotNull[MONETARY_FIELD] = None
+    amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD] = None
+    income_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={

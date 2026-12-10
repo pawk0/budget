@@ -1,7 +1,10 @@
 from fastapi import status
+from fastapi.testclient import TestClient
+
+from backend.app.models import User
 
 
-def test_delete_in_dependency_order(client, test_user):
+def test_delete_in_dependency_order(client: TestClient, test_user: User):
     # 1. Setup
     response = client.post("/api/account-groups", json={"name": "Temp Group"})
     group_id = response.json()["id"]

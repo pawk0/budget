@@ -4,6 +4,8 @@ A product is identified by its name, package size and unit; a barcode, when it h
 the package size and unit). A product used in an expense cannot be deleted; see test_delete_guards.py.
 """
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,12 +13,12 @@ from backend.tests.conftest import Factory
 
 
 @pytest.fixture
-def product(make: Factory) -> dict:
+def product(make: Factory) -> dict[str, Any]:
     """Body of a product in a category of the test user's."""
     return {"name": "Milk", "barcode": "5901234", "product_category_id": make.product_category().id, "unit": "L"}
 
 
-def create(client: TestClient, body: dict):
+def create(client: TestClient, body: dict[str, Any]):
     return client.post("/api/products", json=body)
 
 
@@ -30,7 +32,7 @@ def create(client: TestClient, body: dict):
         {"name": "Water", "unit": "pcs"},  # same barcode, other unit
     ],
 )
-def test_distinct_products(client: TestClient, product: dict, change: dict):
+def test_distinct_products(client: TestClient, product: dict[str, Any], change: dict[str, Any]):
     assert create(client, product).status_code == 201
     assert create(client, {**product, **change}).status_code == 201
 
@@ -44,7 +46,7 @@ def test_distinct_products(client: TestClient, product: dict, change: dict):
         {"name": "Water"},  # same barcode, size and unit
     ],
 )
-def test_duplicate_products(client: TestClient, product: dict, change: dict):
+def test_duplicate_products(client: TestClient, product: dict[str, Any], change: dict[str, Any]):
     assert create(client, product).status_code == 201
 
     response = create(client, {**product, **change})
@@ -52,12 +54,12 @@ def test_duplicate_products(client: TestClient, product: dict, change: dict):
     assert "already exists" in response.json()["detail"]
 
 
-def test_products_without_barcode_do_not_clash_on_it(client: TestClient, product: dict):
+def test_products_without_barcode_do_not_clash_on_it(client: TestClient, product: dict[str, Any]):
     assert create(client, {**product, "barcode": None}).status_code == 201
     assert create(client, {**product, "barcode": None, "name": "Water"}).status_code == 201
 
 
-def test_update_into_duplicate_is_refused(client: TestClient, product: dict):
+def test_update_into_duplicate_is_refused(client: TestClient, product: dict[str, Any]):
     assert create(client, product).status_code == 201
     other = create(client, {**product, "name": "Water", "barcode": None, "package_size": "2"}).json()
     url = f"/api/products/{other['id']}"
@@ -69,7 +71,7 @@ def test_update_into_duplicate_is_refused(client: TestClient, product: dict):
     assert "conflict" in response.json()["detail"]
 
 
-def test_barcode_can_be_removed(client: TestClient, product: dict):
+def test_barcode_can_be_removed(client: TestClient, product: dict[str, Any]):
     created = create(client, product).json()
 
     response = client.patch(f"/api/products/{created['id']}", json={"barcode": None})

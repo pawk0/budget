@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from fastapi import APIRouter, status
 from sqlalchemy import select
 
@@ -21,7 +23,7 @@ def update_currency_rates(
     bulk_update: CurrencyBulkRateUpdate,
     user_id: UserIdDep,
     session: SessionDep,
-):
+) -> Sequence[Currency]:
     """Record exchange rates for multiple currencies, excluding base and custom ones."""
     updated_currencies = currency_crud.update_currency_rates(session, user_id, bulk_update)
     # Read the ids before committing: the commit expires the objects, and touching each one would reload it with

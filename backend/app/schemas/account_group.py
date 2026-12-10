@@ -28,8 +28,8 @@ class AccountGroupResponse(AccountGroupBase):
 
 
 class AccountGroupUpdate(BaseUpdateSchema):
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
-    note: OptionalNotNull[NOTE_FIELD]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={"example": {"name": "Personal Banking", "note": "Updated note for personal accounts"}}

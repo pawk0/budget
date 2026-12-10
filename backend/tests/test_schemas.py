@@ -57,11 +57,11 @@ class TestUtcDatetime:
         "amount_in_destination_currency": "1",
     }
 
-    def transfer_date(self, value) -> datetime:
+    def transfer_date(self, value: str | datetime) -> datetime:
         return TransferCreate.model_validate({**self.BODY, "transfer_date": value}).transfer_date
 
     @pytest.mark.parametrize("value", ["2026-01-15T12:00:00", datetime(2026, 1, 15, 12)])
-    def test_naive_is_utc(self, value):
+    def test_naive_is_utc(self, value: str | datetime):
         assert self.transfer_date(value) == datetime(2026, 1, 15, 12, tzinfo=UTC)
 
     def test_offset_is_kept(self):

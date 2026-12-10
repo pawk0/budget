@@ -48,10 +48,10 @@ class CurrencyResponse(CurrencyBase):
 
 
 class CurrencyUpdate(BaseUpdateSchema):
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
-    iso_code: Annotated[OptionalNotNull[str], ISO_CODE_CONSTRAINTS]
-    exchange_rate: OptionalNotNull[EXCHANGE_RATE_FIELD]
-    is_custom: OptionalNotNull[bool]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)] = None
+    iso_code: Annotated[OptionalNotNull[str], ISO_CODE_CONSTRAINTS] = None
+    exchange_rate: OptionalNotNull[EXCHANGE_RATE_FIELD] = None
+    is_custom: OptionalNotNull[bool] = None
 
     model_config = ConfigDict(
         json_schema_extra={

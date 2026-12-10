@@ -3,9 +3,12 @@
 from decimal import Decimal
 
 from fastapi import status
+from fastapi.testclient import TestClient
+
+from backend.app.models import User
 
 
-def test_create_every_kind_of_resource(client, test_user):
+def test_create_every_kind_of_resource(client: TestClient, test_user: User):
     # Create USD Currency
     response = client.post("/api/currencies", json={"name": "Dollar", "iso_code": "USD", "exchange_rate": "1.0"})
     assert response.status_code == status.HTTP_201_CREATED

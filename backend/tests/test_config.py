@@ -7,6 +7,7 @@ environment and reloads `config` again, so no later test sees a setting changed 
 
 import importlib
 import logging
+from collections.abc import Callable
 from types import ModuleType
 
 import pytest
@@ -23,6 +24,9 @@ CONFIG_VARIABLES = (
     "ACCESS_TOKEN_EXPIRE_MINUTES",
     "BACKEND_CORS_ORIGINS",
 )
+# The `load` fixture: sets environment variables, then reloads `config`.
+Load = Callable[..., ModuleType]
+
 PROD_SECRET_KEY = "super-secret-prod-key-0123456789abcdef"
 PROD_ORIGINS = "https://app.example.com"
 
@@ -37,7 +41,7 @@ def environment(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def load(monkeypatch: pytest.MonkeyPatch):
+def load(monkeypatch: pytest.MonkeyPatch) -> Load:
     """Set the given environment variables, then reload `config` and return it."""
 
     def load(**variables: str) -> ModuleType:
@@ -48,7 +52,7 @@ def load(monkeypatch: pytest.MonkeyPatch):
     return load
 
 
-def test_development_defaults(load, caplog: pytest.LogCaptureFixture):
+def test_development_defaults(load: Load, caplog: pytest.LogCaptureFixture):
     with caplog.at_level(logging.INFO):
         settings = load()
 
@@ -60,25 +64,25 @@ def test_development_defaults(load, caplog: pytest.LogCaptureFixture):
     assert "allowing common localhost origins in development mode" in caplog.text
 
 
-def test_database_and_default_currency_from_env(load):
+def test_database_and_default_currency_from_env(load: Load):
     settings = load(DATABASE_URL="sqlite:///./other.db", DEFAULT_CURRENCY_NAME="Euro", DEFAULT_CURRENCY_ISO_CODE="EUR")
     assert settings.DATABASE_URL == "sqlite:///./other.db"
     assert settings.DEFAULT_CURRENCY_NAME == "Euro"
     assert settings.DEFAULT_CURRENCY_ISO_CODE == "EUR"
 
 
-def test_secret_key_dev_custom(load):
+def test_secret_key_dev_custom(load: Load):
     assert load(SECRET_KEY="dev-secret-key").SECRET_KEY == "dev-secret-key"
 
 
-def test_secret_key_prod_custom(load):
+def test_secret_key_prod_custom(load: Load):
     settings = load(ENV="Production", SECRET_KEY=PROD_SECRET_KEY, BACKEND_CORS_ORIGINS=PROD_ORIGINS)
     assert settings.ENV == "production"
     assert settings.SECRET_KEY == PROD_SECRET_KEY
 
 
 @pytest.mark.parametrize("secret_key", [None, "", config.DEV_SECRET_KEY_PLACEHOLDER])
-def test_secret_key_prod_must_be_set(load, secret_key: str | None):
+def test_secret_key_prod_must_be_set(load: Load, secret_key: str | None):
     variables = {"ENV": "production", "BACKEND_CORS_ORIGINS": PROD_ORIGINS}
     if secret_key is not None:
         variables["SECRET_KEY"] = secret_key
@@ -86,12 +90,12 @@ def test_secret_key_prod_must_be_set(load, secret_key: str | None):
         load(**variables)
 
 
-def test_secret_key_prod_too_short(load):
+def test_secret_key_prod_too_short(load: Load):
     with pytest.raises(ValueError, match="at least 32 bytes"):
         load(ENV="production", SECRET_KEY="short-prod-key", BACKEND_CORS_ORIGINS=PROD_ORIGINS)
 
 
-def test_cors_origins_parsed(load):
+def test_cors_origins_parsed(load: Load):
     settings = load(BACKEND_CORS_ORIGINS=" http://localhost:8000 , ,https://app.example.com,")
     assert settings.BACKEND_CORS_ORIGINS == ["http://localhost:8000", "https://app.example.com"]
 
@@ -104,7 +108,7 @@ def test_cors_origins_parsed(load):
         ("https://app.example.com,*", "Wildcard origin '\\*' is not allowed in production"),
     ],
 )
-def test_cors_origins_prod_must_be_listed(load, origins: str | None, message: str):
+def test_cors_origins_prod_must_be_listed(load: Load, origins: str | None, message: str):
     variables = {"ENV": "production", "SECRET_KEY": PROD_SECRET_KEY}
     if origins is not None:
         variables["BACKEND_CORS_ORIGINS"] = origins

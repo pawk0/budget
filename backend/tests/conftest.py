@@ -1,11 +1,12 @@
 from datetime import timedelta
 from decimal import Decimal
+from functools import partial
 from itertools import count
 
 import bcrypt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import StaticPool, create_engine
+from sqlalchemy import Engine, StaticPool, create_engine
 from sqlalchemy.orm import Session
 
 from backend.app.crud.users import build_default_currency
@@ -44,9 +45,8 @@ TEST_USER_PASSWORD = "testpass123"
 @pytest.fixture(autouse=True, scope="session")
 def fast_password_hashing():
     """bcrypt's default cost (12 rounds) takes about 0.3 s a hash. Tests use its minimum, 4."""
-    gensalt = bcrypt.gensalt
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(bcrypt, "gensalt", lambda *args, **kwargs: gensalt(rounds=4))
+        mp.setattr(bcrypt, "gensalt", partial(bcrypt.gensalt, rounds=4))
         yield
 
 
@@ -61,14 +61,14 @@ def engine():
 
 
 @pytest.fixture
-def session(engine):
+def session(engine: Engine):
     """The test's own session, for setting up rows and checking what requests stored."""
     with Session(engine) as session:
         yield session
 
 
 @pytest.fixture
-def client(engine, test_user: User):
+def client(engine: Engine, test_user: User):
     def get_session_override():
         # A new session per request, closed when the request ends, as in production: a change an endpoint does not
         # commit is rolled back, so the next request (or the test's own session) does not see it.

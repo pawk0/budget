@@ -67,14 +67,14 @@ class LiabilityResponse(LiabilityBase):
 
 
 class LiabilityUpdate(BaseUpdateSchema):
-    bank_account_id: OptionalNotNull[int]
-    liability_category_id: OptionalNotNull[int]
+    bank_account_id: OptionalNotNull[int] = None
+    liability_category_id: OptionalNotNull[int] = None
     product_id: int | None = None
-    principal_amount: OptionalNotNull[POSITIVE_MONETARY_FIELD]
-    start_date: OptionalNotNull[UTC_DATETIME_FIELD]
+    principal_amount: OptionalNotNull[POSITIVE_MONETARY_FIELD] = None
+    start_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
     installment_count: INSTALLMENT_COUNT_FIELD | None = None
     installment_amount: POSITIVE_MONETARY_FIELD | None = None
-    note: OptionalNotNull[NOTE_FIELD]
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={
