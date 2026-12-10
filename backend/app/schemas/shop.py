@@ -39,8 +39,8 @@ class ShopResponse(ShopBase):
 
 class ShopUpdate(BaseUpdateSchema):
     # Optional to include in PATCH, but can't be null if provided
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)]
-    note: OptionalNotNull[NOTE_FIELD]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=50)] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={

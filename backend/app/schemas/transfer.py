@@ -52,12 +52,12 @@ class TransferResponse(TransferBase):
 
 
 class TransferUpdate(BaseUpdateSchema):
-    from_account_id: OptionalNotNull[int]
-    to_account_id: OptionalNotNull[int]
-    amount_in_source_currency: OptionalNotNull[MONETARY_FIELD]
-    amount_in_destination_currency: OptionalNotNull[MONETARY_FIELD]
-    transfer_date: OptionalNotNull[UTC_DATETIME_FIELD]
-    note: OptionalNotNull[NOTE_FIELD]
+    from_account_id: OptionalNotNull[int] = None
+    to_account_id: OptionalNotNull[int] = None
+    amount_in_source_currency: OptionalNotNull[MONETARY_FIELD] = None
+    amount_in_destination_currency: OptionalNotNull[MONETARY_FIELD] = None
+    transfer_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={

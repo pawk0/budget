@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
@@ -55,7 +56,7 @@ def create_user(session: Session, user: UserCreate) -> User:
 
 
 def update_user(session: Session, user_update: UserUpdate, db_user: User) -> User:
-    update_data: dict = user_update.model_dump(exclude_unset=True)
+    update_data: dict[str, Any] = user_update.model_dump(exclude_unset=True)
 
     # Check if user with updated login exists
     if (

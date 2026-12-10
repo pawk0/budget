@@ -1,8 +1,10 @@
 from datetime import timedelta
+from typing import Any
 
 import jwt
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from backend.app.config import ALGORITHM, SECRET_KEY
@@ -20,9 +22,9 @@ def test_password_hashing():
 
 
 def test_verify_password_errors():
-    # Test with invalid hash types
-    assert verify_password("pass", None) is False
-    assert verify_password("pass", 123) is False
+    # Invalid hash types, deliberately outside the annotated `str`
+    assert verify_password("pass", None) is False  # pyrefly: ignore[bad-argument-type]
+    assert verify_password("pass", 123) is False  # pyrefly: ignore[bad-argument-type]
 
 
 def test_create_access_token():
@@ -58,7 +60,7 @@ def test_get_current_user_invalid_token(session: Session):
         {"sub": "testuser"},  # login-based subject from older tokens
     ],
 )
-def test_get_current_user_rejects_bad_subject(session: Session, test_user: User, claims: dict):
+def test_get_current_user_rejects_bad_subject(session: Session, test_user: User, claims: dict[str, Any]):
     token = jwt.encode({**claims, "exp": utcnow() + timedelta(minutes=5)}, SECRET_KEY, algorithm=ALGORITHM)
     with pytest.raises(HTTPException) as exc:
         get_current_user(token, session)
@@ -72,7 +74,7 @@ def test_get_current_user_not_found(session: Session):
     assert exc.value.status_code == 401
 
 
-def test_token_survives_rename_and_is_not_inherited(client, session: Session, test_user: User):
+def test_token_survives_rename_and_is_not_inherited(client: TestClient, session: Session, test_user: User):
     """A renamed user keeps their identity; whoever registers the old login does not get it."""
     old_login = test_user.login
     assert client.patch("/api/users/me", json={"login": "renamed"}).status_code == 200

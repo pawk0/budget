@@ -3,6 +3,8 @@
 Deleting a category that has subcategories is refused; see test_delete_guards.py.
 """
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +13,7 @@ CATEGORY_PATHS = ["/api/income-categories", "/api/product-categories"]
 pytestmark = pytest.mark.parametrize("path", CATEGORY_PATHS, ids=lambda p: p.removeprefix("/api/"))
 
 
-def create(client: TestClient, path: str, name: str, parent: dict | None = None) -> dict:
+def create(client: TestClient, path: str, name: str, parent: dict[str, Any] | None = None) -> dict[str, Any]:
     response = client.post(path, json={"name": name, "parent_id": parent["id"] if parent else None})
     assert response.status_code == 201, response.json()
     return response.json()

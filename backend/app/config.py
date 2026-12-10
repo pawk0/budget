@@ -45,10 +45,7 @@ elif SECRET_KEY == DEV_SECRET_KEY_PLACEHOLDER:
 # ────────────────────────────────────────────────
 _cors_origins_raw = os.getenv("BACKEND_CORS_ORIGINS", "").strip()
 
-if _cors_origins_raw:
-    BACKEND_CORS_ORIGINS = [origin.strip() for origin in _cors_origins_raw.split(",") if origin.strip()]
-else:
-    BACKEND_CORS_ORIGINS = []
+BACKEND_CORS_ORIGINS: list[str] = [origin.strip() for origin in _cors_origins_raw.split(",") if origin.strip()]
 
 if ENV == "production":
     if not BACKEND_CORS_ORIGINS:

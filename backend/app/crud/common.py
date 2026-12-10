@@ -3,7 +3,7 @@
 Every user-owned model has `id` and `user_id` columns; the helpers rely on that.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from pydantic import BaseModel
@@ -14,7 +14,7 @@ from sqlalchemy.sql.base import ExecutableOption
 from ..exceptions import InvalidInputError, NotFoundError
 
 
-def has_related(session: Session, relationship: InstrumentedAttribute, parent_id: int) -> bool:
+def has_related(session: Session, relationship: InstrumentedAttribute[Collection[object]], parent_id: int) -> bool:
     """Whether the object with `parent_id` has any rows in `relationship`, e.g. `has_related(s, Shop.expenses, 1)`.
 
     Runs a single EXISTS query instead of loading the whole collection.

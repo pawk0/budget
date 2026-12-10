@@ -20,27 +20,12 @@ Leave out `TID252` (237 relative parent imports: the codebase uses them by desig
 `S101`, `S105` and `S106` in `backend/tests/**` (asserts and fixture passwords), as StreamDL does.
 Fix the findings first, then extend `select`, so the change does not land red.
 
-## Stricter pyrefly
-
-- `pyrefly check` reports 1 warning: a deprecated Pydantic property
-  (`backend/app/schemas/base.py:45`). Fix it, then set `min-severity = "warn"` (as videx does)
-  so new warnings fail CI.
-- `pyrefly-baseline.json` holds 3 errors: one in `backend/app/schemas/base.py` and two
-  `bad-argument-type` in `backend/tests/test_security.py`. Pyrefly treats `OptionalNotNull`
-  fields of the `*Update` schemas as required constructor arguments, so tests build them with
-  `model_validate({...})`; fixing that typing would allow plain constructor calls again. After
-  fixing entries, run `uv run pyrefly check --update-baseline`. Pyrefly's
-  `--error-stale-baseline` can keep fixed entries from lingering.
-- Both siblings use `preset = "strict"`. Here it reports 388 errors; StreamDL relaxes the
-  implicit-`Any` family for `tests/**` (unannotated pytest fixtures), which would cut that a
-  lot. Revisit after the baseline shrinks.
-
 ## AGENTS.md
 
 StreamDL's `AGENTS.md` tells contributors and coding agents how to work in the repo. This repo
 has no README, and its `AGENTS.md` (read by Claude Code through `CLAUDE.md`) only covers
 backwards compatibility so far. Still to cover: `uv sync --locked`; the lint, type, import and test commands
-CI runs (`.github/workflows/ci.yml`); regenerating the pyrefly baseline; the layering in
+CI runs (`.github/workflows/ci.yml`); pyrefly's strict preset (annotate every parameter, tests included); the layering in
 `[tool.importlinter]`; Conventional Commits (`feat`, `fix`, `refactor`, `test`, `build`, `ci`, ...),
 which the history already follows.
 

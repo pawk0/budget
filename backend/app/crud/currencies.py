@@ -3,6 +3,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -199,7 +200,7 @@ def update_currency(session: Session, user_id: int, currency_id: int, currency_u
     """Update a currency."""
     db_currency: Currency = get_currency(session, user_id, currency_id)
     validate_currency_data_duplicates(session, user_id, currency_update, currency_id)
-    update_data: dict = currency_update.model_dump(exclude_unset=True)
+    update_data: dict[str, Any] = currency_update.model_dump(exclude_unset=True)
 
     if currency_id == _base_currency_id(session, user_id):
         # Prevent updating exchange rate of User's base currency

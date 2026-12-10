@@ -3,6 +3,7 @@
 One test per guard, each with exactly one kind of related row, so every EXISTS check is exercised on its own.
 """
 
+from collections.abc import Callable
 from decimal import Decimal
 
 import pytest
@@ -24,7 +25,7 @@ from backend.app.schemas.currency import CurrencyUpdate
 from backend.tests.conftest import Factory
 
 
-def assert_refused(action, message: str) -> None:
+def assert_refused(action: Callable[[], object], message: str) -> None:
     with pytest.raises(InvalidInputError) as exc:
         action()
     assert message in exc.value.detail
@@ -106,17 +107,14 @@ def test_linked_currency_cannot_change_iso_code(session: Session, test_user: Use
     else:
         make.account(currency=currency)
     assert_refused(
-        lambda: update_currency(session, test_user.id, currency.id, CurrencyUpdate.model_validate({"iso_code": "EUX"})),
+        lambda: update_currency(session, test_user.id, currency.id, CurrencyUpdate(iso_code="EUX")),
         "has linked transactions",
     )
 
 
 def test_unlinked_currency_can_change_iso_code(session: Session, test_user: User, make: Factory):
     currency = make.currency()
-    assert (
-        update_currency(session, test_user.id, currency.id, CurrencyUpdate.model_validate({"iso_code": "EUX"})).iso_code
-        == "EUX"
-    )
+    assert update_currency(session, test_user.id, currency.id, CurrencyUpdate(iso_code="EUX")).iso_code == "EUX"
 
 
 def test_income_category_with_income(session: Session, test_user: User, make: Factory):

@@ -1,5 +1,6 @@
 """A liability's money moves through its LOAN account; its totals come from that account's records."""
 
+from collections.abc import Callable
 from decimal import Decimal
 
 import pytest
@@ -22,7 +23,7 @@ from backend.tests.conftest import Factory
 NOW = "2026-01-15T12:00:00+00:00"
 
 
-def assert_refused(action, message: str) -> None:
+def assert_refused(action: Callable[[], object], message: str) -> None:
     with pytest.raises(InvalidInputError) as exc:
         action()
     assert message in exc.value.detail
@@ -127,13 +128,11 @@ def test_totals_when_loaded_through_transfer_join(session: Session, test_user: U
 
 
 def liability_body(account: BankAccount, make: Factory) -> LiabilityCreate:
-    return LiabilityCreate.model_validate(
-        {
-            "bank_account_id": account.id,
-            "liability_category_id": make.liability_category().id,
-            "principal_amount": "100.00",
-            "start_date": NOW,
-        }
+    return LiabilityCreate(
+        bank_account_id=account.id,
+        liability_category_id=make.liability_category().id,
+        principal_amount=Decimal("100.00"),
+        start_date=NOW,
     )
 
 
@@ -142,7 +141,7 @@ def test_account_must_be_a_loan_account(session: Session, test_user: User, make:
     assert_refused(lambda: create_liability(session, test_user.id, body), "must be a loan account")
 
     liability = make.liability()
-    update = LiabilityUpdate.model_validate({"bank_account_id": make.account().id})
+    update = LiabilityUpdate(bank_account_id=make.account().id)
     assert_refused(lambda: update_liability(session, test_user.id, liability.id, update), "must be a loan account")
 
 
@@ -152,7 +151,7 @@ def test_loan_account_has_one_liability(session: Session, test_user: User, make:
     assert_refused(lambda: create_liability(session, test_user.id, body), "already belongs to another liability")
 
     other = make.liability()
-    update = LiabilityUpdate.model_validate({"bank_account_id": taken.bank_account_id})
+    update = LiabilityUpdate(bank_account_id=taken.bank_account_id)
     assert_refused(
         lambda: update_liability(session, test_user.id, other.id, update), "already belongs to another liability"
     )
@@ -160,17 +159,17 @@ def test_loan_account_has_one_liability(session: Session, test_user: User, make:
 
 def test_liability_can_keep_or_move_to_a_free_loan_account(session: Session, test_user: User, make: Factory):
     liability = make.liability()
-    same = LiabilityUpdate.model_validate({"bank_account_id": liability.bank_account_id})
+    same = LiabilityUpdate(bank_account_id=liability.bank_account_id)
     assert update_liability(session, test_user.id, liability.id, same).bank_account_id == liability.bank_account_id
 
     free = make.loan_account()
-    moved = LiabilityUpdate.model_validate({"bank_account_id": free.id})
+    moved = LiabilityUpdate(bank_account_id=free.id)
     assert update_liability(session, test_user.id, liability.id, moved).bank_account_id == free.id
 
 
 def test_loan_account_with_liability_cannot_change_kind(session: Session, test_user: User, make: Factory):
     liability = make.liability()
-    update = BankAccountUpdate.model_validate({"kind": "own"})
+    update = BankAccountUpdate(kind=AccountKind.OWN)
     assert_refused(
         lambda: update_bank_account(session, test_user.id, liability.bank_account_id, update),
         "Cannot change the kind of a loan account that has a liability",
@@ -179,9 +178,9 @@ def test_loan_account_with_liability_cannot_change_kind(session: Session, test_u
 
 def test_account_kind_can_change_without_liability(session: Session, test_user: User, make: Factory):
     account = make.account()
-    to_loan = BankAccountUpdate.model_validate({"kind": "loan"})
+    to_loan = BankAccountUpdate(kind=AccountKind.LOAN)
     assert update_bank_account(session, test_user.id, account.id, to_loan).kind == AccountKind.LOAN
-    to_own = BankAccountUpdate.model_validate({"kind": "own"})
+    to_own = BankAccountUpdate(kind=AccountKind.OWN)
     assert update_bank_account(session, test_user.id, account.id, to_own).kind == AccountKind.OWN
 
 
@@ -204,7 +203,7 @@ def test_bank_account_kind_defaults_to_own(client: TestClient, make: Factory, te
     "field, value",
     [("principal_amount", "0.00"), ("installment_count", 0), ("installment_amount", "-1.00")],
 )
-def test_terms_must_be_positive(client: TestClient, make: Factory, field: str, value):
+def test_terms_must_be_positive(client: TestClient, make: Factory, field: str, value: str | int):
     body = {
         "bank_account_id": make.loan_account().id,
         "liability_category_id": make.liability_category().id,

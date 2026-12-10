@@ -43,8 +43,8 @@ class IncomeCategoryResponse(IncomeCategoryBase):
 
 
 class IncomeCategoryUpdate(BaseUpdateSchema):
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)]
-    note: OptionalNotNull[NOTE_FIELD]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=30)] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
     parent_id: int | None = Field(default=None)
 
     model_config = ConfigDict(

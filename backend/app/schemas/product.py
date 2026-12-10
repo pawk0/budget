@@ -51,12 +51,12 @@ class ProductResponse(ProductBase):
 
 
 class ProductUpdate(BaseUpdateSchema):
-    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)]
+    name: Annotated[OptionalNotNull[str], Field(min_length=3, max_length=100)] = None
     barcode: Annotated[str | None, Field(min_length=3, max_length=50)] = None
-    product_category_id: OptionalNotNull[int]
-    package_size: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4, gt=0)]
-    unit: Annotated[OptionalNotNull[str], Field(max_length=10)]
-    note: OptionalNotNull[NOTE_FIELD]
+    product_category_id: OptionalNotNull[int] = None
+    package_size: Annotated[OptionalNotNull[Decimal], Field(max_digits=10, decimal_places=4, gt=0)] = None
+    unit: Annotated[OptionalNotNull[str], Field(max_length=10)] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={

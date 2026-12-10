@@ -18,8 +18,10 @@ class BaseSchema(BaseModel):
 
 T = TypeVar("T")
 
-# Generic OptionalNotNull type
-OptionalNotNull = Annotated[T | SkipJsonSchema[None], Field(default=None, json_schema_extra={"nullable": False})]
+# A PATCH field that may be omitted but not set to null (BaseUpdateSchema rejects null). Give
+# each field `= None` as its default: a default inside this generic alias would work at runtime,
+# but type checkers would then take the field for a required constructor argument.
+OptionalNotNull = Annotated[T | SkipJsonSchema[None], Field(json_schema_extra={"nullable": False})]
 
 
 def datetime_utc_validator(value: datetime | str) -> datetime:
@@ -38,6 +40,7 @@ UTC_DATETIME_FIELD = Annotated[AwareDatetime, BeforeValidator(datetime_utc_valid
 
 class BaseUpdateSchema(BaseModel):
     @model_validator(mode="before")
+    @classmethod
     def auto_null_check(cls, data: Any) -> Any:
         if isinstance(data, dict):
             # Only check fields ACTUALLY PRESENT in the request
@@ -54,4 +57,5 @@ class BaseUpdateSchema(BaseModel):
     @classmethod
     def _is_optional_not_null(cls, field_info: FieldInfo) -> bool:
         # Check for our nullable=False marker
-        return field_info.json_schema_extra is not None and field_info.json_schema_extra.get("nullable") is False
+        extra = field_info.json_schema_extra  # a dict, or a callable that edits the schema
+        return isinstance(extra, dict) and extra.get("nullable") is False

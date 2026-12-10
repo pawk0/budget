@@ -48,9 +48,9 @@ class UserResponse(UserBase):
 
 
 class UserUpdate(BaseUpdateSchema):
-    login: Annotated[OptionalNotNull[str], LOGIN_CONSTRAINTS]
-    password: Annotated[OptionalNotNull[str], PASSWORD_CONSTRAINTS]
-    base_currency_id: OptionalNotNull[int]
+    login: Annotated[OptionalNotNull[str], LOGIN_CONSTRAINTS] = None
+    password: Annotated[OptionalNotNull[str], PASSWORD_CONSTRAINTS] = None
+    base_currency_id: OptionalNotNull[int] = None
 
     model_config = ConfigDict(
         json_schema_extra={
