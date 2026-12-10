@@ -1,14 +1,42 @@
 from collections.abc import Sequence
+from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload, undefer
+from sqlalchemy import (
+    ColumnElement,
+    Integer,
+    Numeric,
+    Select,
+    String,
+    asc,
+    cast,
+    desc,
+    func,
+    literal,
+    null,
+    select,
+    type_coerce,
+    union_all,
+)
+from sqlalchemy.orm import InstrumentedAttribute, Session, joinedload, undefer
 
-from ..enums import AccountKind
+from ..enums import AccountKind, HistoryEntryKind, SortOrder
 from ..exceptions import InvalidInputError
 from ..models.bank_account import AccountGroup, BankAccount
 from ..models.currency import Currency
-from ..schemas.bank_account import BankAccountCreate, BankAccountUpdate
-from .common import apply_update, ensure_unique, get_owned, has_related, is_updating, require_ref, updated_value
+from ..models.expense import Expense, ExpensePaymentSplit
+from ..models.income import Income
+from ..models.transfer import Transfer
+from ..schemas.bank_account import AccountHistoryPage, AccountHistoryQuery, BankAccountCreate, BankAccountUpdate
+from .common import (
+    apply_update,
+    date_criteria,
+    ensure_unique,
+    get_owned,
+    has_related,
+    is_updating,
+    require_ref,
+    updated_value,
+)
 
 DUPLICATE_NAME = "Bank account with this name already exists"
 
@@ -106,3 +134,101 @@ def delete_bank_account(session: Session, user_id: int, account_id: int) -> None
         raise InvalidInputError("Cannot delete bank account that has a liability")
 
     session.delete(db_account)
+
+
+type SQLColumn = ColumnElement[Any] | InstrumentedAttribute[Any]
+
+
+def history_entry(
+    kind: HistoryEntryKind,
+    entry_id: SQLColumn,
+    date: SQLColumn,
+    amount: SQLColumn,
+    note: SQLColumn,
+    *,
+    category: SQLColumn | None = None,
+    shop: SQLColumn | None = None,
+    other: SQLColumn | None = None,
+) -> Select[*tuple[Any, ...]]:
+    """A SELECT of one kind of account history entry, with the columns every kind shares in the same order."""
+
+    def reference(column: SQLColumn | None) -> ColumnElement[int | None]:
+        return cast(column if column is not None else null(), Integer)
+
+    return select(
+        literal(kind.value, String).label("kind"),
+        entry_id.label("id"),
+        date.label("date"),
+        type_coerce(amount, Numeric(15, 2)).label("amount"),
+        note.label("note"),
+        reference(category).label("income_category_id"),
+        reference(shop).label("shop_id"),
+        reference(other).label("other_account_id"),
+    )
+
+
+def get_account_history(
+    session: Session, user_id: int, account_id: int, query: AccountHistoryQuery
+) -> AccountHistoryPage:
+    """A page of the account's incomes, expense payments and transfers both ways, each with the balance after it.
+
+    The four kinds of entry are put together in SQL, and a running sum over all of them, oldest first, gives each
+    balance before the date range and the page pick the entries to return.
+    """
+    get_owned(session, BankAccount, user_id, account_id, "Bank account not found")  # only to check it is the user's
+
+    entries = union_all(
+        history_entry(
+            HistoryEntryKind.INCOME,
+            Income.id,
+            Income.income_date,
+            Income.amount_in_bank_account_currency,
+            Income.note,
+            category=Income.income_category_id,
+        ).where(Income.bank_account_id == account_id),
+        history_entry(
+            HistoryEntryKind.EXPENSE,
+            Expense.id,
+            Expense.expense_date,
+            -ExpensePaymentSplit.amount_in_bank_account_currency,
+            Expense.note,
+            shop=Expense.shop_id,
+        )
+        .join(Expense, ExpensePaymentSplit.expense_id == Expense.id)
+        .where(ExpensePaymentSplit.bank_account_id == account_id),
+        history_entry(
+            HistoryEntryKind.TRANSFER_OUT,
+            Transfer.id,
+            Transfer.transfer_date,
+            -Transfer.amount_in_source_currency,
+            Transfer.note,
+            other=Transfer.to_account_id,
+        ).where(Transfer.from_account_id == account_id),
+        history_entry(
+            HistoryEntryKind.TRANSFER_IN,
+            Transfer.id,
+            Transfer.transfer_date,
+            Transfer.amount_in_destination_currency,
+            Transfer.note,
+            other=Transfer.from_account_id,
+        ).where(Transfer.to_account_id == account_id),
+    ).subquery()
+
+    # (date, kind, id) is unique: an expense pays from an account once, and a transfer has it on one side only.
+    oldest_first = (entries.c.date, entries.c.kind, entries.c.id)
+    balance = func.sum(entries.c.amount).over(order_by=oldest_first, rows=(None, 0))
+    ledger = select(entries, type_coerce(balance, Numeric(15, 2)).label("balance")).subquery()
+
+    where = date_criteria(ledger.c.date, query)
+    total = session.scalar(select(func.count()).select_from(ledger).where(*where)) or 0
+    direction = asc if query.order is SortOrder.ASC else desc
+    rows = session.execute(
+        select(ledger)
+        .where(*where)
+        .order_by(*(direction(column) for column in (ledger.c.date, ledger.c.kind, ledger.c.id)))
+        .limit(query.limit)
+        .offset(query.offset)
+    ).all()
+    return AccountHistoryPage.model_validate(
+        {"items": rows, "total": total, "limit": query.limit, "offset": query.offset}, from_attributes=True
+    )

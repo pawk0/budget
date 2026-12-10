@@ -3,8 +3,9 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from ..enums import AccountKind
+from ..enums import AccountKind, HistoryEntryKind
 from .base import MONETARY_FIELD, NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .page import DateRangeQuery, Page, SortedListQuery
 
 
 class BankAccountBase(BaseSchema):
@@ -79,3 +80,27 @@ class BankAccountUpdate(BaseUpdateSchema):
             }
         }
     )
+
+
+# Account history
+class AccountHistoryQuery(SortedListQuery, DateRangeQuery):
+    """A page of an account's history. The date range picks the entries shown; balances always count every entry
+    before them, so they are the same on every page and with any range."""
+
+
+class AccountHistoryEntry(BaseSchema):
+    """One movement of money into or out of the account, in the account's currency."""
+
+    kind: HistoryEntryKind
+    id: Annotated[int, Field(description="The id of the income, expense or transfer")]
+    date: datetime
+    amount: Annotated[MONETARY_FIELD, Field(description="Into the account if positive, out of it if negative")]
+    balance: Annotated[MONETARY_FIELD, Field(description="The account's balance after this entry")]
+    note: str
+    income_category_id: Annotated[int | None, Field(description="For an income")] = None
+    shop_id: Annotated[int | None, Field(description="For an expense")] = None
+    other_account_id: Annotated[int | None, Field(description="For a transfer: where it came from or went to")] = None
+
+
+class AccountHistoryPage(Page[AccountHistoryEntry]):
+    pass
