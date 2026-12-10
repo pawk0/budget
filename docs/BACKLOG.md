@@ -7,20 +7,16 @@ one, as details may have changed.
 
 ## Backend features before the frontend
 
-In the order suggested; the first two were done already (operation ids and error responses in
-the OpenAPI schema; paging, sorting and filters for incomes, expenses and transfers).
+In the order suggested. Done already: operation ids and error responses in the OpenAPI schema;
+paging, sorting and filters for incomes, expenses and transfers; refresh tokens, logout and the
+current-password check.
 
 - **Create an expense in one request.** A receipt with 5 items paid from 2 accounts takes 8
   requests today (the expense, each item, each payment split), and a failure halfway leaves a
   half-entered expense. Accept the items and splits in the `POST /api/expenses` body and store
   all or nothing; return them nested from `GET /api/expenses/{id}` too.
-- **Auth.**
-  - Tokens expire after 30 minutes (`ACCESS_TOKEN_EXPIRE_MINUTES`) and cannot be refreshed, so
-    a user is logged out while typing in a receipt. Choose refresh tokens or an httpOnly cookie
-    before the frontend's login code is written; a cookie also needs CSRF protection.
-  - `PATCH /api/users/me` changes the password without the current one, so a stolen token is
-    enough to take over the account. Require the current password to change it.
-  - There is no way to log out (revoke a token) or to delete the account.
+- **Delete the account.** There is no endpoint for it. Ask for the password again, and end the
+  user's login sessions with the rest of their rows.
 - **Summaries.** Nothing adds up rows across a period, so the frontend would have to download
   everything and repeat the currency rules. At least: income against spending per month,
   counted as the `AccountKind` docstring (`backend/app/enums.py`) describes (installments count,

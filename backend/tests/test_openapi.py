@@ -32,6 +32,8 @@ def test_operation_ids_are_the_endpoint_names(operations: Operations) -> None:
 def test_public_operations_declare_their_own_errors(operations: Operations) -> None:
     assert error_codes(operations["health_check"]) == set()
     assert error_codes(operations["login"]) == {"401"}
+    assert error_codes(operations["refresh"]) == {"401"}
+    assert error_codes(operations["logout"]) == set()
     assert error_codes(operations["create_user"]) == {"400"}
 
 
@@ -41,6 +43,7 @@ def test_public_operations_declare_their_own_errors(operations: Operations) -> N
         ("get_expenses", {"401"}),
         ("get_me", {"401"}),
         ("update_me", {"400", "401"}),
+        ("change_password", {"400", "401"}),
         ("create_expense", {"400", "401"}),
         ("get_expense", {"401", "404"}),
         ("update_expense", {"400", "401", "404"}),
