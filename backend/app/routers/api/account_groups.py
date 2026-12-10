@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import account_groups as account_group_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
+from ...schemas.account_group import AccountGroupCreate, AccountGroupResponse, AccountGroupUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/account-groups", tags=["account groups"])

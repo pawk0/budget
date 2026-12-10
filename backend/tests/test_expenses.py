@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
-from backend.app.models import ExpenseItem, ExpensePaymentSplit
+from backend.app.models.expense import ExpenseItem, ExpensePaymentSplit
 from backend.tests.conftest import Factory
 
 

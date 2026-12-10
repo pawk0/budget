@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import users as user_crud
 from ...dependencies import CurrentUserDep, SessionDep
-from ...schemas import UserCreate, UserResponse, UserUpdate
+from ...schemas.user import UserCreate, UserResponse, UserUpdate
 from ...utils import commit_and_refresh
 
 router = APIRouter(prefix="/users", tags=["users"])

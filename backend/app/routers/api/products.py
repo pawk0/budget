@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import products as product_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import ProductCreate, ProductResponse, ProductUpdate
+from ...schemas.product import ProductCreate, ProductResponse, ProductUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/products", tags=["products"])

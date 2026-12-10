@@ -11,8 +11,12 @@ from backend.app.crud.bank_accounts import update_bank_account
 from backend.app.crud.liabilities import create_liability, get_liability, update_liability
 from backend.app.enums import AccountKind
 from backend.app.exceptions import InvalidInputError
-from backend.app.models import BankAccount, Liability, Transfer, User
-from backend.app.schemas import BankAccountUpdate, LiabilityCreate, LiabilityUpdate
+from backend.app.models.bank_account import BankAccount
+from backend.app.models.liability import Liability
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
+from backend.app.schemas.bank_account import BankAccountUpdate
+from backend.app.schemas.liability import LiabilityCreate, LiabilityUpdate
 from backend.tests.conftest import Factory
 
 NOW = "2026-01-15T12:00:00+00:00"

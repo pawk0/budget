@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import Shop
-from ..schemas import ShopCreate, ShopUpdate
+from ..models.shop import Shop
+from ..schemas.shop import ShopCreate, ShopUpdate
 from .common import apply_update, ensure_unique, get_owned, has_related
 
 DUPLICATE_NAME = "Shop with this name already exists"

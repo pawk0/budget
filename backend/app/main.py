@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from .config import BACKEND_CORS_ORIGINS
 from .database import create_db_and_tables
 from .exceptions import AppError, InvalidInputError, NotFoundError
-from .routers import api_router
+from .routers.api import router as api_router
 
 # HTTP status for each data-layer error; subclasses match their nearest listed base.
 ERROR_STATUS_CODES: dict[type[AppError], int] = {

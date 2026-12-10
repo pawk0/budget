@@ -3,18 +3,13 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.app.models import (
-    AccountGroup,
-    BankAccount,
-    Currency,
-    Expense,
-    ExpensePaymentSplit,
-    Income,
-    IncomeCategory,
-    Shop,
-    Transfer,
-    User,
-)
+from backend.app.models.bank_account import AccountGroup, BankAccount
+from backend.app.models.currency import Currency
+from backend.app.models.expense import Expense, ExpensePaymentSplit
+from backend.app.models.income import Income, IncomeCategory
+from backend.app.models.shop import Shop
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
 
 
 @pytest.fixture

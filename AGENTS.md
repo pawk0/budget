@@ -16,3 +16,12 @@ code yet. Until that changes:
 
 Revisit this once real data has to be kept across versions: introduce migrations (e.g.
 Alembic) then, and remove this section.
+
+## Imports
+
+Import a name from the module that defines it, e.g. `from ..schemas.expense import ExpenseCreate`
+or `from ..models.expense import Expense`; packages don't re-export their contents, and ruff keeps
+every file's imports sorted. The one package `__init__.py` with content is `models/__init__.py`,
+which imports each model module so that SQLAlchemy knows every table and class: add a new model
+module there. Which layers may import which is enforced by import-linter (`[tool.importlinter]`
+in `pyproject.toml`, run with `uv run lint-imports`).

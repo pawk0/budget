@@ -3,14 +3,7 @@ from fastapi import APIRouter, status
 from ...crud import tag_associations as tag_assoc_crud
 from ...crud import tags as tag_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import (
-    ExpenseTagResponse,
-    IncomeTagResponse,
-    TagCreate,
-    TagResponse,
-    TagUpdate,
-    TransferTagResponse,
-)
+from ...schemas.tag import ExpenseTagResponse, IncomeTagResponse, TagCreate, TagResponse, TagUpdate, TransferTagResponse
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(tags=["tags"])

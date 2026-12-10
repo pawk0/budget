@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 
 from ..enums import RateSource
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import Currency, ExchangeRate, User
-from ..models.exchange_rate import BUDGET_RATE_SOURCES
-from ..schemas import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
+from ..models.currency import Currency
+from ..models.exchange_rate import BUDGET_RATE_SOURCES, ExchangeRate
+from ..models.user import User
+from ..schemas.currency import CurrencyBulkRateUpdate, CurrencyCreate, CurrencyUpdate
 from ..utils import utcnow
 from .common import apply_update, ensure_unique, get_owned, has_related
 

@@ -4,8 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
-from ..models import BankAccount, Transfer
-from ..schemas import TransferCreate, TransferUpdate
+from ..models.bank_account import BankAccount
+from ..models.transfer import Transfer
+from ..schemas.transfer import TransferCreate, TransferUpdate
 from .common import (
     apply_update,
     get_owned,

@@ -4,7 +4,7 @@ from ...crud import expense_items as expense_item_crud
 from ...crud import expense_payment_splits as expense_payment_split_crud
 from ...crud import expenses as expense_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import (
+from ...schemas.expense import (
     ExpenseCreate,
     ExpenseItemCreate,
     ExpenseItemResponse,

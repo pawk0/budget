@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from ..models import User
+from ..models.user import User
 from ..security import verify_password
 from . import users as user_crud
 

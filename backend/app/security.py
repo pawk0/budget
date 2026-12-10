@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .config import ALGORITHM, SECRET_KEY
 from .database import get_session
-from .models import User
+from .models.user import User
 from .utils import utcnow
 
 # OAuth2 scheme for token authentication

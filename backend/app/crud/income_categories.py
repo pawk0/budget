@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import IncomeCategory
-from ..schemas import IncomeCategoryCreate, IncomeCategoryUpdate
+from ..models.income import IncomeCategory
+from ..schemas.income_category import IncomeCategoryCreate, IncomeCategoryUpdate
 from .common import apply_update, get_owned, has_related, is_updating, validate_category_tree
 
 LABEL = "Income category"

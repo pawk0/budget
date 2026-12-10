@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import ConfigDict, Field, StringConstraints
 
 from ..enums import RateSource
-from . import EXCHANGE_RATE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import EXCHANGE_RATE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 # Pydantic checks the pattern before applying to_upper, so the pattern accepts either case and
 # to_upper then stores the code upper-cased ("usd" -> "USD").

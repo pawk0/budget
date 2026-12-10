@@ -4,8 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
-from ..models import Currency, Expense, ExpensePaymentSplit, Shop
-from ..schemas import ExpenseCreate, ExpenseUpdate
+from ..models.currency import Currency
+from ..models.expense import Expense, ExpensePaymentSplit
+from ..models.shop import Shop
+from ..schemas.expense import ExpenseCreate, ExpenseUpdate
 from .common import apply_update, get_owned, has_related, is_updating, require_ref, updated_value
 
 

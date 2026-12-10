@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 INSTALLMENT_COUNT_FIELD = Annotated[int, Field(gt=0)]
 POSITIVE_MONETARY_FIELD = Annotated[MONETARY_FIELD, Field(gt=0)]

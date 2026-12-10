@@ -13,26 +13,18 @@ from backend.app.database import enable_sqlite_foreign_keys
 from backend.app.database import get_session as get_prod_session
 from backend.app.enums import AccountKind
 from backend.app.main import app
-from backend.app.models import (
-    AccountGroup,
-    BankAccount,
-    Base,
-    Currency,
-    ExchangeRate,
-    Expense,
-    ExpenseItem,
-    ExpensePaymentSplit,
-    Income,
-    IncomeCategory,
-    Liability,
-    LiabilityCategory,
-    Product,
-    ProductCategory,
-    Shop,
-    Tag,
-    Transfer,
-    User,
-)
+from backend.app.models.bank_account import AccountGroup, BankAccount
+from backend.app.models.base import Base
+from backend.app.models.currency import Currency
+from backend.app.models.exchange_rate import ExchangeRate
+from backend.app.models.expense import Expense, ExpenseItem, ExpensePaymentSplit
+from backend.app.models.income import Income, IncomeCategory
+from backend.app.models.liability import Liability, LiabilityCategory
+from backend.app.models.product import Product, ProductCategory
+from backend.app.models.shop import Shop
+from backend.app.models.tag import Tag
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
 from backend.app.security import create_access_token, get_password_hash
 from backend.app.utils import utcnow
 

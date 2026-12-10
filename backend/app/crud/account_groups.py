@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import AccountGroup
-from ..schemas import AccountGroupCreate, AccountGroupUpdate
+from ..models.bank_account import AccountGroup
+from ..schemas.account_group import AccountGroupCreate, AccountGroupUpdate
 from .common import apply_update, ensure_unique, get_owned, has_related
 
 DUPLICATE_NAME = "Account group with this name already exists"

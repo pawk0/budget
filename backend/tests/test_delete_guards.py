@@ -17,8 +17,10 @@ from backend.app.crud.product_categories import delete_product_category
 from backend.app.crud.products import delete_product
 from backend.app.crud.shops import delete_shop
 from backend.app.exceptions import InvalidInputError
-from backend.app.models import ExpenseItem, ExpensePaymentSplit, Transfer, User
-from backend.app.schemas import CurrencyUpdate
+from backend.app.models.expense import ExpenseItem, ExpensePaymentSplit
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
+from backend.app.schemas.currency import CurrencyUpdate
 from backend.tests.conftest import Factory
 
 

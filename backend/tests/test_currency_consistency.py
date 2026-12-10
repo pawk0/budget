@@ -16,14 +16,12 @@ from backend.app.crud.expenses import update_expense
 from backend.app.crud.incomes import update_income
 from backend.app.crud.transfers import update_transfer
 from backend.app.exceptions import InvalidInputError
-from backend.app.models import Currency, User
-from backend.app.schemas import (
-    BankAccountUpdate,
-    ExpensePaymentSplitUpdate,
-    ExpenseUpdate,
-    IncomeUpdate,
-    TransferUpdate,
-)
+from backend.app.models.currency import Currency
+from backend.app.models.user import User
+from backend.app.schemas.bank_account import BankAccountUpdate
+from backend.app.schemas.expense import ExpensePaymentSplitUpdate, ExpenseUpdate
+from backend.app.schemas.income import IncomeUpdate
+from backend.app.schemas.transfer import TransferUpdate
 from backend.tests.conftest import Factory
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)

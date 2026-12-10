@@ -4,8 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import BankAccount, Expense, ExpensePaymentSplit
-from ..schemas import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
+from ..models.bank_account import BankAccount
+from ..models.expense import Expense, ExpensePaymentSplit
+from ..schemas.expense import ExpensePaymentSplitCreate, ExpensePaymentSplitUpdate
 from .common import apply_update, require_amount_on_currency_change, require_ref, updated_value
 
 

@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import liability_categories as liability_category_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import LiabilityCategoryCreate, LiabilityCategoryResponse, LiabilityCategoryUpdate
+from ...schemas.liability_category import LiabilityCategoryCreate, LiabilityCategoryResponse, LiabilityCategoryUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/liability-categories", tags=["liability categories"])
