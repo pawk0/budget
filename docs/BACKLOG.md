@@ -7,14 +7,10 @@ one, as details may have changed.
 
 ## Backend features before the frontend
 
-In the order suggested. Done already: operation ids and error responses in the OpenAPI schema;
-paging, sorting and filters for incomes, expenses and transfers; refresh tokens, logout and the
-current-password check; creating an expense with its items and payment splits in one request;
-summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`).
-
-- **Budgets and recurring transactions (decide first).** Nothing stores a spending limit or target
-  (e.g. food: 1500 PLN a month), nor a transaction that repeats. This shapes the main screen, so
-  decide it before the frontend has one.
+Done: operation ids and error responses in the OpenAPI schema; paging, sorting and filters for
+incomes, expenses and transfers; refresh tokens, logout and the current-password check; creating
+an expense with its items and payment splits in one request; summaries (`/api/summaries/...`);
+account history (`/api/bank-accounts/{id}/history`).
 
 Can wait until the frontend has started:
 
