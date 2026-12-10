@@ -6,6 +6,7 @@ per schema; the API tests check that an invalid body is answered with 422.
 
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
+from typing import ClassVar
 
 import pytest
 from pydantic import ValidationError
@@ -46,7 +47,7 @@ class TestUpdateSchemas:
 class TestUtcDatetime:
     """Datetimes without an offset are taken as UTC; others keep their offset."""
 
-    BODY = {
+    BODY: ClassVar[dict[str, str | int]] = {
         "from_account_id": 1,
         "to_account_id": 2,
         "amount_in_source_currency": "1",
@@ -56,7 +57,8 @@ class TestUtcDatetime:
     def transfer_date(self, value: str | datetime) -> datetime:
         return TransferCreate.model_validate({**self.BODY, "transfer_date": value}).transfer_date
 
-    @pytest.mark.parametrize("value", ["2026-01-15T12:00:00", datetime(2026, 1, 15, 12)])
+    # The naive datetime is the point of the test.
+    @pytest.mark.parametrize("value", ["2026-01-15T12:00:00", datetime(2026, 1, 15, 12)])  # noqa: DTZ001
     def test_naive_is_utc(self, value: str | datetime):
         assert self.transfer_date(value) == datetime(2026, 1, 15, 12, tzinfo=UTC)
 
@@ -93,7 +95,7 @@ class TestCurrency:
         assert CurrencyCreate(name="US Dollar", iso_code=iso_code).iso_code == "USD"
 
     def test_rate_defaults_to_one(self):
-        assert CurrencyCreate(name="Euro", iso_code="EUR").exchange_rate == Decimal("1")
+        assert CurrencyCreate(name="Euro", iso_code="EUR").exchange_rate == Decimal(1)
 
     @pytest.mark.parametrize("rate", ["0", "-1", "1.123456789"])
     def test_rate_is_positive_with_up_to_8_decimals(self, rate: str):

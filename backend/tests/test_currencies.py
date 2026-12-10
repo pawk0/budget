@@ -84,8 +84,8 @@ def test_bulk_rate_update_skips_base_custom_and_unknown(
 
     session.expire_all()
     assert session.get_one(Currency, euro.id).exchange_rate == Decimal("4.5")
-    assert session.get_one(Currency, token.id).exchange_rate == Decimal("100")
-    assert session.get_one(Currency, test_user.base_currency_id).exchange_rate == Decimal("1")
+    assert session.get_one(Currency, token.id).exchange_rate == Decimal(100)
+    assert session.get_one(Currency, test_user.base_currency_id).exchange_rate == Decimal(1)
 
 
 def test_bulk_rate_update_with_nothing_to_update(client: TestClient):

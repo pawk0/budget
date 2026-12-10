@@ -107,7 +107,7 @@ def test_totals_count_only_the_own_account(session: Session, test_user: User, ma
     assert totals(session, test_user, other) == ("50.00", "10.00", "40.00", False)
 
 
-def test_totals_when_loaded_through_transfer_join(session: Session, test_user: User, make: Factory):
+def test_totals_when_loaded_through_transfer_join(session: Session, make: Factory):
     """The outer query already selects from transfers; the subqueries must still sum all of the account's."""
     checking, loan = make.account(), make.loan_account()
     make.liability(loan)
@@ -184,7 +184,7 @@ def test_account_kind_can_change_without_liability(session: Session, test_user: 
     assert update_bank_account(session, test_user.id, account.id, to_own).kind == AccountKind.OWN
 
 
-def test_deleting_liability_keeps_its_account(client: TestClient, session: Session, make: Factory):
+def test_deleting_liability_keeps_its_account(client: TestClient, make: Factory):
     liability = make.liability()
     account_id = liability.bank_account_id
     assert client.delete(f"/api/liabilities/{liability.id}").status_code == 204
@@ -200,7 +200,7 @@ def test_bank_account_kind_defaults_to_own(client: TestClient, make: Factory, te
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    ("field", "value"),
     [("principal_amount", "0.00"), ("installment_count", 0), ("installment_amount", "-1.00")],
 )
 def test_terms_must_be_positive(client: TestClient, make: Factory, field: str, value: str | int):

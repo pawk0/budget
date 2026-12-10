@@ -1,6 +1,8 @@
 import logging
 import os
 
+logger = logging.getLogger(__name__)
+
 # General configuration
 ENV = os.getenv("ENV", "development").lower()
 
@@ -13,7 +15,7 @@ DEFAULT_CURRENCY_ISO_CODE = os.getenv("DEFAULT_CURRENCY_ISO_CODE", "PLN")
 
 # Security configuration
 # Placeholder for local development only; refused in production. HS256 wants a key of at least 32 bytes.
-DEV_SECRET_KEY_PLACEHOLDER = "insecure-development-secret-key-do-not-use"
+DEV_SECRET_KEY_PLACEHOLDER = "insecure-development-secret-key-do-not-use"  # noqa: S105
 MIN_SECRET_KEY_BYTES = 32
 SECRET_KEY = os.getenv("SECRET_KEY", DEV_SECRET_KEY_PLACEHOLDER)
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
@@ -34,7 +36,7 @@ if ENV == "production":
             'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
         )
 elif SECRET_KEY == DEV_SECRET_KEY_PLACEHOLDER:
-    logging.warning(
+    logger.warning(
         "SECRET_KEY is using the default placeholder value. "
         "This is acceptable only for local development. "
         "Set a secure, unique SECRET_KEY in your environment for any real usage."
@@ -61,7 +63,7 @@ if ENV == "production":
 elif not BACKEND_CORS_ORIGINS:
     # Development mode: restricted localhost defaults
     BACKEND_CORS_ORIGINS = ["http://localhost:3000", "http://localhost:5173"]
-    logging.info(
+    logger.info(
         "BACKEND_CORS_ORIGINS was not set → allowing common localhost origins in development mode. "
         "This is convenient for local frontends (e.g. Vite, Next.js, etc.) running on different ports."
     )

@@ -142,7 +142,7 @@ def test_product_with_expense_item(session: Session, test_user: User, make: Fact
             user_id=test_user.id,
             expense_id=make.expense().id,
             product_id=product.id,
-            quantity=Decimal("1"),
+            quantity=Decimal(1),
             unit_price=Decimal("1.00"),
         )
     )

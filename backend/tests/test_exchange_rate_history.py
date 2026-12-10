@@ -85,7 +85,7 @@ def test_expense_items_and_transfers_use_the_rate_of_their_day(session: Session,
             user_id=make.user.id,
             expense_id=expense.id,
             product_id=make.product().id,
-            quantity=Decimal("2"),
+            quantity=Decimal(2),
             unit_price=Decimal("10.00"),
         )
     )
@@ -136,7 +136,8 @@ def test_rate_for_a_past_day_applies_until_the_next_rate(
     assert eur.exchange_rate == Decimal("4.50")  # A rate for a past day is not the latest one
 
 
-def test_rate_for_a_future_day_is_refused(client: TestClient, eur: Currency):
+@pytest.mark.usefixtures("eur")
+def test_rate_for_a_future_day_is_refused(client: TestClient):
     tomorrow = (utcnow().date() + timedelta(days=1)).isoformat()
     response = client.post(
         "/api/currencies/update-rates",
@@ -145,7 +146,7 @@ def test_rate_for_a_future_day_is_refused(client: TestClient, eur: Currency):
     assert response.status_code == 400
 
 
-def test_same_day_rate_replaces_the_earlier_one(client: TestClient, session: Session, eur: Currency):
+def test_same_day_rate_replaces_the_earlier_one(client: TestClient, eur: Currency):
     for rate in ("4.6", "4.7"):
         client.post("/api/currencies/update-rates", json={"updates": [{"iso_code": "EUR", "exchange_rate": rate}]})
 
@@ -208,7 +209,7 @@ def test_changing_base_currency_keeps_rates_of_the_day(
 
 def test_currency_without_rate_history_is_an_error(session: Session, make: Factory, test_user: User):
     # Currencies get their first rate when created through the API; one without any has no fallback.
-    bare = make.add(Currency(user_id=test_user.id, name="Bare", iso_code="BAR", exchange_rate=Decimal("2")))
+    bare = make.add(Currency(user_id=test_user.id, name="Bare", iso_code="BAR", exchange_rate=Decimal(2)))
     income = income_on(make, bare, JAN)
 
     with pytest.raises(ValueError, match="No exchange rate for BAR"):

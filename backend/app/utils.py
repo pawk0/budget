@@ -22,7 +22,7 @@ def commit(session: Session) -> None:
         session.commit()
     except Exception as exc:
         session.rollback()
-        logger.error("Commit failed: %s", exc, exc_info=True)
+        logger.exception("Commit failed")
         raise HTTPException(status_code=500, detail="Failed to save changes") from exc
 
 

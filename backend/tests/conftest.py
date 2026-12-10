@@ -136,8 +136,11 @@ def other_user(session: Session) -> User:
 
 
 @pytest.fixture
-def other_client(client: TestClient, other_user: User):
-    """A client signed in as `other_user`, sharing the test database with `client`."""
+def other_client(client: TestClient, other_user: User):  # noqa: ARG001
+    """A client signed in as `other_user`, sharing the test database with `client`.
+
+    Requests `client` for its dependency overrides, which point `app` at the test database.
+    """
     other = TestClient(app)
     other.headers = auth_headers(other_user)
     return other
@@ -252,7 +255,7 @@ class Factory:
                 user_id=self.user.id,
                 expense_id=(expense or self.expense()).id,
                 product_id=(product or self.product()).id,
-                quantity=Decimal("1"),
+                quantity=Decimal(1),
                 unit_price=Decimal("1.00"),
             )
         )
@@ -288,7 +291,7 @@ class Factory:
                 name=name or self._name("Product"),
                 barcode=barcode,
                 product_category_id=(category or self.product_category()).id,
-                package_size=Decimal("1"),
+                package_size=Decimal(1),
                 unit="pcs",
             )
         )

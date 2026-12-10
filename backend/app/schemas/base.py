@@ -25,9 +25,8 @@ OptionalNotNull = Annotated[T | SkipJsonSchema[None], Field(json_schema_extra={"
 
 
 def datetime_utc_validator(value: datetime | str) -> datetime:
-    if isinstance(value, datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
+    if isinstance(value, datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
     if isinstance(value, str):
         dt: datetime = datetime.fromisoformat(value)
         return datetime_utc_validator(dt)

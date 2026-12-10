@@ -19,15 +19,15 @@ def test_login_returns_token_that_authenticates(client: TestClient, test_user: U
     assert me.json()["id"] == test_user.id
 
 
-@pytest.mark.parametrize("username, password", [(TEST_USER_LOGIN, "wrong"), ("nobody", TEST_USER_PASSWORD)])
-def test_login_with_wrong_credentials_is_rejected(client: TestClient, test_user: User, username: str, password: str):
+@pytest.mark.parametrize(("username", "password"), [(TEST_USER_LOGIN, "wrong"), ("nobody", TEST_USER_PASSWORD)])
+def test_login_with_wrong_credentials_is_rejected(client: TestClient, username: str, password: str):
     response = client.post("/api/token", data={"username": username, "password": password})
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
-def test_request_with_tampered_token_is_rejected(client: TestClient, test_user: User):
+def test_request_with_tampered_token_is_rejected(client: TestClient):
     token = client.headers["Authorization"].removeprefix("Bearer ")
     tampered = token[:-2] + ("AA" if not token.endswith("AA") else "BB")
 
