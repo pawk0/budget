@@ -2,6 +2,43 @@
 
 Guidance for contributors and coding agents working in this repository.
 
+## Setup and checks
+
+The backend is Python 3.14 (`.python-version`), managed with [uv](https://docs.astral.sh/uv/).
+Install the locked dependencies, dev tools included:
+
+```bash
+uv sync --locked
+```
+
+`--locked` fails if `uv.lock` no longer matches `pyproject.toml`; after changing dependencies, run
+`uv lock` and commit both files. Start the API on `localhost:8000` with `uv run backend/run.py`;
+it keeps its data in `budget.db` in the current directory unless `DATABASE_URL` says otherwise
+(settings are read from the environment in `backend/app/config.py`).
+
+CI (`.github/workflows/ci.yml`) runs these checks; run them before pushing, as each must pass:
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run lint-imports
+uv run pyrefly check
+uv run pytest --cov
+uv run coverage report --fail-under=95
+```
+
+`ruff check --fix` and `ruff format` fix most lint and formatting findings. CI also audits
+`.github` with zizmor and actionlint. After changing a workflow, run
+`uv run zizmor --offline .github`: without a GitHub token, the audits that look up actions on
+GitHub fail, and CI runs those anyway.
+
+- **Types**: pyrefly runs its `strict` preset and fails on warnings too, not only on errors.
+  Annotate every parameter and return type, tests included (fixtures and test functions alike).
+- **Tests**: a warning fails the test that raised it (`filterwarnings = ["error"]`), and an
+  `xfail` test that starts passing fails the run. Each test gets its own in-memory SQLite
+  database (`backend/tests/conftest.py`). Test behaviour through the API where possible.
+- **Coverage**: 95% of `backend/app` is the floor in CI, with branch coverage.
+
 ## Backwards compatibility: not needed (yet)
 
 The app has no deployment and no data that has to survive an upgrade, and the frontend has no
@@ -25,3 +62,16 @@ every file's imports sorted. The one package `__init__.py` with content is `mode
 which imports each model module so that SQLAlchemy knows every table and class: add a new model
 module there. Which layers may import which is enforced by import-linter (`[tool.importlinter]`
 in `pyproject.toml`, run with `uv run lint-imports`).
+
+The layers of `backend.app`, top to bottom, are `main`, `routers`, `dependencies`, `crud`,
+`security`, `database`, `models | schemas` and `config | enums | exceptions | utils`. A module
+may import only from layers below its own, and modules of one layer (`models` and `schemas`, for
+example) must not import each other. The contract is exhaustive: a new module directly under
+`backend.app` fails the check until it is given a layer in `pyproject.toml`.
+
+## Commits
+
+Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/):
+`type(scope): summary` in the imperative and lower case, with `feat`, `fix`, `refactor`, `test`,
+`docs`, `build`, `ci` or `chore` as the type and an optional scope (`fix(tests): ...`). Mark a
+breaking API or schema change with `!` (`refactor!: ...`). The body explains why, not what.
