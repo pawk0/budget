@@ -1,6 +1,9 @@
-from pydantic import ConfigDict
+from typing import Annotated
+
+from pydantic import ConfigDict, Field
 
 from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .page import Page, TransactionListQuery
 
 
 class TransferBase(BaseSchema):
@@ -68,3 +71,11 @@ class TransferUpdate(BaseUpdateSchema):
             }
         }
     )
+
+
+class TransferListQuery(TransactionListQuery):
+    bank_account_id: Annotated[int | None, Field(description="Only transfers out of or into this account")] = None
+
+
+class TransferPage(Page[TransferResponse]):
+    pass

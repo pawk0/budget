@@ -4,6 +4,7 @@ from ...crud import shops as shop_crud
 from ...dependencies import SessionDep, UserIdDep
 from ...schemas.shop import ShopCreate, ShopResponse, ShopUpdate
 from ...utils import commit, commit_and_refresh
+from .errors import IN_USE
 
 router = APIRouter(prefix="/shops", tags=["shops"])
 
@@ -39,7 +40,7 @@ def update_shop(
     return commit_and_refresh(session, db_item)
 
 
-@router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT, responses=IN_USE)
 def delete_shop(shop_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a shop."""
     shop_crud.delete_shop(session, user_id, shop_id)

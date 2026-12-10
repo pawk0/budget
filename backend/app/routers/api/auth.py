@@ -17,6 +17,7 @@ from ...models.login_session import LoginSession
 from ...schemas.auth import Token
 from ...security import REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH, create_access_token
 from ...utils import commit
+from .errors import error_response
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -41,7 +42,7 @@ def issue_tokens(response: Response, login_session: LoginSession, refresh_token:
     )
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token, responses={401: error_response("Wrong login or password")})
 def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep, response: Response):
     """Sign in with login and password."""
     user = auth_crud.authenticate_user(session=session, username=form_data.username, password=form_data.password)
@@ -57,7 +58,9 @@ def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], session: S
     return issue_tokens(response, login_session, refresh_token)
 
 
-@router.post("/refresh", response_model=Token)
+@router.post(
+    "/refresh", response_model=Token, responses={401: error_response("Not signed in, or the session has ended")}
+)
 def refresh(session: SessionDep, response: Response, refresh_token: RefreshTokenCookie = None):
     """A new access token from the refresh token cookie; each refresh keeps the session alive for longer."""
     if not refresh_token or (login_session := auth_crud.refresh_login_session(session, refresh_token)) is None:

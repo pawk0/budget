@@ -1,6 +1,9 @@
-from pydantic import ConfigDict
+from typing import Annotated
+
+from pydantic import ConfigDict, Field
 
 from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .page import Page, TransactionListQuery
 
 
 class IncomeBase(BaseSchema):
@@ -73,3 +76,14 @@ class IncomeUpdate(BaseUpdateSchema):
             }
         }
     )
+
+
+class IncomeListQuery(TransactionListQuery):
+    bank_account_id: Annotated[int | None, Field(description="Only incomes credited to this account")] = None
+    income_category_id: Annotated[
+        int | None, Field(description="Only incomes in this income category or one of its subcategories")
+    ] = None
+
+
+class IncomePage(Page[IncomeResponse]):
+    pass

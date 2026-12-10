@@ -1,8 +1,10 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from ...crud import incomes as income_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas.income import IncomeCreate, IncomeResponse, IncomeUpdate
+from ...schemas.income import IncomeCreate, IncomeListQuery, IncomePage, IncomeResponse, IncomeUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/incomes", tags=["incomes"])
@@ -14,10 +16,13 @@ def get_income(income_id: int, user_id: UserIdDep, session: SessionDep):
     return income_crud.get_income(session, user_id, income_id)
 
 
-@router.get("", response_model=list[IncomeResponse])
-def get_incomes(user_id: UserIdDep, session: SessionDep):
-    """Get all incomes for the current user."""
-    return income_crud.get_incomes(session, user_id)
+@router.get("", response_model=IncomePage)
+def get_incomes(query: Annotated[IncomeListQuery, Query()], user_id: UserIdDep, session: SessionDep):
+    """List the current user's incomes a page at a time, newest first unless `order` says otherwise.
+
+    The parameters filter the list; `total` counts the matching incomes on all pages.
+    """
+    return income_crud.get_incomes(session, user_id, query)
 
 
 @router.post("", response_model=IncomeResponse, status_code=status.HTTP_201_CREATED)

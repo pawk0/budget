@@ -14,6 +14,7 @@ from ...schemas.currency import (
     ExchangeRateResponse,
 )
 from ...utils import commit, commit_and_refresh
+from .errors import error_response
 
 router = APIRouter(prefix="/currencies", tags=["currencies"])
 
@@ -73,7 +74,11 @@ def update_currency(
     return commit_and_refresh(session, db_item)
 
 
-@router.delete("/{currency_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{currency_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={400: error_response("The base currency, or still in use, so it cannot be deleted")},
+)
 def delete_currency(currency_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a currency."""
     currency_crud.delete_currency(session, user_id, currency_id)

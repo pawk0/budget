@@ -4,6 +4,7 @@ from ...crud import bank_accounts as bank_account_crud
 from ...dependencies import SessionDep, UserIdDep
 from ...schemas.bank_account import BankAccountCreate, BankAccountResponse, BankAccountUpdate
 from ...utils import commit, commit_and_refresh
+from .errors import IN_USE
 
 router = APIRouter(prefix="/bank-accounts", tags=["bank accounts"])
 
@@ -39,7 +40,7 @@ def update_bank_account(
     return commit_and_refresh(session, db_item)
 
 
-@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT, responses=IN_USE)
 def delete_bank_account(account_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a bank account."""
     bank_account_crud.delete_bank_account(session, user_id, account_id)

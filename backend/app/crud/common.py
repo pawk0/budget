@@ -3,15 +3,19 @@
 Every user-owned model has `id` and `user_id` columns; the helpers rely on that.
 """
 
-from collections.abc import Collection, Mapping
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Mapping
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, asc, desc, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.base import ExecutableOption
 
+from ..enums import SortOrder
 from ..exceptions import InvalidInputError, NotFoundError
+from ..schemas.page import TransactionListQuery
 
 
 def has_related(session: Session, relationship: InstrumentedAttribute[Collection[object]], parent_id: int) -> bool:
@@ -141,3 +145,65 @@ def validate_category_tree(
                 raise InvalidInputError("Cannot create a circular reference in subcategories")
             seen.add(ancestor)
             ancestor = parents.get(ancestor)
+
+
+def category_subtree_ids(session: Session, model: type, user_id: int, category_id: int) -> set[int]:
+    """`category_id` and the ids of every category below it among the user's hierarchical categories of `model`.
+
+    An id that is not one of the user's categories comes back alone, and matches none of the user's rows.
+    """
+    children: defaultdict[int | None, set[int]] = defaultdict(set)
+    for child_id, parent_id in session.execute(select(model.id, model.parent_id).where(model.user_id == user_id)):
+        children[parent_id].add(child_id)
+    found = {category_id}
+    level = {category_id}
+    while level:  # one level down at a time; leaving out what was found already ends it even on a cycle
+        level = set().union(*(children[parent_id] for parent_id in level)) - found
+        found |= level
+    return found
+
+
+def start_of_day(day: date) -> datetime:
+    """Midnight in UTC at the start of `day`."""
+    return datetime.combine(day, time.min, tzinfo=UTC)
+
+
+def list_transactions[M, P: BaseModel](
+    session: Session,
+    model: type[M],
+    page: type[P],
+    user_id: int,
+    date_column: InstrumentedAttribute[datetime],
+    query: TransactionListQuery,
+    criteria: Iterable[ColumnElement[bool]] = (),
+    options: Iterable[ExecutableOption] = (),
+) -> P:
+    """One `page` of the user's `model` rows (incomes, expenses or transfers) that match `query` and `criteria`.
+
+    Applies what every transaction list shares: the user, the date range and tag of `query`, its sort by
+    `date_column` (then by id, so that pages do not overlap) and its limit and offset. `criteria` are the model's
+    own filters; `options` are loader options for the rows of the page, e.g. to eager-load what the response reads.
+    """
+    columns: Any = model  # `M` is any user-owned model with tags; its columns aren't visible to the type checker
+    where = [columns.user_id == user_id, *criteria]
+    if query.date_from is not None:
+        where.append(date_column >= start_of_day(query.date_from))
+    if query.date_to is not None:
+        where.append(date_column < start_of_day(query.date_to + timedelta(days=1)))
+    if query.tag_id is not None:
+        where.append(columns.tags.any(id=query.tag_id))
+
+    total = session.scalar(select(func.count()).select_from(model).where(*where)) or 0
+    direction = asc if query.order is SortOrder.ASC else desc
+    statement = (
+        select(model)
+        .where(*where)
+        .order_by(direction(date_column), direction(columns.id))
+        .limit(query.limit)
+        .offset(query.offset)
+        .options(*options)
+    )
+    items = session.scalars(statement).all()
+    return page.model_validate(
+        {"items": items, "total": total, "limit": query.limit, "offset": query.offset}, from_attributes=True
+    )

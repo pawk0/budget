@@ -4,6 +4,7 @@ from ...crud import income_categories as income_category_crud
 from ...dependencies import SessionDep, UserIdDep
 from ...schemas.income_category import IncomeCategoryCreate, IncomeCategoryResponse, IncomeCategoryUpdate
 from ...utils import commit, commit_and_refresh
+from .errors import IN_USE
 
 router = APIRouter(prefix="/income-categories", tags=["income categories"])
 
@@ -39,7 +40,7 @@ def update_income_category(
     return commit_and_refresh(session, db_item)
 
 
-@router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT, responses=IN_USE)
 def delete_income_category(category_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete an income category."""
     income_category_crud.delete_income_category(session, user_id, category_id)
