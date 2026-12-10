@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
-from backend.app.models import User
+from backend.app.models.user import User
 
 
 def test_balances_across_currencies(client: TestClient, test_user: User):

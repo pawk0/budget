@@ -5,7 +5,7 @@ from decimal import Decimal
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from backend.app.models import User
+from backend.app.models.user import User
 
 
 def test_create_every_kind_of_resource(client: TestClient, test_user: User):
