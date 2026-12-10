@@ -62,7 +62,7 @@ def delete_expense(expense_id: int, user_id: UserIdDep, session: SessionDep):
 # Expense Item routes
 @router.get("/{expense_id}/items/{item_id}", response_model=ExpenseItemResponse)
 def get_expense_item(expense_id: int, item_id: int, user_id: UserIdDep, session: SessionDep):
-    """Get all items for a specific expense."""
+    """Get a specific item of an expense."""
     return expense_item_crud.get_expense_item(session, user_id, expense_id, item_id)
 
 
@@ -105,15 +105,15 @@ def delete_expense_item(item_id: int, expense_id: int, user_id: UserIdDep, sessi
 
 
 # Expense Payment Split routes
-@router.get("/{expense_id}/payment-splits/{payment_split_id}", response_model=ExpensePaymentSplitResponse)
+@router.get("/{expense_id}/payment-splits/{split_id}", response_model=ExpensePaymentSplitResponse)
 def get_expense_payment_split(
-    payment_split_id: int,
     expense_id: int,
+    split_id: int,
     user_id: UserIdDep,
     session: SessionDep,
 ):
-    """Get all payment splits for a specific expense."""
-    return expense_payment_split_crud.get_expense_payment_split(session, user_id, expense_id, payment_split_id)
+    """Get a specific payment split of an expense."""
+    return expense_payment_split_crud.get_expense_payment_split(session, user_id, expense_id, split_id)
 
 
 @router.get("/{expense_id}/payment-splits", response_model=list[ExpensePaymentSplitResponse])

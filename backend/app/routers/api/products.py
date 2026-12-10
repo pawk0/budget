@@ -4,6 +4,7 @@ from ...crud import products as product_crud
 from ...dependencies import SessionDep, UserIdDep
 from ...schemas.product import ProductCreate, ProductResponse, ProductUpdate
 from ...utils import commit, commit_and_refresh
+from .errors import IN_USE
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -39,7 +40,7 @@ def update_product(
     return commit_and_refresh(session, db_item)
 
 
-@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT, responses=IN_USE)
 def delete_product(product_id: int, user_id: UserIdDep, session: SessionDep):
     """Delete a product."""
     product_crud.delete_product(session, user_id, product_id)

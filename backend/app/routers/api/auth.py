@@ -9,12 +9,13 @@ from ...crud import auth as auth_crud
 from ...dependencies import SessionDep
 from ...schemas.auth import Token
 from ...security import create_access_token
+from .errors import error_response
 
 router = APIRouter(tags=["authentication"])
 
 
-@router.post("/token", response_model=Token)
-def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep):
+@router.post("/token", response_model=Token, responses={401: error_response("Wrong login or password")})
+def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep):
     """Login endpoint to get JWT token."""
     user = auth_crud.authenticate_user(session=session, username=form_data.username, password=form_data.password)
     if user is None:

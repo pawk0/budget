@@ -1,8 +1,11 @@
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/health", tags=["Health"])
+from ...schemas.health import HealthResponse
+
+router = APIRouter(prefix="/health", tags=["health"])
 
 
-@router.get("")
+@router.get("", response_model=HealthResponse)
 def health_check():
+    """Whether the API is up."""
     return {"status": "ok"}
