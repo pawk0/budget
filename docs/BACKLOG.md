@@ -10,7 +10,7 @@ one, as details may have changed.
 In the order suggested. Done already: operation ids and error responses in the OpenAPI schema;
 paging, sorting and filters for incomes, expenses and transfers; refresh tokens, logout and the
 current-password check; creating an expense with its items and payment splits in one request;
-summaries (`/api/summaries/...`). Account deletion is not wanted.
+summaries (`/api/summaries/...`).
 
 - **Account history.** One feed per account that merges its incomes, payment splits and transfers
   both ways, with a running balance: the main screen of most budget apps, three requests merged
