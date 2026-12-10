@@ -1,69 +1,14 @@
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, field_validator
 
 from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 from .page import Page, TransactionListQuery
 
 
-# Expense Schemas
-class ExpenseBase(BaseSchema):
-    shop_id: int
-    transaction_currency_id: int
-    expense_date: UTC_DATETIME_FIELD
-    note: NOTE_FIELD = ""
-
-
-class ExpenseCreate(ExpenseBase):
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "shop_id": 1,
-                "transaction_currency_id": 1,
-                "expense_date": "2024-02-16T10:00:00Z",
-                "note": "Weekly grocery shopping",
-            }
-        }
-    )
-
-
-class ExpenseResponse(ExpenseBase):
-    id: int
-    user_id: int
-    # What the payment splits paid, and what the items cost; each 0.00 with none (see the Expense model).
-    amount_paid: MONETARY_FIELD
-    amount_paid_in_user_currency: MONETARY_FIELD
-    items_total: MONETARY_FIELD
-    items_total_in_user_currency: MONETARY_FIELD
-    tag_ids: list[int]
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "user_id": 1,
-                "shop_id": 1,
-                "transaction_currency_id": 1,
-                "amount_paid": "156.78",
-                "amount_paid_in_user_currency": "156.78",
-                "items_total": "156.78",
-                "items_total_in_user_currency": "156.78",
-                "expense_date": "2024-02-16T10:00:00Z",
-                "note": "Weekly grocery shopping",
-                "tag_ids": [1, 2, 3],
-            }
-        }
-    )
-
-
-class ExpenseUpdate(BaseUpdateSchema):
-    shop_id: OptionalNotNull[int] = None
-    transaction_currency_id: OptionalNotNull[int] = None
-    expense_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
-    note: OptionalNotNull[NOTE_FIELD] = None
-
-    model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
+def has_repeats(ids: list[int]) -> bool:
+    return len(set(ids)) < len(ids)
 
 
 # Expense Payment Split Schemas
@@ -166,6 +111,104 @@ class ExpenseItemUpdate(BaseUpdateSchema):
     unit_price: OptionalNotNull[MONETARY_FIELD] = None
 
     model_config = ConfigDict(json_schema_extra={"example": {"quantity": "3.000", "unit_price": "3.99"}})
+
+
+# Expense Schemas
+class ExpenseBase(BaseSchema):
+    shop_id: int
+    transaction_currency_id: int
+    expense_date: UTC_DATETIME_FIELD
+    note: NOTE_FIELD = ""
+
+
+class ExpenseCreate(ExpenseBase):
+    """A new expense with any of its items and payment splits, which are stored with it or not at all.
+
+    Both lists may be left out, or filled in later through the expense's own `items` and `payment-splits` routes.
+    """
+
+    items: list[ExpenseItemCreate] = Field(default_factory=list)
+    payment_splits: list[ExpensePaymentSplitCreate] = Field(default_factory=list)
+
+    @field_validator("items")
+    @classmethod
+    def check_each_product_once(cls, items: list[ExpenseItemCreate]) -> list[ExpenseItemCreate]:
+        if has_repeats([item.product_id for item in items]):
+            raise ValueError("Each product can be in only one item of an expense")
+        return items
+
+    @field_validator("payment_splits")
+    @classmethod
+    def check_each_account_once(cls, splits: list[ExpensePaymentSplitCreate]) -> list[ExpensePaymentSplitCreate]:
+        if has_repeats([split.bank_account_id for split in splits]):
+            raise ValueError("Each bank account can pay only one payment split of an expense")
+        return splits
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "shop_id": 1,
+                "transaction_currency_id": 1,
+                "expense_date": "2024-02-16T10:00:00Z",
+                "note": "Weekly grocery shopping",
+                "items": [
+                    {"product_id": 1, "quantity": "2", "unit_price": "3.99"},
+                    {"product_id": 2, "quantity": "1", "unit_price": "12.50"},
+                ],
+                "payment_splits": [
+                    {
+                        "bank_account_id": 1,
+                        "amount_in_transaction_currency": "20.48",
+                        "amount_in_bank_account_currency": "20.48",
+                    }
+                ],
+            }
+        }
+    )
+
+
+class ExpenseResponse(ExpenseBase):
+    id: int
+    user_id: int
+    # What the payment splits paid, and what the items cost; each 0.00 with none (see the Expense model).
+    amount_paid: MONETARY_FIELD
+    amount_paid_in_user_currency: MONETARY_FIELD
+    items_total: MONETARY_FIELD
+    items_total_in_user_currency: MONETARY_FIELD
+    tag_ids: list[int]
+    # Read from the model's relationships; `validate_by_name` also takes the field names, as in a dumped response.
+    items: list[ExpenseItemResponse] = Field(validation_alias="expense_items")
+    payment_splits: list[ExpensePaymentSplitResponse] = Field(validation_alias="expense_payment_splits")
+
+    model_config = ConfigDict(
+        validate_by_name=True,
+        json_schema_extra={
+            "example": {
+                "id": 1,
+                "user_id": 1,
+                "shop_id": 1,
+                "transaction_currency_id": 1,
+                "amount_paid": "156.78",
+                "amount_paid_in_user_currency": "156.78",
+                "items_total": "156.78",
+                "items_total_in_user_currency": "156.78",
+                "expense_date": "2024-02-16T10:00:00Z",
+                "note": "Weekly grocery shopping",
+                "tag_ids": [1, 2, 3],
+                "items": [],
+                "payment_splits": [],
+            }
+        },
+    )
+
+
+class ExpenseUpdate(BaseUpdateSchema):
+    shop_id: OptionalNotNull[int] = None
+    transaction_currency_id: OptionalNotNull[int] = None
+    expense_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
+    note: OptionalNotNull[NOTE_FIELD] = None
+
+    model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
 
 
 # Listing expenses
