@@ -26,3 +26,10 @@ class AccountKind(StrEnum):
 
     OWN = "own"
     LOAN = "loan"
+
+
+class SortOrder(StrEnum):
+    """The order of a list: ascending or descending."""
+
+    ASC = "asc"
+    DESC = "desc"

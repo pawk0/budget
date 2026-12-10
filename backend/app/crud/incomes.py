@@ -1,16 +1,15 @@
-from collections.abc import Sequence
-
-from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..models.bank_account import BankAccount
 from ..models.currency import Currency
 from ..models.income import Income, IncomeCategory
-from ..schemas.income import IncomeCreate, IncomeUpdate
+from ..schemas.income import IncomeCreate, IncomeListQuery, IncomePage, IncomeUpdate
 from .common import (
     apply_update,
+    category_subtree_ids,
     get_owned,
     is_updating,
+    list_transactions,
     require_amount_on_currency_change,
     require_ref,
     updated_value,
@@ -22,20 +21,30 @@ def get_income(session: Session, user_id: int, income_id: int) -> Income:
     return get_owned(session, Income, user_id, income_id, "Income not found")
 
 
-def get_incomes(session: Session, user_id: int) -> Sequence[Income]:
-    """Get all incomes for a user."""
-    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
-    statement = (
-        select(Income)
-        .where(Income.user_id == user_id)
-        .options(
+def get_incomes(session: Session, user_id: int, query: IncomeListQuery) -> IncomePage:
+    """A page of the user's incomes that match `query`."""
+    criteria = []
+    if query.bank_account_id is not None:
+        criteria.append(Income.bank_account_id == query.bank_account_id)
+    if query.income_category_id is not None:
+        category_ids = category_subtree_ids(session, IncomeCategory, user_id, query.income_category_id)
+        criteria.append(Income.income_category_id.in_(category_ids))
+    return list_transactions(
+        session,
+        Income,
+        IncomePage,
+        user_id,
+        Income.income_date,
+        query,
+        criteria,
+        # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+        options=(
             joinedload(Income.user),
             joinedload(Income.bank_account),
             joinedload(Income.transaction_currency),
             selectinload(Income.tags),
-        )
+        ),
     )
-    return session.scalars(statement).all()
 
 
 def validate_income_data(

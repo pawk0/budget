@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import partial
 from itertools import count
@@ -212,6 +212,7 @@ class Factory:
         category: IncomeCategory | None = None,
         currency: Currency | None = None,
         amount: str = "10.00",
+        on: datetime | None = None,
     ) -> Income:
         return self.add(
             Income(
@@ -221,11 +222,16 @@ class Factory:
                 transaction_currency_id=self._currency_id(currency),
                 amount_in_transaction_currency=Decimal(amount),
                 amount_in_bank_account_currency=Decimal(amount),
+                income_date=on or utcnow(),
             )
         )
 
     def transfer(
-        self, source: BankAccount | None = None, destination: BankAccount | None = None, amount: str = "1.00"
+        self,
+        source: BankAccount | None = None,
+        destination: BankAccount | None = None,
+        amount: str = "1.00",
+        on: datetime | None = None,
     ) -> Transfer:
         return self.add(
             Transfer(
@@ -234,18 +240,22 @@ class Factory:
                 to_account_id=(destination or self.account()).id,
                 amount_in_source_currency=Decimal(amount),
                 amount_in_destination_currency=Decimal(amount),
+                transfer_date=on or utcnow(),
             )
         )
 
     def shop(self, name: str | None = None) -> Shop:
         return self.add(Shop(user_id=self.user.id, name=name or self._name("Shop")))
 
-    def expense(self, shop: Shop | None = None, currency: Currency | None = None) -> Expense:
+    def expense(
+        self, shop: Shop | None = None, currency: Currency | None = None, on: datetime | None = None
+    ) -> Expense:
         return self.add(
             Expense(
                 user_id=self.user.id,
                 shop_id=(shop or self.shop()).id,
                 transaction_currency_id=self._currency_id(currency),
+                expense_date=on or utcnow(),
             )
         )
 

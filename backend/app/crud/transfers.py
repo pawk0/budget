@@ -1,16 +1,15 @@
-from collections.abc import Sequence
-
-from sqlalchemy import select
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
 from ..models.bank_account import BankAccount
 from ..models.transfer import Transfer
-from ..schemas.transfer import TransferCreate, TransferUpdate
+from ..schemas.transfer import TransferCreate, TransferListQuery, TransferPage, TransferUpdate
 from .common import (
     apply_update,
     get_owned,
     is_updating,
+    list_transactions,
     require_amount_on_currency_change,
     require_ref,
     updated_value,
@@ -22,20 +21,28 @@ def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
     return get_owned(session, Transfer, user_id, transfer_id, "Transfer not found")
 
 
-def get_transfers(session: Session, user_id: int) -> Sequence[Transfer]:
-    """Get all transfers for a user."""
-    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
-    statement = (
-        select(Transfer)
-        .where(Transfer.user_id == user_id)
-        .options(
+def get_transfers(session: Session, user_id: int, query: TransferListQuery) -> TransferPage:
+    """A page of the user's transfers that match `query`."""
+    criteria = []
+    if query.bank_account_id is not None:
+        account_id = query.bank_account_id
+        criteria.append(or_(Transfer.from_account_id == account_id, Transfer.to_account_id == account_id))
+    return list_transactions(
+        session,
+        Transfer,
+        TransferPage,
+        user_id,
+        Transfer.transfer_date,
+        query,
+        criteria,
+        # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+        options=(
             joinedload(Transfer.user),
             joinedload(Transfer.from_account).joinedload(BankAccount.currency),
             joinedload(Transfer.to_account).joinedload(BankAccount.currency),
             selectinload(Transfer.tags),
-        )
+        ),
     )
-    return session.scalars(statement).all()
 
 
 def validate_transfer_accounts(

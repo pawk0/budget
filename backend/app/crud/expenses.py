@@ -1,14 +1,21 @@
-from collections.abc import Sequence
-
-from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
 from ..models.currency import Currency
-from ..models.expense import Expense, ExpensePaymentSplit
+from ..models.expense import Expense, ExpenseItem, ExpensePaymentSplit
+from ..models.product import Product, ProductCategory
 from ..models.shop import Shop
-from ..schemas.expense import ExpenseCreate, ExpenseUpdate
-from .common import apply_update, get_owned, has_related, is_updating, require_ref, updated_value
+from ..schemas.expense import ExpenseCreate, ExpenseListQuery, ExpensePage, ExpenseUpdate
+from .common import (
+    apply_update,
+    category_subtree_ids,
+    get_owned,
+    has_related,
+    is_updating,
+    list_transactions,
+    require_ref,
+    updated_value,
+)
 
 
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
@@ -16,21 +23,35 @@ def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
     return get_owned(session, Expense, user_id, expense_id, "Expense not found")
 
 
-def get_expenses(session: Session, user_id: int) -> Sequence[Expense]:
-    """Get all expenses for a user."""
-    # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
-    statement = (
-        select(Expense)
-        .where(Expense.user_id == user_id)
-        .options(
+def get_expenses(session: Session, user_id: int, query: ExpenseListQuery) -> ExpensePage:
+    """A page of the user's expenses that match `query`."""
+    criteria = []
+    if query.shop_id is not None:
+        criteria.append(Expense.shop_id == query.shop_id)
+    if query.bank_account_id is not None:
+        criteria.append(Expense.expense_payment_splits.any(bank_account_id=query.bank_account_id))
+    if query.product_category_id is not None:
+        category_ids = category_subtree_ids(session, ProductCategory, user_id, query.product_category_id)
+        criteria.append(
+            Expense.expense_items.any(ExpenseItem.product.has(Product.product_category_id.in_(category_ids)))
+        )
+    return list_transactions(
+        session,
+        Expense,
+        ExpensePage,
+        user_id,
+        Expense.expense_date,
+        query,
+        criteria,
+        # Eager-load what the response's computed fields read, to avoid one query per row (N+1).
+        options=(
             joinedload(Expense.user),
             joinedload(Expense.transaction_currency),
             selectinload(Expense.expense_payment_splits).joinedload(ExpensePaymentSplit.bank_account),
             selectinload(Expense.expense_items),
             selectinload(Expense.tags),
-        )
+        ),
     )
-    return session.scalars(statement).all()
 
 
 def validate_expense_data(

@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import ConfigDict, Field
 
 from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .page import Page, TransactionListQuery
 
 
 # Expense Schemas
@@ -165,3 +166,18 @@ class ExpenseItemUpdate(BaseUpdateSchema):
     unit_price: OptionalNotNull[MONETARY_FIELD] = None
 
     model_config = ConfigDict(json_schema_extra={"example": {"quantity": "3.000", "unit_price": "3.99"}})
+
+
+# Listing expenses
+class ExpenseListQuery(TransactionListQuery):
+    shop_id: Annotated[int | None, Field(description="Only expenses at this shop")] = None
+    bank_account_id: Annotated[
+        int | None, Field(description="Only expenses paid, at least in part, from this account")
+    ] = None
+    product_category_id: Annotated[
+        int | None, Field(description="Only expenses with an item in this product category or one of its subcategories")
+    ] = None
+
+
+class ExpensePage(Page[ExpenseResponse]):
+    pass

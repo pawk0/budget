@@ -126,6 +126,16 @@ def post(client: TestClient, resource: Resource, body: dict[str, Any]) -> dict[s
     return response.json()
 
 
+# Lists that come a page at a time, as {"items": [...], "total": ...}; the others are plain arrays.
+PAGED = {"/api/incomes", "/api/expenses", "/api/transfers"}
+
+
+def listed_ids(client: TestClient, path: str) -> list[int]:
+    body = client.get(path).json()
+    rows = body["items"] if path in PAGED else body
+    return [row["id"] for row in rows]
+
+
 def assert_echoes(data: dict[str, Any], body: dict[str, Any]) -> None:
     """Every field sent comes back; numbers are compared as decimals and datetimes by their instant."""
     for key, sent in body.items():
@@ -146,7 +156,7 @@ def test_lifecycle(client: TestClient, make: Factory, resource: Resource):
     url = f"{resource.path}/{created['id']}"
 
     assert client.get(url).json() == created
-    assert created["id"] in [row["id"] for row in client.get(resource.path).json()]
+    assert created["id"] in listed_ids(client, resource.path)
 
     response = client.patch(url, json={})  # changes nothing (a currency's `updated_at` is still bumped)
     assert response.status_code == 200
@@ -201,7 +211,7 @@ def test_other_users_rows_are_invisible(
     theirs = post(other_client, resource, resource.create(make_other))
     url = f"{resource.path}/{theirs['id']}"
 
-    assert theirs["id"] not in [row["id"] for row in client.get(resource.path).json()]
+    assert theirs["id"] not in listed_ids(client, resource.path)
     assert client.get(url).status_code == 404
     assert client.patch(url, json=resource.update).status_code == 404
     assert client.delete(url).status_code == 404

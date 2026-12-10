@@ -1,8 +1,10 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from ...crud import transfers as transfer_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas.transfer import TransferCreate, TransferResponse, TransferUpdate
+from ...schemas.transfer import TransferCreate, TransferListQuery, TransferPage, TransferResponse, TransferUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])
@@ -14,10 +16,13 @@ def get_transfer(transfer_id: int, user_id: UserIdDep, session: SessionDep):
     return transfer_crud.get_transfer(session, user_id, transfer_id)
 
 
-@router.get("", response_model=list[TransferResponse])
-def get_transfers(user_id: UserIdDep, session: SessionDep):
-    """Get all transfers for the current user."""
-    return transfer_crud.get_transfers(session, user_id)
+@router.get("", response_model=TransferPage)
+def get_transfers(query: Annotated[TransferListQuery, Query()], user_id: UserIdDep, session: SessionDep):
+    """List the current user's transfers a page at a time, newest first unless `order` says otherwise.
+
+    The parameters filter the list; `total` counts the matching transfers on all pages.
+    """
+    return transfer_crud.get_transfers(session, user_id, query)
 
 
 @router.post("", response_model=TransferResponse, status_code=status.HTTP_201_CREATED)
