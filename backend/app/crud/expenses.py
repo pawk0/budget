@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
+from ..models.bank_account import BankAccount
 from ..models.currency import Currency
 from ..models.expense import Expense, ExpenseItem, ExpensePaymentSplit
 from ..models.product import Product, ProductCategory
@@ -14,6 +15,7 @@ from .common import (
     is_updating,
     list_transactions,
     require_ref,
+    require_refs,
     updated_value,
 )
 
@@ -64,10 +66,25 @@ def validate_expense_data(
 
 
 def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Expense:
-    """Create a new expense for a user."""
-    validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id)
+    """Add a new expense with its items and payment splits, for the caller to commit together.
 
-    db_expense = Expense(user_id=user_id, **expense.model_dump())
+    Checks every reference before adding anything, so a refused request leaves nothing behind. The body's schema has
+    already refused a product or an account that comes twice.
+    """
+    validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id)
+    require_refs(session, Product, user_id, {item.product_id for item in expense.items}, "product")
+    require_refs(
+        session, BankAccount, user_id, {split.bank_account_id for split in expense.payment_splits}, "bank account"
+    )
+
+    db_expense = Expense(
+        user_id=user_id,
+        **expense.model_dump(exclude={"items", "payment_splits"}),
+        expense_items=[ExpenseItem(user_id=user_id, **item.model_dump()) for item in expense.items],
+        expense_payment_splits=[
+            ExpensePaymentSplit(user_id=user_id, **split.model_dump()) for split in expense.payment_splits
+        ],
+    )
     session.add(db_expense)
     return db_expense
 

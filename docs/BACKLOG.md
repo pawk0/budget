@@ -9,12 +9,8 @@ one, as details may have changed.
 
 In the order suggested. Done already: operation ids and error responses in the OpenAPI schema;
 paging, sorting and filters for incomes, expenses and transfers; refresh tokens, logout and the
-current-password check.
+current-password check; creating an expense with its items and payment splits in one request.
 
-- **Create an expense in one request.** A receipt with 5 items paid from 2 accounts takes 8
-  requests today (the expense, each item, each payment split), and a failure halfway leaves a
-  half-entered expense. Accept the items and splits in the `POST /api/expenses` body and store
-  all or nothing; return them nested from `GET /api/expenses/{id}` too.
 - **Delete the account.** There is no endpoint for it. Ask for the password again, and end the
   user's login sessions with the rest of their rows.
 - **Summaries.** Nothing adds up rows across a period, so the frontend would have to download

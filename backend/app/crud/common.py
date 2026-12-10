@@ -59,6 +59,18 @@ def require_ref[M](session: Session, model: type[M], user_id: int, obj_id: int, 
     return obj
 
 
+def require_refs(session: Session, model: type, user_id: int, obj_ids: Collection[int], label: str) -> None:
+    """Raise InvalidInputError("Invalid <label>") unless every id in `obj_ids` is one of the user's `model` rows.
+
+    `require_ref` for a list of ids in the request body, e.g. the products of a new expense's items, in one query.
+    """
+    if not obj_ids:
+        return
+    found = set(session.scalars(select(model.id).where(model.user_id == user_id, model.id.in_(obj_ids))))
+    if not found.issuperset(obj_ids):
+        raise InvalidInputError(f"Invalid {label}")
+
+
 def ensure_unique(
     session: Session, model: type, user_id: int, message: str, *, exclude_id: int | None = None, **fields: Any
 ) -> None:
