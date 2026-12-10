@@ -15,7 +15,7 @@ from sqlalchemy.sql.base import ExecutableOption
 
 from ..enums import SortOrder
 from ..exceptions import InvalidInputError, NotFoundError
-from ..schemas.page import TransactionListQuery
+from ..schemas.page import DateRangeQuery, TransactionListQuery
 
 
 def has_related(session: Session, relationship: InstrumentedAttribute[Collection[object]], parent_id: int) -> bool:
@@ -180,6 +180,16 @@ def start_of_day(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
+def date_criteria(date_column: InstrumentedAttribute[datetime], query: DateRangeQuery) -> list[ColumnElement[bool]]:
+    """Criteria for rows whose `date_column` falls on a day of `query`'s range, as whole days in UTC."""
+    criteria: list[ColumnElement[bool]] = []
+    if query.date_from is not None:
+        criteria.append(date_column >= start_of_day(query.date_from))
+    if query.date_to is not None:
+        criteria.append(date_column < start_of_day(query.date_to + timedelta(days=1)))
+    return criteria
+
+
 def list_transactions[M, P: BaseModel](
     session: Session,
     model: type[M],
@@ -197,11 +207,7 @@ def list_transactions[M, P: BaseModel](
     own filters; `options` are loader options for the rows of the page, e.g. to eager-load what the response reads.
     """
     columns: Any = model  # `M` is any user-owned model with tags; its columns aren't visible to the type checker
-    where = [columns.user_id == user_id, *criteria]
-    if query.date_from is not None:
-        where.append(date_column >= start_of_day(query.date_from))
-    if query.date_to is not None:
-        where.append(date_column < start_of_day(query.date_to + timedelta(days=1)))
+    where = [columns.user_id == user_id, *date_criteria(date_column, query), *criteria]
     if query.tag_id is not None:
         where.append(columns.tags.any(id=query.tag_id))
 

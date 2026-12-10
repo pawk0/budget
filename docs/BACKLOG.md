@@ -9,15 +9,9 @@ one, as details may have changed.
 
 In the order suggested. Done already: operation ids and error responses in the OpenAPI schema;
 paging, sorting and filters for incomes, expenses and transfers; refresh tokens, logout and the
-current-password check; creating an expense with its items and payment splits in one request.
+current-password check; creating an expense with its items and payment splits in one request;
+summaries (`/api/summaries/...`). Account deletion is not wanted.
 
-- **Delete the account.** There is no endpoint for it. Ask for the password again, and end the
-  user's login sessions with the rest of their rows.
-- **Summaries.** Nothing adds up rows across a period, so the frontend would have to download
-  everything and repeat the currency rules. At least: income against spending per month,
-  counted as the `AccountKind` docstring (`backend/app/enums.py`) describes (installments count,
-  transfers between own accounts and loan payouts don't); spending by product category, shop and
-  tag; net worth, the total of the accounts with `is_included_in_total` in the base currency.
 - **Account history.** One feed per account that merges its incomes, payment splits and transfers
   both ways, with a running balance: the main screen of most budget apps, three requests merged
   by hand today.
@@ -46,6 +40,21 @@ Can wait until the frontend has started:
 - **Days are UTC days.** `date_from` and `date_to` are whole days in UTC, as exchange rates are,
   so a transaction at 00:30 in Poland falls on the day before. A user time zone would have to
   change both.
+
+## Limits of the summaries
+
+`backend/app/crud/summaries.py`. Lift one when a screen needs it.
+
+- **Months and days are UTC**, as in the transaction lists: an expense at 00:30 on 1 March in
+  Poland falls in February.
+- **Net worth is only for now.** It uses current balances at the latest exchange rates; a chart of
+  net worth over time would need balances as of past dates and the rates of those dates.
+- **`is_included_in_total` affects only net worth.** The monthly and spending summaries count
+  every own account. If an excluded account should also stay out of income and spending, money
+  moved between it and an included account would have to count as crossing the boundary.
+- **Rows are added up in Python**, so that each is converted exactly as it shows itself; the
+  number of queries does not grow with the rows, but the time does. Fine for a personal budget;
+  move the sums into SQL if a summary of many years gets slow.
 
 ## Tooling and CI
 

@@ -1,4 +1,4 @@
-"""Query parameters and responses of paged lists."""
+"""Query parameters and responses of paged lists, and the date range they share with the summaries."""
 
 from datetime import date
 from typing import Annotated, Self
@@ -12,6 +12,24 @@ DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 500
 
 
+class DateRangeQuery(BaseModel):
+    """A range of whole days in UTC, the days exchange rates are looked up for; both ends are included.
+
+    An unknown query parameter is refused, so a misspelt filter is not ignored.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    date_from: Annotated[date | None, Field(description="Only rows on this day or later")] = None
+    date_to: Annotated[date | None, Field(description="Only rows on this day or earlier")] = None
+
+    @model_validator(mode="after")
+    def check_date_range(self) -> Self:
+        if self.date_from is not None and self.date_to is not None and self.date_from > self.date_to:
+            raise ValueError("date_from must not be after date_to")
+        return self
+
+
 class ListQuery(BaseModel):
     """Query parameters of a paged list. An unknown parameter is refused, so a misspelt filter is not ignored."""
 
@@ -23,25 +41,16 @@ class ListQuery(BaseModel):
     offset: Annotated[int, Field(ge=0, description="How many rows to skip, e.g. 50 for the second page of 50")] = 0
 
 
-class TransactionListQuery(ListQuery):
+class TransactionListQuery(ListQuery, DateRangeQuery):
     """Query parameters of a list of dated, tagged transactions: incomes, expenses or transfers.
 
-    Rows are sorted by date, then by id in the same order, so pages do not overlap. Dates are whole days in UTC, the
-    days exchange rates are looked up for; both ends of the range are included.
+    Rows are sorted by date, then by id in the same order, so pages do not overlap.
     """
 
     order: Annotated[SortOrder, Field(description="Sort by date: newest first (desc) or oldest first (asc)")] = (
         SortOrder.DESC
     )
-    date_from: Annotated[date | None, Field(description="Only rows on this day or later")] = None
-    date_to: Annotated[date | None, Field(description="Only rows on this day or earlier")] = None
     tag_id: Annotated[int | None, Field(description="Only rows with this tag")] = None
-
-    @model_validator(mode="after")
-    def check_date_range(self) -> Self:
-        if self.date_from is not None and self.date_to is not None and self.date_from > self.date_to:
-            raise ValueError("date_from must not be after date_to")
-        return self
 
 
 class Page[T](BaseSchema):
