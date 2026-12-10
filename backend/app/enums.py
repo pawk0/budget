@@ -33,3 +33,11 @@ class SortOrder(StrEnum):
 
     ASC = "asc"
     DESC = "desc"
+
+
+class SpendingGroupBy(StrEnum):
+    """What a spending summary breaks spending down by."""
+
+    SHOP = "shop"
+    TAG = "tag"
+    PRODUCT_CATEGORY = "product_category"

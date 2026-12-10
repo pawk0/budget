@@ -14,6 +14,7 @@ from . import (
     product_categories,
     products,
     shops,
+    summaries,
     tags,
     transfers,
     users,
@@ -37,3 +38,4 @@ router.include_router(expenses.router)
 router.include_router(tags.router)
 router.include_router(liability_categories.router)
 router.include_router(liabilities.router)
+router.include_router(summaries.router)
