@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.currency import Currency
 from backend.app.models.user import User
-from backend.tests.conftest import TEST_USER_LOGIN, TEST_USER_PASSWORD, Factory
+from backend.tests.conftest import TEST_USER_LOGIN, TEST_USER_PASSWORD, Factory, sign_in
 
 
 def login(client: TestClient, username: str, password: str) -> int:
-    return client.post("/api/token", data={"username": username, "password": password}).status_code
+    return client.post("/api/auth/login", data={"username": username, "password": password}).status_code
 
 
 def test_register_lowercases_login_and_creates_base_currency(client: TestClient, session: Session):
@@ -47,10 +47,10 @@ def test_me(client: TestClient, test_user: User):
     }
 
 
-@pytest.mark.parametrize("method", ["GET", "PATCH"])
-def test_me_requires_authentication(client: TestClient, method: str):
+@pytest.mark.parametrize(("method", "path"), [("GET", ""), ("PATCH", ""), ("POST", "/password")])
+def test_me_requires_authentication(client: TestClient, method: str, path: str):
     client.headers.pop("Authorization")
-    assert client.request(method, "/api/users/me", json={}).status_code == 401
+    assert client.request(method, f"/api/users/me{path}", json={}).status_code == 401
 
 
 def test_change_login(client: TestClient):
@@ -68,10 +68,48 @@ def test_change_login_to_own_is_allowed_and_to_taken_refused(client: TestClient,
     assert "already registered" in response.json()["detail"]
 
 
+def change_password(client: TestClient, current: str, new: str) -> int:
+    return client.post("/api/users/me/password", json={"current_password": current, "new_password": new}).status_code
+
+
 def test_change_password(client: TestClient):
-    assert client.patch("/api/users/me", json={"password": "newpassword123"}).status_code == 200
+    assert change_password(client, TEST_USER_PASSWORD, "newpassword123") == 204
     assert login(client, TEST_USER_LOGIN, "newpassword123") == 200
     assert login(client, TEST_USER_LOGIN, TEST_USER_PASSWORD) == 401
+
+
+def test_change_password_needs_the_current_one(client: TestClient):
+    """A stolen access token alone must not be enough to take over the account."""
+    response = client.post(
+        "/api/users/me/password", json={"current_password": "wrong", "new_password": "newpassword123"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Current password is incorrect"
+    assert login(client, TEST_USER_LOGIN, TEST_USER_PASSWORD) == 200
+    assert login(client, TEST_USER_LOGIN, "newpassword123") == 401
+
+
+def test_change_password_checks_the_new_one(client: TestClient):
+    assert change_password(client, TEST_USER_PASSWORD, "abc") == 422
+    assert login(client, TEST_USER_LOGIN, TEST_USER_PASSWORD) == 200
+
+
+def test_change_password_signs_out_other_sessions_only(client: TestClient):
+    """Whoever holds another session, such as a stolen token, is signed out; the user who changed it is not."""
+    elsewhere = sign_in()
+
+    assert change_password(client, TEST_USER_PASSWORD, "newpassword123") == 204
+
+    assert client.get("/api/users/me").status_code == 200
+    assert elsewhere.get("/api/users/me").status_code == 401
+    assert elsewhere.post("/api/auth/refresh").status_code == 401
+
+
+def test_patch_me_does_not_change_the_password(client: TestClient):
+    assert client.patch("/api/users/me", json={"password": "newpassword123"}).status_code == 200
+    assert login(client, TEST_USER_LOGIN, TEST_USER_PASSWORD) == 200
+    assert login(client, TEST_USER_LOGIN, "newpassword123") == 401
 
 
 def test_change_base_currency_rescales_rates(client: TestClient, session: Session, make: Factory, test_user: User):
