@@ -41,3 +41,12 @@ class SpendingGroupBy(StrEnum):
     SHOP = "shop"
     TAG = "tag"
     PRODUCT_CATEGORY = "product_category"
+
+
+class HistoryEntryKind(StrEnum):
+    """What moved money into or out of an account, in its history."""
+
+    INCOME = "income"
+    EXPENSE = "expense"  # a payment split of the expense, paid from the account
+    TRANSFER_IN = "transfer_in"
+    TRANSFER_OUT = "transfer_out"

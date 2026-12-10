@@ -41,15 +41,20 @@ class ListQuery(BaseModel):
     offset: Annotated[int, Field(ge=0, description="How many rows to skip, e.g. 50 for the second page of 50")] = 0
 
 
-class TransactionListQuery(ListQuery, DateRangeQuery):
+class SortedListQuery(ListQuery):
+    """Query parameters of a paged list sorted by date, newest first unless `order` says otherwise."""
+
+    order: Annotated[SortOrder, Field(description="Sort by date: newest first (desc) or oldest first (asc)")] = (
+        SortOrder.DESC
+    )
+
+
+class TransactionListQuery(SortedListQuery, DateRangeQuery):
     """Query parameters of a list of dated, tagged transactions: incomes, expenses or transfers.
 
     Rows are sorted by date, then by id in the same order, so pages do not overlap.
     """
 
-    order: Annotated[SortOrder, Field(description="Sort by date: newest first (desc) or oldest first (asc)")] = (
-        SortOrder.DESC
-    )
     tag_id: Annotated[int | None, Field(description="Only rows with this tag")] = None
 
 

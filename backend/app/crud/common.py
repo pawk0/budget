@@ -180,7 +180,9 @@ def start_of_day(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
-def date_criteria(date_column: InstrumentedAttribute[datetime], query: DateRangeQuery) -> list[ColumnElement[bool]]:
+def date_criteria(
+    date_column: ColumnElement[datetime] | InstrumentedAttribute[datetime], query: DateRangeQuery
+) -> list[ColumnElement[bool]]:
     """Criteria for rows whose `date_column` falls on a day of `query`'s range, as whole days in UTC."""
     criteria: list[ColumnElement[bool]] = []
     if query.date_from is not None:
