@@ -13,7 +13,7 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
     """SQLite leaves foreign key enforcement off unless each connection turns it on."""
 
     @event.listens_for(engine, "connect")
-    def set_sqlite_pragma(dbapi_connection: DBAPIConnection, connection_record: ConnectionPoolEntry) -> None:
+    def set_sqlite_pragma(dbapi_connection: DBAPIConnection, _connection_record: ConnectionPoolEntry) -> None:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()

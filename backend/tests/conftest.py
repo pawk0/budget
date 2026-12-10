@@ -136,8 +136,11 @@ def other_user(session: Session) -> User:
 
 
 @pytest.fixture
-def other_client(client: TestClient, other_user: User):
-    """A client signed in as `other_user`, sharing the test database with `client`."""
+def other_client(client: TestClient, other_user: User):  # noqa: ARG001
+    """A client signed in as `other_user`, sharing the test database with `client`.
+
+    Requests `client` for its dependency overrides, which point `app` at the test database.
+    """
     other = TestClient(app)
     other.headers = auth_headers(other_user)
     return other

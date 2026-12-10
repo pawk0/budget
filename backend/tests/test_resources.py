@@ -31,7 +31,7 @@ class Resource:
 
 
 RESOURCES = [
-    Resource("/api/account-groups", lambda f: {"name": "Savings", "note": "n"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/account-groups", lambda _: {"name": "Savings", "note": "n"}, {"name": "Renamed"}, ("name",)),
     Resource(
         "/api/bank-accounts",
         lambda f: {"name": "Main", "bank_account_group_id": f.group().id, "currency_id": f.user.base_currency_id},
@@ -40,15 +40,15 @@ RESOURCES = [
     ),
     Resource(
         "/api/currencies",
-        lambda f: {"name": "Euro", "iso_code": "EUR", "exchange_rate": "4.30000000"},
+        lambda _: {"name": "Euro", "iso_code": "EUR", "exchange_rate": "4.30000000"},
         {"name": "Dollar", "iso_code": "USD"},
         ("name", "iso_code"),
     ),
-    Resource("/api/shops", lambda f: {"name": "Grocer", "note": "n"}, {"name": "Renamed"}, ("name",)),
-    Resource("/api/tags", lambda f: {"name": "Holiday"}, {"name": "Renamed"}, ("name",)),
-    Resource("/api/income-categories", lambda f: {"name": "Salary"}, {"name": "Renamed"}, ("name",)),
-    Resource("/api/product-categories", lambda f: {"name": "Food"}, {"name": "Renamed"}, ("name",)),
-    Resource("/api/liability-categories", lambda f: {"name": "Loans"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/shops", lambda _: {"name": "Grocer", "note": "n"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/tags", lambda _: {"name": "Holiday"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/income-categories", lambda _: {"name": "Salary"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/product-categories", lambda _: {"name": "Food"}, {"name": "Renamed"}, ("name",)),
+    Resource("/api/liability-categories", lambda _: {"name": "Loans"}, {"name": "Renamed"}, ("name",)),
     Resource(
         "/api/products",
         lambda f: {"name": "Milk", "barcode": None, "product_category_id": f.product_category().id, "unit": "L"},
@@ -212,7 +212,7 @@ def references() -> list[tuple[Resource, str]]:
     return [(BY_PATH[path], field) for path, fields in REFERENCES.items() for field in fields]
 
 
-@pytest.mark.parametrize(("resource", "field"), references(), ids=lambda x: str(x))
+@pytest.mark.parametrize(("resource", "field"), references(), ids=str)
 def test_references_must_be_own_existing_rows(
     client: TestClient, make: Factory, make_other: Factory, resource: Resource, field: str
 ):

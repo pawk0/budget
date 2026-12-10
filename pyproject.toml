@@ -66,21 +66,28 @@ select = [
     "I",       # isort
     "B",       # flake8-bugbear
     "UP",      # pyupgrade
+    "A",       # flake8-builtins
+    "ARG",     # flake8-unused-arguments
     "ASYNC",   # flake8-async
     "BLE",     # flake8-blind-except
     "C4",      # flake8-comprehensions
+    "C90",     # mccabe complexity
     "DTZ",     # flake8-datetimez
+    "ERA",     # eradicate (commented-out code)
     "FAST",    # FastAPI
     "FLY",     # flynt
     "FURB",    # refurb
     "G",       # flake8-logging-format
+    "INP",     # flake8-no-pep420 (missing __init__.py)
     "ISC",     # flake8-implicit-str-concat
     "LOG",     # flake8-logging
     "N",       # pep8-naming
     "PERF",    # perflint
     "PGH",     # pygrep-hooks
     "PIE",     # flake8-pie
+    "PLC",     # pylint conventions
     "PLE",     # pylint errors
+    "PLW",     # pylint warnings
     "PT",      # flake8-pytest-style
     "PTH",     # flake8-use-pathlib
     "RET",     # flake8-return
@@ -88,7 +95,9 @@ select = [
     "RUF",     # ruff-specific
     "S",       # flake8-bandit
     "SIM",     # flake8-simplify
+    "SLF",     # flake8-self (private member access)
     "T10",     # flake8-debugger
+    "T20",     # flake8-print
     "TID",     # flake8-tidy-imports
     "TRY400",  # error() in an except block instead of exception()
     "TRY401",  # redundant exception object in exception()

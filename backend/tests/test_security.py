@@ -60,7 +60,8 @@ def test_get_current_user_invalid_token(session: Session):
         {"sub": "testuser"},  # login-based subject from older tokens
     ],
 )
-def test_get_current_user_rejects_bad_subject(session: Session, test_user: User, claims: dict[str, Any]):
+@pytest.mark.usefixtures("test_user")  # A user with login "testuser" exists
+def test_get_current_user_rejects_bad_subject(session: Session, claims: dict[str, Any]):
     token = jwt.encode({**claims, "exp": utcnow() + timedelta(minutes=5)}, SECRET_KEY, algorithm=ALGORITHM)
     with pytest.raises(HTTPException) as exc:
         get_current_user(token, session)
@@ -74,7 +75,7 @@ def test_get_current_user_not_found(session: Session):
     assert exc.value.status_code == 401
 
 
-def test_token_survives_rename_and_is_not_inherited(client: TestClient, session: Session, test_user: User):
+def test_token_survives_rename_and_is_not_inherited(client: TestClient, test_user: User):
     """A renamed user keeps their identity; whoever registers the old login does not get it."""
     old_login = test_user.login
     assert client.patch("/api/users/me", json={"login": "renamed"}).status_code == 200

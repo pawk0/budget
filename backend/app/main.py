@@ -18,7 +18,7 @@ ERROR_STATUS_CODES: dict[type[AppError], int] = {
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI):
     # Run synchronous database setup in a thread pool
     await asyncio.to_thread(create_db_and_tables)
     yield  # Separates startup from shutdown code
@@ -42,7 +42,7 @@ app.add_middleware(
 
 
 @app.exception_handler(AppError)
-async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     status_code = next(
         (code for cls in type(exc).__mro__ if (code := ERROR_STATUS_CODES.get(cls)) is not None),
         status.HTTP_400_BAD_REQUEST,

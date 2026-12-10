@@ -136,7 +136,8 @@ def test_rate_for_a_past_day_applies_until_the_next_rate(
     assert eur.exchange_rate == Decimal("4.50")  # A rate for a past day is not the latest one
 
 
-def test_rate_for_a_future_day_is_refused(client: TestClient, eur: Currency):
+@pytest.mark.usefixtures("eur")
+def test_rate_for_a_future_day_is_refused(client: TestClient):
     tomorrow = (utcnow().date() + timedelta(days=1)).isoformat()
     response = client.post(
         "/api/currencies/update-rates",
@@ -145,7 +146,7 @@ def test_rate_for_a_future_day_is_refused(client: TestClient, eur: Currency):
     assert response.status_code == 400
 
 
-def test_same_day_rate_replaces_the_earlier_one(client: TestClient, session: Session, eur: Currency):
+def test_same_day_rate_replaces_the_earlier_one(client: TestClient, eur: Currency):
     for rate in ("4.6", "4.7"):
         client.post("/api/currencies/update-rates", json={"updates": [{"iso_code": "EUR", "exchange_rate": rate}]})
 

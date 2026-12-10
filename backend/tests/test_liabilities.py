@@ -107,7 +107,7 @@ def test_totals_count_only_the_own_account(session: Session, test_user: User, ma
     assert totals(session, test_user, other) == ("50.00", "10.00", "40.00", False)
 
 
-def test_totals_when_loaded_through_transfer_join(session: Session, test_user: User, make: Factory):
+def test_totals_when_loaded_through_transfer_join(session: Session, make: Factory):
     """The outer query already selects from transfers; the subqueries must still sum all of the account's."""
     checking, loan = make.account(), make.loan_account()
     make.liability(loan)
@@ -184,7 +184,7 @@ def test_account_kind_can_change_without_liability(session: Session, test_user: 
     assert update_bank_account(session, test_user.id, account.id, to_own).kind == AccountKind.OWN
 
 
-def test_deleting_liability_keeps_its_account(client: TestClient, session: Session, make: Factory):
+def test_deleting_liability_keeps_its_account(client: TestClient, make: Factory):
     liability = make.liability()
     account_id = liability.bank_account_id
     assert client.delete(f"/api/liabilities/{liability.id}").status_code == 204
