@@ -4,7 +4,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 
 from .config import DATABASE_URL
-from .models import Base
+from .models.base import Base
 
 
 def enable_sqlite_foreign_keys(engine: Engine) -> None:

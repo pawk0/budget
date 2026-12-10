@@ -67,8 +67,8 @@ select = ["E", "W", "F", "I", "B", "UP"]
 ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
-# Re-exports live here, and import order matters (schemas/models depend on it).
-"__init__.py" = ["F401", "I001"]
+# Imports every model module so SQLAlchemy registers them all; the names themselves go unused.
+"backend/app/models/__init__.py" = ["F401"]
 
 [tool.pyrefly]
 project-includes = ["backend"]

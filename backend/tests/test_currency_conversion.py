@@ -9,21 +9,14 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.app.models import (
-    AccountGroup,
-    BankAccount,
-    Currency,
-    Expense,
-    ExpenseItem,
-    ExpensePaymentSplit,
-    Income,
-    IncomeCategory,
-    Product,
-    ProductCategory,
-    Shop,
-    Transfer,
-    User,
-)
+from backend.app.models.bank_account import AccountGroup, BankAccount
+from backend.app.models.currency import Currency
+from backend.app.models.expense import Expense, ExpenseItem, ExpensePaymentSplit
+from backend.app.models.income import Income, IncomeCategory
+from backend.app.models.product import Product, ProductCategory
+from backend.app.models.shop import Shop
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
 from backend.tests.conftest import add_currency
 
 

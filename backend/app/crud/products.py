@@ -5,8 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import Product
-from ..schemas import ProductCreate, ProductUpdate
+from ..models.product import Product
+from ..schemas.product import ProductCreate, ProductUpdate
 from .common import apply_update, get_owned, has_related
 from .product_categories import get_product_category
 

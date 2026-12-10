@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from ..config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
 from ..exceptions import InvalidInputError
-from ..models import Currency, User
-from ..schemas import UserCreate, UserUpdate
+from ..models.currency import Currency
+from ..models.user import User
+from ..schemas.user import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
 from .common import apply_update, get_owned

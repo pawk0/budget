@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import LiabilityCategory
-from ..schemas import LiabilityCategoryCreate, LiabilityCategoryUpdate
+from ..models.liability import LiabilityCategory
+from ..schemas.liability_category import LiabilityCategoryCreate, LiabilityCategoryUpdate
 from .common import apply_update, ensure_unique, get_owned, has_related
 
 DUPLICATE_NAME = "Liability category with this name already exists"

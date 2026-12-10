@@ -3,8 +3,8 @@ from sqlalchemy import select
 
 from ...crud import currencies as currency_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...models import Currency
-from ...schemas import (
+from ...models.currency import Currency
+from ...schemas.currency import (
     CurrencyBulkRateUpdate,
     CurrencyCreate,
     CurrencyResponse,

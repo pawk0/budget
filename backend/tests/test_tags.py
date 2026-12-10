@@ -9,7 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from backend.app.models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag, User
+from backend.app.models.expense import Expense
+from backend.app.models.income import Income
+from backend.app.models.tag import ExpenseTag, IncomeTag, Tag, TransferTag
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
 from backend.tests.conftest import Factory
 
 PARENTS = ["income", "expense", "transfer"]

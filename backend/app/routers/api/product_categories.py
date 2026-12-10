@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import product_categories as product_category_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
+from ...schemas.product_category import ProductCategoryCreate, ProductCategoryResponse, ProductCategoryUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/product-categories", tags=["product categories"])

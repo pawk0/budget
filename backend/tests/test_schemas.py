@@ -10,15 +10,11 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from backend.app.schemas import (
-    CurrencyCreate,
-    LiabilityUpdate,
-    ShopCreate,
-    ShopUpdate,
-    TransferCreate,
-    UserCreate,
-    UserUpdate,
-)
+from backend.app.schemas.currency import CurrencyCreate
+from backend.app.schemas.liability import LiabilityUpdate
+from backend.app.schemas.shop import ShopCreate, ShopUpdate
+from backend.app.schemas.transfer import TransferCreate
+from backend.app.schemas.user import UserCreate, UserUpdate
 
 
 class TestUpdateSchemas:

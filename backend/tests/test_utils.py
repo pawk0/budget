@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.models import User
+from backend.app.models.user import User
 from backend.app.utils import commit, commit_and_refresh, utcnow
 
 

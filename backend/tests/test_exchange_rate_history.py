@@ -11,7 +11,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.app.models import Currency, ExchangeRate, Expense, ExpenseItem, Income, Transfer, User
+from backend.app.models.currency import Currency
+from backend.app.models.exchange_rate import ExchangeRate
+from backend.app.models.expense import Expense, ExpenseItem
+from backend.app.models.income import Income
+from backend.app.models.transfer import Transfer
+from backend.app.models.user import User
 from backend.app.utils import utcnow
 from backend.tests.conftest import Factory
 

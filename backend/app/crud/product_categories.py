@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
-from ..models import ProductCategory
-from ..schemas import ProductCategoryCreate, ProductCategoryUpdate
+from ..models.product import ProductCategory
+from ..schemas.product_category import ProductCategoryCreate, ProductCategoryUpdate
 from .common import apply_update, get_owned, has_related, is_updating, validate_category_tree
 
 LABEL = "Product category"

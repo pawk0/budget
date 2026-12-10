@@ -11,7 +11,10 @@ from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import Expense, ExpenseTag, Income, IncomeTag, Tag, Transfer, TransferTag
+from ..models.expense import Expense
+from ..models.income import Income
+from ..models.tag import ExpenseTag, IncomeTag, Tag, TransferTag
+from ..models.transfer import Transfer
 from .common import require_ref
 
 

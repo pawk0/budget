@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import transfers as transfer_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import TransferCreate, TransferResponse, TransferUpdate
+from ...schemas.transfer import TransferCreate, TransferResponse, TransferUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])

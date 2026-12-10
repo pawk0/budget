@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.models import User
+from backend.app.models.user import User
 from backend.tests.conftest import TEST_USER_LOGIN, TEST_USER_PASSWORD
 
 

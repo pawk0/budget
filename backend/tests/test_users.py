@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.models import Currency, User
+from backend.app.models.currency import Currency
+from backend.app.models.user import User
 from backend.tests.conftest import TEST_USER_LOGIN, TEST_USER_PASSWORD, Factory
 
 

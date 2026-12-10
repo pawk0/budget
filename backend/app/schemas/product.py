@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class ProductBase(BaseSchema):

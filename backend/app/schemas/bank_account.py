@@ -4,7 +4,7 @@ from typing import Annotated
 from pydantic import ConfigDict, Field
 
 from ..enums import AccountKind
-from . import MONETARY_FIELD, NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import MONETARY_FIELD, NOTE_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 class BankAccountBase(BaseSchema):

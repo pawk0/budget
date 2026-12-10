@@ -6,7 +6,7 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from .database import get_session
-from .models import User
+from .models.user import User
 from .security import get_current_user
 
 

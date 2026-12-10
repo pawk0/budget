@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from . import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
 
 
 # Expense Schemas

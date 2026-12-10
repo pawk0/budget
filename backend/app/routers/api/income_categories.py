@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import income_categories as income_category_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import IncomeCategoryCreate, IncomeCategoryResponse, IncomeCategoryUpdate
+from ...schemas.income_category import IncomeCategoryCreate, IncomeCategoryResponse, IncomeCategoryUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/income-categories", tags=["income categories"])

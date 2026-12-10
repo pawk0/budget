@@ -1,36 +1,9 @@
-from .base import Base
-from .user import User
-from .currency import Currency
-from .exchange_rate import ExchangeRate
-from .product import ProductCategory, Product
-from .shop import Shop
-from .bank_account import AccountGroup, BankAccount
-from .income import IncomeCategory, Income
-from .transfer import Transfer
-from .expense import Expense, ExpensePaymentSplit, ExpenseItem
-from .tag import IncomeTag, TransferTag, ExpenseTag, Tag
-from .liability import LiabilityCategory, Liability
+"""Loads every model module, so that SQLAlchemy knows all tables and mapped classes.
 
-__all__ = [
-    "Base",
-    "User",
-    "Currency",
-    "ExchangeRate",
-    "ProductCategory",
-    "Product",
-    "Shop",
-    "AccountGroup",
-    "BankAccount",
-    "IncomeCategory",
-    "Income",
-    "Transfer",
-    "Expense",
-    "ExpensePaymentSplit",
-    "ExpenseItem",
-    "IncomeTag",
-    "TransferTag",
-    "ExpenseTag",
-    "Tag",
-    "LiabilityCategory",
-    "Liability",
-]
+Relationships name their target class as a string, which SQLAlchemy resolves only once that class is
+loaded, and `Base.metadata.create_all` creates only the tables it has seen. Importing anything from
+this package runs this file first, so a module that uses one model gets all of them. Import a model
+from the module that defines it, e.g. `from ..models.expense import Expense`.
+"""
+
+from . import bank_account, currency, exchange_rate, expense, income, liability, product, shop, tag, transfer, user

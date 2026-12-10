@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session, joinedload, undefer
 
 from ..enums import AccountKind
 from ..exceptions import InvalidInputError
-from ..models import AccountGroup, BankAccount, Currency
-from ..schemas import BankAccountCreate, BankAccountUpdate
+from ..models.bank_account import AccountGroup, BankAccount
+from ..models.currency import Currency
+from ..schemas.bank_account import BankAccountCreate, BankAccountUpdate
 from .common import apply_update, ensure_unique, get_owned, has_related, is_updating, require_ref, updated_value
 
 DUPLICATE_NAME = "Bank account with this name already exists"

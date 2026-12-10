@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.config import ALGORITHM, SECRET_KEY
-from backend.app.models import User
+from backend.app.models.user import User
 from backend.app.security import create_access_token, get_current_user, get_password_hash, verify_password
 from backend.app.utils import utcnow
 

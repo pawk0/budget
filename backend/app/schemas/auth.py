@@ -1,4 +1,4 @@
-from . import BaseSchema
+from .base import BaseSchema
 
 
 class Token(BaseSchema):

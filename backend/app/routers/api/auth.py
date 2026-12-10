@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from ...config import ACCESS_TOKEN_EXPIRE_MINUTES
 from ...crud import auth as auth_crud
 from ...dependencies import SessionDep
-from ...schemas import Token
+from ...schemas.auth import Token
 from ...security import create_access_token
 
 router = APIRouter(tags=["authentication"])

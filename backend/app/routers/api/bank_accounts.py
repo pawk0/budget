@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import bank_accounts as bank_account_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import BankAccountCreate, BankAccountResponse, BankAccountUpdate
+from ...schemas.bank_account import BankAccountCreate, BankAccountResponse, BankAccountUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/bank-accounts", tags=["bank accounts"])

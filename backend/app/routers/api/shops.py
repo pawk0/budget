@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from ...crud import shops as shop_crud
 from ...dependencies import SessionDep, UserIdDep
-from ...schemas import ShopCreate, ShopResponse, ShopUpdate
+from ...schemas.shop import ShopCreate, ShopResponse, ShopUpdate
 from ...utils import commit, commit_and_refresh
 
 router = APIRouter(prefix="/shops", tags=["shops"])

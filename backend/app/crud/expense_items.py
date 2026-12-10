@@ -4,8 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError, NotFoundError
-from ..models import Expense, ExpenseItem, Product
-from ..schemas import ExpenseItemCreate, ExpenseItemUpdate
+from ..models.expense import Expense, ExpenseItem
+from ..models.product import Product
+from ..schemas.expense import ExpenseItemCreate, ExpenseItemUpdate
 from .common import apply_update, require_ref
 
 

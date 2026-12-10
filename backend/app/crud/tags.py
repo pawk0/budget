@@ -3,8 +3,8 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Tag
-from ..schemas import TagCreate, TagUpdate
+from ..models.tag import Tag
+from ..schemas.tag import TagCreate, TagUpdate
 from .common import apply_update, ensure_unique, get_owned
 
 DUPLICATE_NAME = "Tag with this name already exists"

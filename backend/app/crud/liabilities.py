@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session, undefer
 
 from ..enums import AccountKind
 from ..exceptions import InvalidInputError
-from ..models import BankAccount, Liability, LiabilityCategory, Product
-from ..schemas import LiabilityCreate, LiabilityUpdate
+from ..models.bank_account import BankAccount
+from ..models.liability import Liability, LiabilityCategory
+from ..models.product import Product
+from ..schemas.liability import LiabilityCreate, LiabilityUpdate
 from .common import apply_update, get_owned, is_updating, require_ref, updated_value
 
 TOTALS = (undefer(Liability.total_borrowed), undefer(Liability.total_repaid))

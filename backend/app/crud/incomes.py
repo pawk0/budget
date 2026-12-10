@@ -3,8 +3,10 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..models import BankAccount, Currency, Income, IncomeCategory
-from ..schemas import IncomeCreate, IncomeUpdate
+from ..models.bank_account import BankAccount
+from ..models.currency import Currency
+from ..models.income import Income, IncomeCategory
+from ..schemas.income import IncomeCreate, IncomeUpdate
 from .common import (
     apply_update,
     get_owned,
