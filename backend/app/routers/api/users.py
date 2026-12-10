@@ -1,9 +1,10 @@
 from fastapi import APIRouter, status
 
+from ...crud import auth as auth_crud
 from ...crud import users as user_crud
-from ...dependencies import CurrentUserDep, SessionDep
-from ...schemas.user import UserCreate, UserResponse, UserUpdate
-from ...utils import commit_and_refresh
+from ...dependencies import CurrentLoginSessionDep, CurrentUserDep, SessionDep
+from ...schemas.user import PasswordChange, UserCreate, UserResponse, UserUpdate
+from ...utils import commit, commit_and_refresh
 from .errors import error_response
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -37,3 +38,12 @@ def update_me(
     """Update the current user."""
     db_item = user_crud.update_user(session, user_update, current_user)
     return commit_and_refresh(session, db_item)
+
+
+@router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    password_change: PasswordChange, login_session: CurrentLoginSessionDep, session: SessionDep
+) -> None:
+    """Change the password, given the current one. Signs out every other session; this one stays signed in."""
+    auth_crud.change_password(session, login_session, password_change.current_password, password_change.new_password)
+    commit(session)

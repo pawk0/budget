@@ -106,8 +106,6 @@ def update_user(session: Session, user_update: UserUpdate, db_user: User) -> Use
         # Expire all objects to ensure session consistency
         session.expire_all()
 
-    if "password" in update_data:
-        db_user.password_hash = get_password_hash(update_data.pop("password"))
     apply_update(db_user, update_data)
 
     session.add(db_user)

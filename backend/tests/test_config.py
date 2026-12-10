@@ -22,6 +22,7 @@ CONFIG_VARIABLES = (
     "SECRET_KEY",
     "ALGORITHM",
     "ACCESS_TOKEN_EXPIRE_MINUTES",
+    "REFRESH_TOKEN_EXPIRE_DAYS",
     "BACKEND_CORS_ORIGINS",
 )
 # The `load` fixture: sets environment variables, then reloads `config`.
@@ -62,6 +63,8 @@ def test_development_defaults(load: Load, caplog: pytest.LogCaptureFixture):
     assert "SECRET_KEY is using the default placeholder" in caplog.text
     assert settings.BACKEND_CORS_ORIGINS == ["http://localhost:3000", "http://localhost:5173"]
     assert "allowing common localhost origins in development mode" in caplog.text
+    assert (settings.ACCESS_TOKEN_EXPIRE_MINUTES, settings.REFRESH_TOKEN_EXPIRE_DAYS) == (15, 30)
+    assert settings.REFRESH_COOKIE_SECURE is False
 
 
 def test_database_and_default_currency_from_env(load: Load):
@@ -79,6 +82,12 @@ def test_secret_key_prod_custom(load: Load):
     settings = load(ENV="Production", SECRET_KEY=PROD_SECRET_KEY, BACKEND_CORS_ORIGINS=PROD_ORIGINS)
     assert settings.ENV == "production"
     assert settings.SECRET_KEY == PROD_SECRET_KEY
+    assert settings.REFRESH_COOKIE_SECURE is True
+
+
+def test_token_lifetimes_from_env(load: Load):
+    settings = load(ACCESS_TOKEN_EXPIRE_MINUTES="5", REFRESH_TOKEN_EXPIRE_DAYS="7")
+    assert (settings.ACCESS_TOKEN_EXPIRE_MINUTES, settings.REFRESH_TOKEN_EXPIRE_DAYS) == (5, 7)
 
 
 @pytest.mark.parametrize("secret_key", [None, "", config.DEV_SECRET_KEY_PLACEHOLDER])
