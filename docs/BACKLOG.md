@@ -4,24 +4,6 @@ Tooling and CI ideas set aside for later, mostly from comparing this repo with t
 `pawk0/videx` and `pawk0/StreamDL`. Not commitments. Counts were measured in December 2026;
 check the code before starting one, as details may have changed.
 
-## Broader ruff rules
-
-Both sibling repos select far more rules than ours (`E, W, F, I, B, UP`). StreamDL's set
-(`BLE, DTZ, PGH, PLE, RUF, ASYNC, FAST, T10, C4, SIM, RET, PIE, FURB, PERF, FLY, RSE, ISC, LOG,
-G, TRY400, TRY401, PT, N, TID, S, PTH`) finds:
-
-- `backend/app`: 13 findings. Root-logger calls (`LOG015`) in `config.py` and `security.py`,
-  an f-string log message (`G004`) and `error(..., exc_info=True)` instead of `exception()`
-  (`G201`), mutable class defaults (`RUF012`) in `models/base.py` and `schemas/tag.py`, plus a
-  few one-offs (`SIM102`, `C416`, `S105`, and an unused `noqa` (`RUF100`) in
-  `crud/currencies.py`).
-- `backend/tests`: `FURB157` (12, autofixable), `PT006` (7), and one each of `RUF012` and
-  `DTZ001` in `test_schemas.py`.
-
-Leave out `TID252` (237 relative parent imports: the codebase uses them by design) and ignore
-`S101`, `S105` and `S106` in `backend/tests/**` (asserts and fixture passwords), as StreamDL does.
-Fix the findings first, then extend `select`, so the change does not land red.
-
 ## Parallel tests
 
 The suite takes about 15 s. StreamDL runs its tests with `pytest-xdist` (`-n auto`). Each test

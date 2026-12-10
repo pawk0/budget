@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING, Annotated, Any, override
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, override
 
 from sqlalchemy import (
     Column,
@@ -57,7 +57,7 @@ class UTCDateTime(TypeDecorator[datetime]):
 
 
 class Base(DeclarativeBase):
-    type_annotation_map = {datetime: UTCDateTime()}
+    type_annotation_map: ClassVar[dict[Any, Any]] = {datetime: UTCDateTime()}
 
     def __init__(self, **kwargs: Any) -> None:
         """Keyword constructor that also fills Python-side column defaults.

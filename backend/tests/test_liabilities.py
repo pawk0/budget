@@ -200,7 +200,7 @@ def test_bank_account_kind_defaults_to_own(client: TestClient, make: Factory, te
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    ("field", "value"),
     [("principal_amount", "0.00"), ("installment_count", 0), ("installment_amount", "-1.00")],
 )
 def test_terms_must_be_positive(client: TestClient, make: Factory, field: str, value: str | int):

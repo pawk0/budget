@@ -88,7 +88,7 @@ def test_change_base_currency_rescales_rates(client: TestClient, session: Sessio
     rates = {c.id: c.exchange_rate for c in session.scalars(select(Currency).where(Currency.user_id == test_user.id))}
     # Rates are now in euros: 1 PLN = 1/4.5 EUR, 1 USD = 4.0/4.5 EUR.
     assert rates == {
-        euro.id: Decimal("1"),
+        euro.id: Decimal(1),
         old_base_id: Decimal("0.22222222"),
         dollar.id: Decimal("0.88888889"),
     }

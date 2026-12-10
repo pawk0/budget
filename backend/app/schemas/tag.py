@@ -26,9 +26,9 @@ class TagResponse(TagBase):
     id: int
     user_id: int
 
-    income_ids: list[int] = []
-    expense_ids: list[int] = []
-    transfer_ids: list[int] = []
+    income_ids: list[int] = Field(default_factory=list)
+    expense_ids: list[int] = Field(default_factory=list)
+    transfer_ids: list[int] = Field(default_factory=list)
 
     model_config = ConfigDict(
         json_schema_extra={

@@ -103,7 +103,7 @@ def test_deleting_tag_removes_its_links(client: TestClient, make: Factory, kind:
     assert client.get(f"/api/{kind}s/{parent_id}").json()["tag_ids"] == []
 
 
-@pytest.mark.parametrize("method, suffix", [("GET", ""), ("GET", "/1"), ("POST", "/1"), ("DELETE", "/1")])
+@pytest.mark.parametrize(("method", "suffix"), [("GET", ""), ("GET", "/1"), ("POST", "/1"), ("DELETE", "/1")])
 def test_requires_authentication(client: TestClient, kind: str, method: str, suffix: str):
     client.headers.pop("Authorization")
     assert client.request(method, tags_url(kind, 1) + suffix).status_code == 401

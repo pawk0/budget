@@ -212,7 +212,7 @@ def references() -> list[tuple[Resource, str]]:
     return [(BY_PATH[path], field) for path, fields in REFERENCES.items() for field in fields]
 
 
-@pytest.mark.parametrize("resource, field", references(), ids=lambda x: str(x))
+@pytest.mark.parametrize(("resource", "field"), references(), ids=lambda x: str(x))
 def test_references_must_be_own_existing_rows(
     client: TestClient, make: Factory, make_other: Factory, resource: Resource, field: str
 ):
@@ -229,7 +229,7 @@ def test_references_must_be_own_existing_rows(
     assert client.get(url).json() == created
 
 
-@pytest.mark.parametrize("path, field", OPTIONAL_REFERENCES)
+@pytest.mark.parametrize(("path", "field"), OPTIONAL_REFERENCES)
 def test_optional_reference_can_be_left_out_and_cleared(client: TestClient, make: Factory, path: str, field: str):
     resource = BY_PATH[path]
     body = resource.create(make)
@@ -255,7 +255,7 @@ def test_patch_rejects_null(client: TestClient, make: Factory, resource: Resourc
 
 @each_resource
 @pytest.mark.parametrize(
-    "method, suffix", [("GET", ""), ("POST", ""), ("GET", "/1"), ("PATCH", "/1"), ("DELETE", "/1")]
+    ("method", "suffix"), [("GET", ""), ("POST", ""), ("GET", "/1"), ("PATCH", "/1"), ("DELETE", "/1")]
 )
 def test_requires_authentication(client: TestClient, resource: Resource, method: str, suffix: str):
     client.headers.pop("Authorization")

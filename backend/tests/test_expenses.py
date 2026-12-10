@@ -107,7 +107,7 @@ def test_database_keeps_each_product_or_account_once_per_expense(make: Factory, 
             user_id=item.user_id,
             expense_id=expense.id,
             product_id=item.product_id,
-            quantity=Decimal("1"),
+            quantity=Decimal(1),
             unit_price=Decimal("1.00"),
         )
     else:
@@ -188,7 +188,7 @@ def test_deleted_with_expense(client: TestClient, make: Factory, child: Child):
 
 
 @pytest.mark.parametrize(
-    "method, suffix", [("GET", ""), ("POST", ""), ("GET", "/1"), ("PATCH", "/1"), ("DELETE", "/1")]
+    ("method", "suffix"), [("GET", ""), ("POST", ""), ("GET", "/1"), ("PATCH", "/1"), ("DELETE", "/1")]
 )
 def test_requires_authentication(client: TestClient, child: Child, method: str, suffix: str):
     client.headers.pop("Authorization")

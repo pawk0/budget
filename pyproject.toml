@@ -60,15 +60,51 @@ extend-exclude = ["frontend", "temp", "docs"]
 line-ending = "lf"
 
 [tool.ruff.lint]
-# E/W: pycodestyle, F: pyflakes (same coverage as the old flake8 setup), I: isort,
-# B: bugbear, UP: pyupgrade
-select = ["E", "W", "F", "I", "B", "UP"]
-# B008: FastAPI's `Depends(...)` / `Query(...)` defaults are intentional.
-ignore = ["B008"]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "B",       # flake8-bugbear
+    "UP",      # pyupgrade
+    "ASYNC",   # flake8-async
+    "BLE",     # flake8-blind-except
+    "C4",      # flake8-comprehensions
+    "DTZ",     # flake8-datetimez
+    "FAST",    # FastAPI
+    "FLY",     # flynt
+    "FURB",    # refurb
+    "G",       # flake8-logging-format
+    "ISC",     # flake8-implicit-str-concat
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PERF",    # perflint
+    "PGH",     # pygrep-hooks
+    "PIE",     # flake8-pie
+    "PLE",     # pylint errors
+    "PT",      # flake8-pytest-style
+    "PTH",     # flake8-use-pathlib
+    "RET",     # flake8-return
+    "RSE",     # flake8-raise
+    "RUF",     # ruff-specific
+    "S",       # flake8-bandit
+    "SIM",     # flake8-simplify
+    "T10",     # flake8-debugger
+    "TID",     # flake8-tidy-imports
+    "TRY400",  # error() in an except block instead of exception()
+    "TRY401",  # redundant exception object in exception()
+]
+ignore = [
+    # FastAPI's `Depends(...)` / `Query(...)` defaults are intentional.
+    "B008",
+    # Relative parent imports (`from ..models.expense import Expense`) are used by design.
+    "TID252",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Imports every model module so SQLAlchemy registers them all; the names themselves go unused.
 "backend/app/models/__init__.py" = ["F401"]
+# Tests assert, and their fixtures use hardcoded passwords.
+"backend/tests/**" = ["S101", "S105", "S106"]
 
 [tool.pyrefly]
 project-includes = ["backend"]

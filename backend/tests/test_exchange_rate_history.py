@@ -85,7 +85,7 @@ def test_expense_items_and_transfers_use_the_rate_of_their_day(session: Session,
             user_id=make.user.id,
             expense_id=expense.id,
             product_id=make.product().id,
-            quantity=Decimal("2"),
+            quantity=Decimal(2),
             unit_price=Decimal("10.00"),
         )
     )
@@ -208,7 +208,7 @@ def test_changing_base_currency_keeps_rates_of_the_day(
 
 def test_currency_without_rate_history_is_an_error(session: Session, make: Factory, test_user: User):
     # Currencies get their first rate when created through the API; one without any has no fallback.
-    bare = make.add(Currency(user_id=test_user.id, name="Bare", iso_code="BAR", exchange_rate=Decimal("2")))
+    bare = make.add(Currency(user_id=test_user.id, name="Bare", iso_code="BAR", exchange_rate=Decimal(2)))
     income = income_on(make, bare, JAN)
 
     with pytest.raises(ValueError, match="No exchange rate for BAR"):

@@ -15,6 +15,8 @@ from .utils import utcnow
 # OAuth2 scheme for token authentication
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/token")
 
+logger = logging.getLogger(__name__)
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash."""
@@ -23,7 +25,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
             return False
         return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
     except (ValueError, TypeError, AttributeError) as exc:
-        logging.warning(f"Password verification error: {exc}")
+        logger.warning("Password verification error: %s", exc)
         return False
 
 

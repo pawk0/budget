@@ -57,7 +57,7 @@ def test_expense_converts_by_multiplying_rate(
     session.add_all([shop, category])
     session.flush()
     product = Product(
-        user_id=test_user.id, name="Cheese", product_category_id=category.id, package_size=Decimal("1"), unit="pcs"
+        user_id=test_user.id, name="Cheese", product_category_id=category.id, package_size=Decimal(1), unit="pcs"
     )
     session.add(product)
     session.flush()
@@ -69,7 +69,7 @@ def test_expense_converts_by_multiplying_rate(
         user_id=test_user.id,
         expense_id=expense.id,
         product_id=product.id,
-        quantity=Decimal("2"),
+        quantity=Decimal(2),
         unit_price=Decimal("10.00"),
     )
     split = ExpensePaymentSplit(

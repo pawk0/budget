@@ -128,7 +128,8 @@ def validate_category_tree(
 
     # One query for the user's whole tree, then walk up from the new parent in memory.
     rows = session.execute(select(model.id, model.parent_id).where(model.user_id == user_id))
-    parents: dict[int, int | None] = {category: parent for category, parent in rows}
+    # Not dict(rows): a Result has keys(), so dict() would take it for a mapping.
+    parents: dict[int, int | None] = dict(rows.all())
     if parent_id not in parents:
         raise NotFoundError(f"Parent {label.lower()} not found")
 
