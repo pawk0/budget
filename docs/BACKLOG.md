@@ -10,24 +10,17 @@ Both sibling repos select far more rules than ours (`E, W, F, I, B, UP`). Stream
 (`BLE, DTZ, PGH, PLE, RUF, ASYNC, FAST, T10, C4, SIM, RET, PIE, FURB, PERF, FLY, RSE, ISC, LOG,
 G, TRY400, TRY401, PT, N, TID, S, PTH`) finds:
 
-- `backend/app`: 15 findings. Root-logger calls (`LOG015`) in `config.py` and `security.py`,
+- `backend/app`: 13 findings. Root-logger calls (`LOG015`) in `config.py` and `security.py`,
   an f-string log message (`G004`) and `error(..., exc_info=True)` instead of `exception()`
   (`G201`), mutable class defaults (`RUF012`) in `models/base.py` and `schemas/tag.py`, plus a
-  few one-offs (`SIM102`, `N805`, `C416`, `RUF022`, `S105`).
-- `backend/tests`: `FURB157` (9, autofixable) and `PT006` (6).
+  few one-offs (`SIM102`, `C416`, `S105`, and an unused `noqa` (`RUF100`) in
+  `crud/currencies.py`).
+- `backend/tests`: `FURB157` (12, autofixable), `PT006` (7), and one each of `RUF012` and
+  `DTZ001` in `test_schemas.py`.
 
 Leave out `TID252` (237 relative parent imports: the codebase uses them by design) and ignore
 `S101`, `S105` and `S106` in `backend/tests/**` (asserts and fixture passwords), as StreamDL does.
 Fix the findings first, then extend `select`, so the change does not land red.
-
-## AGENTS.md
-
-StreamDL's `AGENTS.md` tells contributors and coding agents how to work in the repo. This repo
-has no README, and its `AGENTS.md` (read by Claude Code through `CLAUDE.md`) only covers
-backwards compatibility so far. Still to cover: `uv sync --locked`; the lint, type, import and test commands
-CI runs (`.github/workflows/ci.yml`); pyrefly's strict preset (annotate every parameter, tests included); the layering in
-`[tool.importlinter]`; Conventional Commits (`feat`, `fix`, `refactor`, `test`, `build`, `ci`, ...),
-which the history already follows.
 
 ## Parallel tests
 
@@ -54,8 +47,6 @@ environment and reloads `config` after each test. Run the suite in random order 
 
 ## Repository settings to check on GitHub
 
-- The API listed no workflows and no runs for this repo before `ci.yml` was added. Check that
-  Actions is enabled (Settings → Actions → General).
-- `.github/dependabot.yml` configures version updates only. Turn on Dependabot alerts and
-  security updates (Settings → Code security) so vulnerable dependencies get PRs without the
-  7-day cooldown.
+`.github/dependabot.yml` configures version updates only. Turn on Dependabot alerts and
+security updates (Settings → Code security) so vulnerable dependencies get PRs without the
+7-day cooldown.
