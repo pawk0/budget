@@ -49,15 +49,27 @@ class UserResponse(UserBase):
 
 class UserUpdate(BaseUpdateSchema):
     login: Annotated[OptionalNotNull[str], LOGIN_CONSTRAINTS] = None
-    password: Annotated[OptionalNotNull[str], PASSWORD_CONSTRAINTS] = None
     base_currency_id: OptionalNotNull[int] = None
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "login": "JohnDoe_New",  # Will be converted to lowercase
-                "password": "NewPassword456!",
                 "base_currency_id": 2,
+            }
+        }
+    )
+
+
+class PasswordChange(BaseSchema):
+    current_password: str
+    new_password: Annotated[str, PASSWORD_CONSTRAINTS]
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "current_password": "SecretPassword123!",
+                "new_password": "NewPassword456!",
             }
         }
     )

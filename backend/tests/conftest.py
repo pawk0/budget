@@ -1,4 +1,3 @@
-from datetime import timedelta
 from decimal import Decimal
 from functools import partial
 from itertools import count
@@ -9,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, StaticPool, create_engine
 from sqlalchemy.orm import Session
 
+from backend.app.crud.auth import create_login_session
 from backend.app.crud.users import build_default_currency
 from backend.app.database import enable_sqlite_foreign_keys
 from backend.app.database import get_session as get_prod_session
@@ -60,7 +60,7 @@ def session(engine: Engine):
 
 
 @pytest.fixture
-def client(engine: Engine, test_user: User):
+def client(engine: Engine, session: Session, test_user: User):
     def get_session_override():
         # A new session per request, closed when the request ends, as in production: a change an endpoint does not
         # commit is rolled back, so the next request (or the test's own session) does not see it.
@@ -69,7 +69,7 @@ def client(engine: Engine, test_user: User):
 
     app.dependency_overrides[get_prod_session] = get_session_override
     client = TestClient(app)
-    client.headers = auth_headers(test_user)
+    client.headers = auth_headers(session, test_user)
     yield client
     app.dependency_overrides.clear()
 
@@ -113,8 +113,23 @@ def add_currency(
     return currency
 
 
-def auth_headers(user: User) -> dict[str, str]:
-    return {"Authorization": f"Bearer {create_access_token(user.id, expires_delta=timedelta(hours=1))}"}
+def auth_headers(session: Session, user: User) -> dict[str, str]:
+    """Headers signed in as `user`, with a login session of their own."""
+    login_session, _ = create_login_session(session, user)
+    session.commit()
+    return {"Authorization": f"Bearer {create_access_token(user.id, login_session.id)}"}
+
+
+def sign_in(login: str = TEST_USER_LOGIN, password: str = TEST_USER_PASSWORD) -> TestClient:
+    """A new client, like a second browser, signed in through the API: it holds the access token and refresh cookie.
+
+    Needs the `client` fixture, which points `app` at the test database.
+    """
+    browser = TestClient(app)
+    response = browser.post("/api/auth/login", data={"username": login, "password": password})
+    assert response.status_code == 200
+    browser.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    return browser
 
 
 @pytest.fixture(scope="session")
@@ -136,13 +151,13 @@ def other_user(session: Session) -> User:
 
 
 @pytest.fixture
-def other_client(client: TestClient, other_user: User):  # noqa: ARG001
+def other_client(client: TestClient, session: Session, other_user: User):  # noqa: ARG001
     """A client signed in as `other_user`, sharing the test database with `client`.
 
     Requests `client` for its dependency overrides, which point `app` at the test database.
     """
     other = TestClient(app)
-    other.headers = auth_headers(other_user)
+    other.headers = auth_headers(session, other_user)
     return other
 
 

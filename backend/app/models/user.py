@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .expense import Expense, ExpenseItem, ExpensePaymentSplit
     from .income import Income, IncomeCategory
     from .liability import Liability, LiabilityCategory
+    from .login_session import LoginSession
     from .product import Product, ProductCategory
     from .shop import Shop
     from .tag import Tag
@@ -62,3 +63,4 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan"
     )
     liabilities: Mapped[list[Liability]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    login_sessions: Mapped[list[LoginSession]] = relationship(back_populates="user", cascade="all, delete-orphan")

@@ -19,7 +19,13 @@ DEV_SECRET_KEY_PLACEHOLDER = "insecure-development-secret-key-do-not-use"  # noq
 MIN_SECRET_KEY_BYTES = 32
 SECRET_KEY = os.getenv("SECRET_KEY", DEV_SECRET_KEY_PLACEHOLDER)
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+# A signed-in client holds a short-lived access token, sent as `Authorization: Bearer`, and a refresh token in an
+# httpOnly cookie, which gets it a new access token. The refresh token stops working this many days after it was last
+# used, or at once on logout or a password change.
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30"))
+# Browsers send a Secure cookie over HTTPS only, and local development runs on plain http.
+REFRESH_COOKIE_SECURE = ENV == "production"
 
 # ────────────────────────────────────────────────
 # SECRET_KEY handling
