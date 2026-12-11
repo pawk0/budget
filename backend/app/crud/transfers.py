@@ -14,6 +14,7 @@ from .common import (
     require_ref,
     updated_value,
 )
+from .tag_associations import owned_tags
 
 
 def get_transfer(session: Session, user_id: int, transfer_id: int) -> Transfer:
@@ -59,10 +60,11 @@ def validate_transfer_accounts(
 
 
 def create_transfer(session: Session, user_id: int, transfer: TransferCreate) -> Transfer:
-    """Create a new transfer for a user."""
+    """Add a new transfer with its tags, for the caller to commit together; checks every reference first."""
     validate_transfer_accounts(session, user_id, transfer.from_account_id, transfer.to_account_id)
+    tags = owned_tags(session, user_id, transfer.tag_ids)
 
-    db_transfer = Transfer(user_id=user_id, **transfer.model_dump())
+    db_transfer = Transfer(user_id=user_id, **transfer.model_dump(exclude={"tag_ids"}), tags=tags)
     session.add(db_transfer)
     return db_transfer
 

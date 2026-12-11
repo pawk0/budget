@@ -27,7 +27,7 @@ def get_incomes(query: Annotated[IncomeListQuery, Query()], user_id: UserIdDep, 
 
 @router.post("", response_model=IncomeResponse, status_code=status.HTTP_201_CREATED)
 def create_income(income: IncomeCreate, user_id: UserIdDep, session: SessionDep):
-    """Create a new income."""
+    """Create an income, with any of its tags: all of them are stored, or none."""
     db_item = income_crud.create_income(session, user_id, income)
     return commit_and_refresh(session, db_item)
 

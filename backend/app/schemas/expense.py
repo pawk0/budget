@@ -3,12 +3,17 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field, field_validator
 
-from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import (
+    MONETARY_FIELD,
+    NOTE_FIELD,
+    TAG_IDS_FIELD,
+    UTC_DATETIME_FIELD,
+    BaseSchema,
+    BaseUpdateSchema,
+    OptionalNotNull,
+    has_repeats,
+)
 from .page import Page, TransactionListQuery
-
-
-def has_repeats(ids: list[int]) -> bool:
-    return len(set(ids)) < len(ids)
 
 
 # Expense Payment Split Schemas
@@ -122,11 +127,12 @@ class ExpenseBase(BaseSchema):
 
 
 class ExpenseCreate(ExpenseBase):
-    """A new expense with any of its items and payment splits, which are stored with it or not at all.
+    """A new expense with any of its tags, items and payment splits, which are stored with it or not at all.
 
-    Both lists may be left out, or filled in later through the expense's own `items` and `payment-splits` routes.
+    Each list may be left out, or filled in later through the expense's own `tags`, `items` and `payment-splits` routes.
     """
 
+    tag_ids: TAG_IDS_FIELD = Field(default_factory=list)
     items: list[ExpenseItemCreate] = Field(default_factory=list)
     payment_splits: list[ExpensePaymentSplitCreate] = Field(default_factory=list)
 
@@ -151,6 +157,7 @@ class ExpenseCreate(ExpenseBase):
                 "transaction_currency_id": 1,
                 "expense_date": "2024-02-16T10:00:00Z",
                 "note": "Weekly grocery shopping",
+                "tag_ids": [1],
                 "items": [
                     {"product_id": 1, "quantity": "2", "unit_price": "3.99"},
                     {"product_id": 2, "quantity": "1", "unit_price": "12.50"},

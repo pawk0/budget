@@ -27,7 +27,7 @@ def get_transfers(query: Annotated[TransferListQuery, Query()], user_id: UserIdD
 
 @router.post("", response_model=TransferResponse, status_code=status.HTTP_201_CREATED)
 def create_transfer(transfer: TransferCreate, user_id: UserIdDep, session: SessionDep):
-    """Create a new transfer."""
+    """Create a transfer, with any of its tags: all of them are stored, or none."""
     db_item = transfer_crud.create_transfer(session, user_id, transfer)
     return commit_and_refresh(session, db_item)
 
