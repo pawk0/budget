@@ -14,6 +14,7 @@ from .common import (
     require_ref,
     updated_value,
 )
+from .tag_associations import owned_tags
 
 
 def get_income(session: Session, user_id: int, income_id: int) -> Income:
@@ -62,7 +63,7 @@ def validate_income_data(
 
 
 def create_income(session: Session, user_id: int, income: IncomeCreate) -> Income:
-    """Create a new income for a user."""
+    """Add a new income with its tags, for the caller to commit together; checks every reference first."""
     validate_income_data(
         session,
         user_id,
@@ -71,7 +72,9 @@ def create_income(session: Session, user_id: int, income: IncomeCreate) -> Incom
         income.transaction_currency_id,
     )
 
-    db_income = Income(user_id=user_id, **income.model_dump())
+    tags = owned_tags(session, user_id, income.tag_ids)
+
+    db_income = Income(user_id=user_id, **income.model_dump(exclude={"tag_ids"}), tags=tags)
     session.add(db_income)
     return db_income
 

@@ -2,7 +2,15 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field
 
-from .base import MONETARY_FIELD, NOTE_FIELD, UTC_DATETIME_FIELD, BaseSchema, BaseUpdateSchema, OptionalNotNull
+from .base import (
+    MONETARY_FIELD,
+    NOTE_FIELD,
+    TAG_IDS_FIELD,
+    UTC_DATETIME_FIELD,
+    BaseSchema,
+    BaseUpdateSchema,
+    OptionalNotNull,
+)
 from .page import Page, TransactionListQuery
 
 
@@ -16,6 +24,10 @@ class TransferBase(BaseSchema):
 
 
 class TransferCreate(TransferBase):
+    """A new transfer with any of its tags, which are stored with it or not at all."""
+
+    tag_ids: TAG_IDS_FIELD = Field(default_factory=list)
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -25,6 +37,7 @@ class TransferCreate(TransferBase):
                 "amount_in_destination_currency": "230.00",
                 "transfer_date": "2024-02-16T10:00:00Z",
                 "note": "Transfer to EUR account",
+                "tag_ids": [1],
             }
         }
     )

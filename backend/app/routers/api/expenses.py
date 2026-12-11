@@ -42,7 +42,7 @@ def get_expenses(query: Annotated[ExpenseListQuery, Query()], user_id: UserIdDep
 
 @router.post("", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
 def create_expense(expense: ExpenseCreate, user_id: UserIdDep, session: SessionDep):
-    """Create an expense, with any of its items and payment splits: all of them are stored, or none."""
+    """Create an expense, with any of its tags, items and payment splits: all of them are stored, or none."""
     db_item = expense_crud.create_expense(session, user_id, expense)
     return commit_and_refresh(session, db_item)
 

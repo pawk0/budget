@@ -18,6 +18,7 @@ from .common import (
     require_refs,
     updated_value,
 )
+from .tag_associations import owned_tags
 
 
 def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
@@ -66,7 +67,7 @@ def validate_expense_data(
 
 
 def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Expense:
-    """Add a new expense with its items and payment splits, for the caller to commit together.
+    """Add a new expense with its tags, items and payment splits, for the caller to commit together.
 
     Checks every reference before adding anything, so a refused request leaves nothing behind. The body's schema has
     already refused a product or an account that comes twice.
@@ -76,10 +77,12 @@ def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Ex
     require_refs(
         session, BankAccount, user_id, {split.bank_account_id for split in expense.payment_splits}, "bank account"
     )
+    tags = owned_tags(session, user_id, expense.tag_ids)
 
     db_expense = Expense(
         user_id=user_id,
-        **expense.model_dump(exclude={"items", "payment_splits"}),
+        **expense.model_dump(exclude={"tag_ids", "items", "payment_splits"}),
+        tags=tags,
         expense_items=[ExpenseItem(user_id=user_id, **item.model_dump()) for item in expense.items],
         expense_payment_splits=[
             ExpensePaymentSplit(user_id=user_id, **split.model_dump()) for split in expense.payment_splits

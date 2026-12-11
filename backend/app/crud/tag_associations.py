@@ -4,7 +4,7 @@ Each kind of link is a table of (`<label>_id`, `tag_id`) pairs. `_TagLinks` hold
 functions (`get_income_tag`, `add_expense_tag`, ...) are its bound methods for each kind.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from sqlalchemy import Select, select
@@ -16,6 +16,16 @@ from ..models.income import Income
 from ..models.tag import ExpenseTag, IncomeTag, Tag, TransferTag
 from ..models.transfer import Transfer
 from .common import require_ref
+
+
+def owned_tags(session: Session, user_id: int, tag_ids: Collection[int]) -> list[Tag]:
+    """The user's tags with `tag_ids`, for a new income, expense or transfer; InvalidInputError if any is not one."""
+    if not tag_ids:
+        return []
+    tags = list(session.scalars(select(Tag).where(Tag.user_id == user_id, Tag.id.in_(tag_ids))))
+    if len(tags) < len(set(tag_ids)):
+        raise InvalidInputError("Invalid tag")
+    return tags
 
 
 class _TagLinks[A]:

@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any, TypeVar
 
-from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 from pydantic.fields import FieldInfo
 from pydantic.json_schema import SkipJsonSchema
 
@@ -10,6 +10,22 @@ MONETARY_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=2)]
 OPTIONAL_MONETARY_FIELD = MONETARY_FIELD | None
 NOTE_FIELD = Annotated[str, Field(max_length=1000)]
 EXCHANGE_RATE_FIELD = Annotated[Decimal, Field(max_digits=15, decimal_places=8, gt=0)]
+
+
+def has_repeats(ids: list[int]) -> bool:
+    return len(set(ids)) < len(ids)
+
+
+def check_each_tag_once(tag_ids: list[int]) -> list[int]:
+    if has_repeats(tag_ids):
+        raise ValueError("Each tag can be given only once")
+    return tag_ids
+
+
+# The tags to attach to a new income, expense or transfer. Give it the default `Field(default_factory=list)`.
+TAG_IDS_FIELD = Annotated[
+    list[int], AfterValidator(check_each_tag_once), Field(description="Tags to attach, each at most once")
+]
 
 
 class BaseSchema(BaseModel):
