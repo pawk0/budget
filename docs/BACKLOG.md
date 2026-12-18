@@ -49,6 +49,19 @@ Can wait until the frontend has started:
   number of queries does not grow with the rows, but the time does. Fine for a personal budget;
   move the sums into SQL if a summary of many years gets slow.
 
+## Frontend
+
+`frontend/`. Things the scaffold left for later.
+
+- **Coverage.** Vitest measures none yet; add `@vitest/coverage-v8` and a floor in CI, as for the
+  backend.
+- **Sums of money.** Amounts are decimal strings, only formatted so far. The expense form, adding up
+  items and payment splits, needs a decimal library (e.g. `big.js`) rather than floats.
+- **Playwright report.** A failed end-to-end test in CI shows only in the log; uploading
+  `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
+- **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no
+  later version; lift that in `.github/dependabot.yml` once it does.
+
 ## Tooling and CI
 
 ### Parallel tests
@@ -61,8 +74,6 @@ environment and reloads `config` after each test. Run the suite in random order 
 
 ### Revisit when the project changes
 
-- **Frontend gets code**: add `javascript-typescript` to the CodeQL matrix
-  (`.github/workflows/codeql.yml`), plus its lint and test steps to CI.
 - **A Dockerfile is added**: add a CI job that builds the image, starts it and checks
   `/api/health` (videx's `docker` job), a check that its Python matches `.python-version`, and the
   `docker` ecosystem in `.github/dependabot.yml`.

@@ -2,7 +2,7 @@
 
 Guidance for contributors and coding agents working in this repository.
 
-## Setup and checks
+## Backend setup and checks
 
 The backend is Python 3.14 (`.python-version`), managed with [uv](https://docs.astral.sh/uv/).
 Install the locked dependencies, dev tools included:
@@ -39,22 +39,71 @@ GitHub fail, and CI runs those anyway.
   database (`backend/tests/conftest.py`). Test behaviour through the API where possible.
 - **Coverage**: 95% of `backend/app` is the floor in CI, with branch coverage.
 
+## Frontend setup and checks
+
+The frontend in `frontend/` is a single-page app in React and TypeScript, built with Vite: TanStack
+Router (file-based routes in `src/routes`) and TanStack Query, shadcn/ui components on Tailwind,
+and forms with React Hook Form and Zod. Its Node.js version is in `.node-version`, and its pnpm
+version in the `packageManager` field of `package.json`. In `frontend/`:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` serves the app on `localhost:5173` and passes `/api` on to the backend on
+`localhost:8000`, so start that too. Signing in depends on it: the refresh token is a
+`SameSite=Strict` cookie on `/api/auth`, so in production too the app and the API must be served
+from one origin. `pnpm-workspace.yaml` makes pnpm wait a week before it installs a new release, as
+Dependabot does, and refuse the install scripts of dependencies that `allowBuilds` there does not
+allow.
+
+CI runs these in `frontend/`; each must pass:
+
+```bash
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
+`pnpm format` and `pnpm lint --fix` fix most findings. `pnpm test:e2e` runs Playwright against a
+backend on a new database and a production build of the app, which it starts on ports of their own
+(`playwright.config.ts`); install its browser once with `pnpm exec playwright install chromium`.
+
+- **Generated code**: `src/api` is the API client, which `pnpm generate:api` generates from the
+  backend's OpenAPI schema (it runs the backend's code through uv), and `src/routeTree.gen.ts` is
+  generated from `src/routes` by `pnpm dev` and `pnpm build`. Don't edit either by hand: regenerate
+  them after changing the API or the routes, and commit them. CI fails when they are out of date.
+- **Types**: TypeScript's strict mode with `noUncheckedIndexedAccess`, and typescript-eslint's
+  strictest type-aware rules; a lint warning fails too. TypeScript stays below 6.1 until
+  typescript-eslint supports TypeScript 7.
+- **Money** is a decimal string in the API (`"1234.50"`) and stays one: don't turn it into a
+  `number`. Show it with `formatMoney` (`src/lib/money.ts`), and add a decimal library for sums.
+- **Tests**: Vitest and Testing Library, with MSW answering the API's requests (`src/test`). As in
+  the backend, a console error or warning fails the test that caused it, and so does a request that
+  no handler answers. Test through the whole app (`renderApp`) where possible.
+- **Imports**: `@/...` is `src/...`. Components from shadcn/ui live in `src/components/ui`;
+  `components.json` lets `pnpm dlx shadcn add <component>` add more.
+
 ## Backwards compatibility: not needed (yet)
 
-The app has no deployment and no data that has to survive an upgrade, and the frontend has no
-code yet. Until that changes:
+The app has no deployment and no data that has to survive an upgrade. Until that changes:
 
 - Change the database schema freely. Don't write migrations, startup backfills or code that
   copes with rows in an older shape; recreate the database instead (`create_all` builds it
   from the models).
 - Change the API freely: rename or remove endpoints and fields without keeping old names,
-  deprecated aliases or fallbacks.
+  deprecated aliases or fallbacks. Regenerate the frontend's client in the same change
+  (`pnpm generate:api`) and fix what its typecheck then reports.
 - Don't keep old behaviour behind flags or "legacy" branches; replace it.
 
 Revisit this once real data has to be kept across versions: introduce migrations (e.g.
 Alembic) then, and remove this section.
 
-## Imports
+## Backend imports
 
 Import a name from the module that defines it, e.g. `from ..schemas.expense import ExpenseCreate`
 or `from ..models.expense import Expense`; packages don't re-export their contents, and ruff keeps
