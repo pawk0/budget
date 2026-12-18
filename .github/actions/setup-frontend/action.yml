@@ -1,0 +1,23 @@
+name: Set up the frontend
+description: Install pnpm, Node.js and the frontend's locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    # pnpm's version is the packageManager field of frontend/package.json. It caches its store
+    # itself, keyed on the lockfile.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: frontend/package.json
+        cache: true
+        cache_dependency_path: frontend/pnpm-lock.yaml
+
+    # Node.js comes from frontend/.node-version.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: frontend/.node-version
+
+    - name: Install locked dependencies
+      shell: bash
+      working-directory: frontend
+      run: pnpm install --frozen-lockfile
