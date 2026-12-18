@@ -1,0 +1,39 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { defineConfig, devices } from '@playwright/test';
+
+// Ports of their own, so that a backend or dev server already running for development (and its
+// database) is never used by the tests.
+const BACKEND_PORT = 8199;
+const FRONTEND_PORT = 5199;
+
+// A new database for each run, as the backend's schema may have changed since the last. The workers
+// inherit the variable rather than each making a database of its own.
+process.env.E2E_DATABASE_URL ??= `sqlite:///${join(mkdtempSync(join(tmpdir(), 'budget-e2e-')), 'budget.db')}`;
+
+/** End-to-end tests: the real backend, the built app in front of it, and a browser. */
+export default defineConfig({
+  testDir: 'e2e',
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: { baseURL: `http://localhost:${FRONTEND_PORT}`, locale: 'en-US' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      command: `uv run --directory .. uvicorn backend.app.main:app --host 127.0.0.1 --port ${BACKEND_PORT}`,
+      url: `http://127.0.0.1:${BACKEND_PORT}/api/health`,
+      env: { DATABASE_URL: process.env.E2E_DATABASE_URL },
+      reuseExistingServer: false,
+    },
+    {
+      // The production build, as it will be served, rather than the dev server; this also leaves the
+      // dev server, of which Vite allows one per project, free for development.
+      command: `vite build && vite preview --port ${FRONTEND_PORT} --strictPort`,
+      url: `http://localhost:${FRONTEND_PORT}`,
+      env: { API_URL: `http://127.0.0.1:${BACKEND_PORT}` },
+      reuseExistingServer: false,
+    },
+  ],
+});
