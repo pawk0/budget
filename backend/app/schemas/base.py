@@ -29,7 +29,8 @@ TAG_IDS_FIELD = Annotated[
 
 
 class BaseSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    # Responses always carry every field, so their schemas mark fields with defaults required too.
+    model_config = ConfigDict(from_attributes=True, json_schema_serialization_defaults_required=True)
 
 
 T = TypeVar("T")

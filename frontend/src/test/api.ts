@@ -17,6 +17,8 @@ export const pln = {
   user_id: 1,
   name: 'Polski Złoty',
   iso_code: 'PLN',
+  exchange_rate: '1.00000000',
+  is_custom: false,
   updated_at: '2026-12-01T00:00:00Z',
 } satisfies CurrencyResponse;
 

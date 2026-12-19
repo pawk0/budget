@@ -29,7 +29,7 @@ export type AccountGroupResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -92,19 +92,19 @@ export type AccountHistoryEntry = {
      *
      * For an income
      */
-    income_category_id?: number | null;
+    income_category_id: number | null;
     /**
      * Shop Id
      *
      * For an expense
      */
-    shop_id?: number | null;
+    shop_id: number | null;
     /**
      * Other Account Id
      *
      * For a transfer: where it came from or went to
      */
-    other_account_id?: number | null;
+    other_account_id: number | null;
 };
 
 /**
@@ -195,19 +195,19 @@ export type BankAccountResponse = {
      * Name
      */
     name: string;
-    kind?: AccountKind;
+    kind: AccountKind;
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Is Included In Total
      */
-    is_included_in_total?: boolean;
+    is_included_in_total: boolean;
     /**
      * Is Visible
      */
-    is_visible?: boolean;
+    is_visible: boolean;
     /**
      * Id
      */
@@ -361,11 +361,11 @@ export type CurrencyResponse = {
     /**
      * Exchange Rate
      */
-    exchange_rate?: string;
+    exchange_rate: string;
     /**
      * Is Custom
      */
-    is_custom?: boolean;
+    is_custom: boolean;
     /**
      * Id
      */
@@ -664,7 +664,7 @@ export type ExpenseResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -829,7 +829,7 @@ export type IncomeCategoryResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -841,7 +841,7 @@ export type IncomeCategoryResponse = {
     /**
      * Parent Id
      */
-    parent_id?: number | null;
+    parent_id: number | null;
 };
 
 /**
@@ -959,7 +959,7 @@ export type IncomeResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1053,7 +1053,7 @@ export type LiabilityCategoryResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1131,7 +1131,7 @@ export type LiabilityResponse = {
     /**
      * Product Id
      */
-    product_id?: number | null;
+    product_id: number | null;
     /**
      * Principal Amount
      */
@@ -1143,15 +1143,15 @@ export type LiabilityResponse = {
     /**
      * Installment Count
      */
-    installment_count?: number | null;
+    installment_count: number | null;
     /**
      * Installment Amount
      */
-    installment_amount?: string | null;
+    installment_amount: string | null;
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1333,7 +1333,7 @@ export type ProductCategoryResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1345,7 +1345,7 @@ export type ProductCategoryResponse = {
     /**
      * Parent Id
      */
-    parent_id?: number | null;
+    parent_id: number | null;
 };
 
 /**
@@ -1415,7 +1415,7 @@ export type ProductResponse = {
     /**
      * Package Size
      */
-    package_size?: string;
+    package_size: string;
     /**
      * Unit
      */
@@ -1423,7 +1423,7 @@ export type ProductResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1496,7 +1496,7 @@ export type ShopResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1609,7 +1609,7 @@ export type TagResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
@@ -1621,15 +1621,15 @@ export type TagResponse = {
     /**
      * Income Ids
      */
-    income_ids?: Array<number>;
+    income_ids: Array<number>;
     /**
      * Expense Ids
      */
-    expense_ids?: Array<number>;
+    expense_ids: Array<number>;
     /**
      * Transfer Ids
      */
-    transfer_ids?: Array<number>;
+    transfer_ids: Array<number>;
 };
 
 /**
@@ -1753,7 +1753,7 @@ export type TransferResponse = {
     /**
      * Note
      */
-    note?: string;
+    note: string;
     /**
      * Id
      */
