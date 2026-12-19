@@ -71,3 +71,29 @@ export function DayFilter({ label, value, min, max, onChange }: DayFilterProps) 
     </FormField>
   );
 }
+
+interface SearchFilterProps {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+}
+
+/** Filters by text that a name contains, as the user types it. */
+export function SearchFilter({ label, value, onChange }: SearchFilterProps) {
+  return (
+    <FormField label={label}>
+      {(control) => (
+        <Input
+          {...control}
+          type="search"
+          autoComplete="off"
+          className="w-64"
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        />
+      )}
+    </FormField>
+  );
+}

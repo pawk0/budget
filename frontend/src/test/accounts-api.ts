@@ -8,29 +8,44 @@ import type {
   BankAccountCreate,
   BankAccountResponse,
   BankAccountUpdate,
+  CurrencyBulkRateUpdate,
+  CurrencyCreate,
   CurrencyResponse,
+  CurrencyUpdate,
+  ExchangeRateResponse,
   ExpenseCreate,
   ExpenseResponse,
   ExpenseUpdate,
   IncomeCategoryCreate,
   IncomeCategoryResponse,
+  IncomeCategoryUpdate,
   IncomeCreate,
   IncomeResponse,
   IncomeUpdate,
+  LiabilityCategoryCreate,
+  LiabilityCategoryResponse,
+  LiabilityCategoryUpdate,
+  PasswordChange,
   ProductCategoryCreate,
   ProductCategoryResponse,
+  ProductCategoryUpdate,
   ProductCreate,
   ProductResponse,
+  ProductUpdate,
   ShopCreate,
   ShopResponse,
+  ShopUpdate,
   TagCreate,
   TagResponse,
+  TagUpdate,
   TransferCreate,
   TransferResponse,
   TransferUpdate,
+  UserResponse,
+  UserUpdate,
 } from '@/api/types.gen';
 import { lineTotal, sumMoney } from '@/lib/money';
-import { authorized, me, netWorth, pln, unauthorized } from '@/test/api';
+import { authorized, me, netWorth, password, pln, unauthorized } from '@/test/api';
 
 /**
  * An in-memory API of the user's accounts, the money moving into and between them, and what they
@@ -119,8 +134,8 @@ export function transfer(
   };
 }
 
-export function shop(id: number, name: string): ShopResponse {
-  return { id, user_id: me.id, name, note: '' };
+export function shop(id: number, name: string, note = ''): ShopResponse {
+  return { id, user_id: me.id, name, note };
 }
 
 export function productCategory(
@@ -145,8 +160,34 @@ export function product(
   };
 }
 
-export function tag(id: number, name: string): TagResponse {
-  return { id, user_id: me.id, name, note: '', income_ids: [], expense_ids: [], transfer_ids: [] };
+export function tag(id: number, name: string, used: Partial<TagResponse> = {}): TagResponse {
+  return {
+    id,
+    user_id: me.id,
+    name,
+    note: '',
+    income_ids: [],
+    expense_ids: [],
+    transfer_ids: [],
+    ...used,
+  };
+}
+
+export function liabilityCategory(id: number, name: string, note = ''): LiabilityCategoryResponse {
+  return { id, user_id: me.id, name, note };
+}
+
+/** A currency of the user's, with what `fields` changes. */
+export function currency(
+  fields: Pick<CurrencyResponse, 'id' | 'iso_code' | 'name'> & Partial<CurrencyResponse>,
+): CurrencyResponse {
+  return {
+    user_id: me.id,
+    exchange_rate: '1.00000000',
+    is_custom: false,
+    updated_at: '2026-12-01T00:00:00Z',
+    ...fields,
+  };
 }
 
 /** What an expense is created or replaced with: its amounts as decimal strings. */
@@ -208,6 +249,10 @@ function toCents(amount: string): string {
 }
 
 interface Data {
+  me: UserResponse;
+  currencies: CurrencyResponse[];
+  /** Each currency's rates in the base currency, oldest first, by the currency's id. */
+  rates: Record<number, ExchangeRateResponse[]>;
   groups: AccountGroupResponse[];
   accounts: BankAccountResponse[];
   incomeCategories: IncomeCategoryResponse[];
@@ -219,6 +264,7 @@ interface Data {
   products: ProductResponse[];
   productCategories: ProductCategoryResponse[];
   tags: TagResponse[];
+  liabilityCategories: LiabilityCategoryResponse[];
   /** Newest first, as the API lists them. */
   expenses: ExpenseResponse[];
   /** Each account's history, newest first, by the account's id. */
@@ -233,6 +279,9 @@ export interface Recorded {
 
 export function accountsApi(initial: Partial<Data> = {}) {
   const data: Data = {
+    me: { ...me },
+    currencies: [pln, eur],
+    rates: {},
     groups: [],
     accounts: [],
     incomeCategories: [],
@@ -242,6 +291,7 @@ export function accountsApi(initial: Partial<Data> = {}) {
     products: [],
     productCategories: [],
     tags: [],
+    liabilityCategories: [],
     expenses: [],
     history: {},
     ...initial,
@@ -340,6 +390,14 @@ export function accountsApi(initial: Partial<Data> = {}) {
     return updated;
   }
 
+  function removeFrom<T extends { id: number }>(rows: T[], id: unknown): T[] {
+    return rows.filter((row) => row.id !== Number(id));
+  }
+
+  function noContent() {
+    return new HttpResponse(null, { status: 204 });
+  }
+
   const handlers = [
     // Every request but those that sign in needs the access token.
     http.all('/api/*', ({ request }) => {
@@ -348,11 +406,66 @@ export function accountsApi(initial: Partial<Data> = {}) {
       }
       return undefined;
     }),
-    http.get('/api/users/me', () => HttpResponse.json(me)),
-    http.get('/api/currencies', () => HttpResponse.json([pln, eur])),
-    http.get('/api/currencies/:id', ({ params }) =>
-      HttpResponse.json(Number(params.id) === eur.id ? eur : pln),
+    http.get('/api/users/me', () => HttpResponse.json(data.me)),
+    http.patch('/api/users/me', async ({ request }) => {
+      const body = (await record(request)) as UserUpdate;
+      if (body.login === 'taken') {
+        return refused('Username already registered');
+      }
+      data.me = { ...data.me, ...body, login: body.login?.toLowerCase() ?? data.me.login };
+      return HttpResponse.json(data.me);
+    }),
+    http.post('/api/users/me/password', async ({ request }) => {
+      const body = (await record(request)) as PasswordChange;
+      if (body.current_password !== password) {
+        return refused('Current password is incorrect');
+      }
+      return noContent();
+    }),
+
+    http.get('/api/currencies', () => HttpResponse.json(data.currencies)),
+    http.get('/api/currencies/:id', ({ params }) => {
+      const found = data.currencies.find(({ id }) => id === Number(params.id));
+      return found ? HttpResponse.json(found) : refused('Currency not found', 404);
+    }),
+    http.get('/api/currencies/:id/rates', ({ params }) =>
+      HttpResponse.json(data.rates[Number(params.id)] ?? []),
     ),
+    http.post('/api/currencies', async ({ request }) => {
+      const body = (await record(request)) as CurrencyCreate;
+      const newCurrency = currency({
+        id: nextId++,
+        ...body,
+        iso_code: body.iso_code.toUpperCase(),
+        exchange_rate: String(body.exchange_rate ?? '1'),
+      });
+      data.currencies.push(newCurrency);
+      return created(newCurrency);
+    }),
+    http.patch('/api/currencies/:id', async ({ request, params }) => {
+      const body = (await record(request)) as CurrencyUpdate as Partial<CurrencyResponse>;
+      return HttpResponse.json(updateIn(data.currencies, params.id, body));
+    }),
+    http.delete('/api/currencies/:id', async ({ request, params }) => {
+      await record(request);
+      const id = Number(params.id);
+      if (data.accounts.some(({ currency_id }) => currency_id === id)) {
+        return refused('Cannot delete currency that has associated bank accounts');
+      }
+      data.currencies = removeFrom(data.currencies, id);
+      return noContent();
+    }),
+    http.post('/api/currencies/update-rates', async ({ request }) => {
+      const body = (await record(request)) as CurrencyBulkRateUpdate;
+      const updated = body.updates.flatMap(({ iso_code, exchange_rate }) => {
+        const found = data.currencies.find((each) => each.iso_code === iso_code);
+        return found
+          ? [updateIn(data.currencies, found.id, { exchange_rate: String(exchange_rate) })]
+          : [];
+      });
+      return HttpResponse.json(updated);
+    }),
+
     http.get('/api/summaries/net-worth', () => HttpResponse.json(netWorth)),
     http.get('/api/income-categories', () => HttpResponse.json(data.incomeCategories)),
     http.post('/api/income-categories', async ({ request }) => {
@@ -360,6 +473,40 @@ export function accountsApi(initial: Partial<Data> = {}) {
       const created = incomeCategory(nextId++, body.name, body.parent_id ?? null);
       data.incomeCategories.push(created);
       return HttpResponse.json(created, { status: 201 });
+    }),
+    http.patch('/api/income-categories/:id', async ({ request, params }) => {
+      const body = (await record(request)) as IncomeCategoryUpdate;
+      return HttpResponse.json(
+        updateIn(data.incomeCategories, params.id, body as Partial<IncomeCategoryResponse>),
+      );
+    }),
+    http.delete('/api/income-categories/:id', async ({ request, params }) => {
+      await record(request);
+      const id = Number(params.id);
+      if (data.incomeCategories.some(({ parent_id }) => parent_id === id)) {
+        return refused('Cannot delete income category that has subcategories');
+      }
+      if (data.incomes.some(({ income_category_id }) => income_category_id === id)) {
+        return refused('Cannot delete income category that has associated incomes');
+      }
+      data.incomeCategories = removeFrom(data.incomeCategories, id);
+      return noContent();
+    }),
+    http.get('/api/liability-categories', () => HttpResponse.json(data.liabilityCategories)),
+    http.post('/api/liability-categories', async ({ request }) => {
+      const body = (await record(request)) as LiabilityCategoryCreate;
+      const newCategory = liabilityCategory(nextId++, body.name, body.note);
+      data.liabilityCategories.push(newCategory);
+      return created(newCategory);
+    }),
+    http.patch('/api/liability-categories/:id', async ({ request, params }) => {
+      const body = (await record(request)) as LiabilityCategoryUpdate;
+      return HttpResponse.json(updateIn(data.liabilityCategories, params.id, body));
+    }),
+    http.delete('/api/liability-categories/:id', async ({ request, params }) => {
+      await record(request);
+      data.liabilityCategories = removeFrom(data.liabilityCategories, params.id);
+      return noContent();
     }),
 
     http.get('/api/incomes', ({ request }) =>
@@ -433,9 +580,21 @@ export function accountsApi(initial: Partial<Data> = {}) {
       if (data.shops.some(({ name }) => name === body.name)) {
         return refused('Shop with this name already exists');
       }
-      const newShop = shop(nextId++, body.name);
+      const newShop = shop(nextId++, body.name, body.note);
       data.shops.push(newShop);
       return created(newShop);
+    }),
+    http.patch('/api/shops/:id', async ({ request, params }) => {
+      const body = (await record(request)) as ShopUpdate;
+      return HttpResponse.json(updateIn(data.shops, params.id, body));
+    }),
+    http.delete('/api/shops/:id', async ({ request, params }) => {
+      await record(request);
+      if (data.expenses.some(({ shop_id }) => shop_id === Number(params.id))) {
+        return refused('Cannot delete shop that has associated expenses');
+      }
+      data.shops = removeFrom(data.shops, params.id);
+      return noContent();
     }),
     http.get('/api/products', ({ request }) =>
       search(request, data.products, ({ barcode }) => barcode),
@@ -454,6 +613,20 @@ export function accountsApi(initial: Partial<Data> = {}) {
       data.products.push(newProduct);
       return created(newProduct);
     }),
+    http.patch('/api/products/:id', async ({ request, params }) => {
+      const body = (await record(request)) as ProductUpdate;
+      return HttpResponse.json(
+        updateIn(data.products, params.id, {
+          ...body,
+          ...(body.package_size !== undefined && { package_size: String(body.package_size) }),
+        } as Partial<ProductResponse>),
+      );
+    }),
+    http.delete('/api/products/:id', async ({ request, params }) => {
+      await record(request);
+      data.products = removeFrom(data.products, params.id);
+      return noContent();
+    }),
     http.get('/api/product-categories', () => HttpResponse.json(data.productCategories)),
     http.post('/api/product-categories', async ({ request }) => {
       const body = (await record(request)) as ProductCategoryCreate;
@@ -461,12 +634,36 @@ export function accountsApi(initial: Partial<Data> = {}) {
       data.productCategories.push(newCategory);
       return created(newCategory);
     }),
+    http.patch('/api/product-categories/:id', async ({ request, params }) => {
+      const body = (await record(request)) as ProductCategoryUpdate;
+      return HttpResponse.json(
+        updateIn(data.productCategories, params.id, body as Partial<ProductCategoryResponse>),
+      );
+    }),
+    http.delete('/api/product-categories/:id', async ({ request, params }) => {
+      await record(request);
+      const id = Number(params.id);
+      if (data.products.some(({ product_category_id }) => product_category_id === id)) {
+        return refused('Cannot delete product category that has products');
+      }
+      data.productCategories = removeFrom(data.productCategories, id);
+      return noContent();
+    }),
     http.get('/api/tags', () => HttpResponse.json(data.tags)),
     http.post('/api/tags', async ({ request }) => {
       const body = (await record(request)) as TagCreate;
-      const newTag = tag(nextId++, body.name);
+      const newTag = tag(nextId++, body.name, { note: body.note ?? '' });
       data.tags.push(newTag);
       return created(newTag);
+    }),
+    http.patch('/api/tags/:id', async ({ request, params }) => {
+      const body = (await record(request)) as TagUpdate;
+      return HttpResponse.json(updateIn(data.tags, params.id, body));
+    }),
+    http.delete('/api/tags/:id', async ({ request, params }) => {
+      await record(request);
+      data.tags = removeFrom(data.tags, params.id);
+      return noContent();
     }),
 
     http.get('/api/expenses', ({ request }) =>

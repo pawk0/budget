@@ -71,4 +71,28 @@ export const PRODUCT_CATEGORY_QUERIES: readonly Operation[] = [
   'getProductCategory',
 ];
 
+/**
+ * What else changes when a category moves, or a product changes category: incomes and expenses are
+ * filtered by a category and those below it, and spending is added up by category.
+ */
+export const BY_CATEGORY_QUERIES: readonly Operation[] = [
+  'getIncomes',
+  'getExpenses',
+  'getSpendingSummary',
+];
+
+export const LIABILITY_CATEGORY_QUERIES: readonly Operation[] = [
+  'getLiabilityCategories',
+  'getLiabilityCategory',
+];
+
 export const TAG_QUERIES: readonly Operation[] = ['getTags', 'getTag'];
+
+/**
+ * What changes with a currency, its rates or the user's base currency: the currencies, and every
+ * amount converted into the base currency, which is nearly everything; the cache is marked stale
+ * whole, rather than listing what is not.
+ */
+export function invalidateAll(queryClient: QueryClient) {
+  return queryClient.invalidateQueries();
+}
