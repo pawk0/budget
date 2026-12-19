@@ -11,13 +11,13 @@ Done: operation ids and error responses in the OpenAPI schema; paging, sorting a
 incomes, expenses and transfers; refresh tokens, logout and the current-password check; creating
 an expense with its items and payment splits in one request, and replacing them and its tags in
 one `PATCH`; summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`);
-searching shops and products by name (`q`, products by barcode too).
+searching shops and products by name (`q`, products by barcode too); default income, product and
+liability categories for a new user (`DEFAULT_*_CATEGORIES` in `backend/app/crud/users.py`).
 
 Can wait until the frontend has started:
 
 - Fetch exchange rates automatically (e.g. from the NBP API for PLN); they are entered by hand.
 - Import and export transactions as CSV.
-- Give a new user a default set of categories.
 
 ## Limits of the transaction lists
 
@@ -53,10 +53,6 @@ Can wait until the frontend has started:
 
 `frontend/`. Things the screens so far have left for later.
 
-- **Coverage.** Vitest measures none yet; add `@vitest/coverage-v8` and a floor in CI, as for the
-  backend.
-- **Playwright report.** A failed end-to-end test in CI shows only in the log; uploading
-  `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
 - **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no
   later version; lift that in `.github/dependabot.yml` once it does.
 - **Account history filters.** The account page pages through the whole history; the API also
@@ -115,8 +111,9 @@ environment and reloads `config` after each test. Run the suite in random order 
   `relative_files = true` and `[tool.coverage.paths]`).
 - **`requirements*.txt` are added**: check in CI that they match `uv.lock` (StreamDL's
   `lockfile` job). `uv sync --locked` already fails on a stale `uv.lock`.
-- **Coverage grows**: the floor in CI is 95% (99% at the time of writing). Raise it so it
-  cannot quietly drop.
+- **Coverage grows**: the backend's floor in CI is 95% (99% at the time of writing), the
+  frontend's 93% of statements and lines, 92% of functions and 85% of branches (`vite.config.ts`;
+  95.6%, 95.5%, 94.8% and 87.2% at the time of writing). Raise them so they cannot quietly drop.
 
 ### Repository settings to check on GitHub
 

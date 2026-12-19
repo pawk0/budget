@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -7,12 +8,36 @@ from sqlalchemy.orm import Session
 from ..config import DEFAULT_CURRENCY_ISO_CODE, DEFAULT_CURRENCY_NAME
 from ..exceptions import InvalidInputError
 from ..models.currency import Currency
+from ..models.income import IncomeCategory
+from ..models.liability import LiabilityCategory
+from ..models.product import ProductCategory
 from ..models.user import User
 from ..schemas.user import UserCreate, UserUpdate
 from ..security import get_password_hash
 from ..utils import utcnow
 from .common import apply_update, get_owned
 from .currencies import derive_rates_for_new_base
+
+# The categories every new user starts with, so that their first income, expense or liability has one to choose from.
+# They are the user's own from then on, to rename, rearrange or delete. Each top-level name maps to its subcategories'.
+DEFAULT_INCOME_CATEGORIES: Mapping[str, tuple[str, ...]] = {
+    "Salary": (),
+    "Freelance": (),
+    "Interest and dividends": (),
+    "Gifts": (),
+    "Sales": (),
+    "Other": (),
+}
+DEFAULT_PRODUCT_CATEGORIES: Mapping[str, tuple[str, ...]] = {
+    "Food": ("Groceries", "Eating out"),
+    "Home": ("Rent", "Utilities", "Household goods"),
+    "Transport": ("Fuel", "Public transport"),
+    "Health": (),
+    "Clothing": (),
+    "Leisure": (),
+    "Other": (),
+}
+DEFAULT_LIABILITY_CATEGORIES: tuple[str, ...] = ("Mortgage", "Car loan", "Cash loan", "Credit card", "Instalment plan")
 
 
 def get_user_by_login(session: Session, login: str) -> User | None:
@@ -32,8 +57,26 @@ def build_default_currency(user_id: int) -> Currency:
     )
 
 
+def build_default_categories(user_id: int) -> list[IncomeCategory | ProductCategory | LiabilityCategory]:
+    """The categories every new user starts with (not yet added to a session); subcategories come with their parents."""
+    income = [
+        IncomeCategory(
+            user_id=user_id, name=name, subcategories=[IncomeCategory(user_id=user_id, name=sub) for sub in subs]
+        )
+        for name, subs in DEFAULT_INCOME_CATEGORIES.items()
+    ]
+    product = [
+        ProductCategory(
+            user_id=user_id, name=name, subcategories=[ProductCategory(user_id=user_id, name=sub) for sub in subs]
+        )
+        for name, subs in DEFAULT_PRODUCT_CATEGORIES.items()
+    ]
+    liability = [LiabilityCategory(user_id=user_id, name=name) for name in DEFAULT_LIABILITY_CATEGORIES]
+    return [*income, *product, *liability]
+
+
 def create_user(session: Session, user: UserCreate) -> User:
-    """Create new user with default currency in a transaction."""
+    """Create a new user with the default currency and categories, in the caller's transaction."""
     # Check if user exists
     if get_user_by_login(session, user.login):
         raise InvalidInputError("Username already registered")
@@ -51,6 +94,7 @@ def create_user(session: Session, user: UserCreate) -> User:
 
     # Update user with base currency
     db_user.base_currency = default_currency
+    session.add_all(build_default_categories(db_user.id))
 
     return db_user
 

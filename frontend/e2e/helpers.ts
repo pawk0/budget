@@ -15,6 +15,10 @@ export interface WithId {
   id: number;
 }
 
+export interface Named extends WithId {
+  name: string;
+}
+
 /** The API as the signed-up user, to set up what a test does not do through the app. */
 export async function apiAs(
   request: APIRequestContext,
@@ -35,4 +39,12 @@ export async function apiAs(
       return (await response.json()) as T;
     },
   };
+}
+
+/** The one item of a list the API returns that has this name, such as a category every user starts with. */
+export function named<T extends { name: string }>(items: readonly T[], name: string): T {
+  const found = items.find((item) => item.name === name);
+  if (!found)
+    throw new Error(`None is named ${name}: ${items.map((item) => item.name).join(', ')}`);
+  return found;
 }
