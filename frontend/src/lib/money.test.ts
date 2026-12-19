@@ -1,6 +1,18 @@
 import { describe, expect, test } from 'vitest';
 
-import { amountIssue, formatMoney, parseAmount, sumMoney } from '@/lib/money';
+import {
+  amountIssue,
+  formatMoney,
+  isNegative,
+  lineTotal,
+  parseAmount,
+  parseQuantity,
+  plainNumber,
+  quantityIssue,
+  sameMoney,
+  subtractMoney,
+  sumMoney,
+} from '@/lib/money';
 
 /** Intl separates groups and the currency with no-break spaces; plain ones are easier to read here. */
 function plain(text: string): string {
@@ -65,5 +77,54 @@ describe('amountIssue and parseAmount', () => {
 
   test('parseAmount refuses what is not an amount', () => {
     expect(() => parseAmount('0')).toThrow('Must be more than zero');
+  });
+});
+
+describe('quantityIssue and parseQuantity', () => {
+  test('take quantities with up to four decimal places, without zeros that add nothing', () => {
+    expect(parseQuantity('1,5')).toBe('1.5');
+    expect(parseQuantity('0.3550')).toBe('0.355');
+    expect(parseQuantity('2')).toBe('2');
+    expect(parseQuantity('999999.9999')).toBe('999999.9999');
+  });
+
+  test('say what is wrong with anything else', () => {
+    expect(quantityIssue('')).toBe('Required');
+    expect(quantityIssue('a few')).toBe('Enter a number such as 1.5');
+    expect(quantityIssue('0.12345')).toBe('At most 4 digits after the decimal point');
+    expect(quantityIssue('1000000')).toBe('Too large');
+    expect(quantityIssue('0')).toBe('Must be more than zero');
+    expect(() => parseQuantity('-1')).toThrow('Enter a number such as 1.5');
+  });
+});
+
+describe('lineTotal', () => {
+  test('rounds to whole cents, halves up, as the API does', () => {
+    expect(lineTotal('0.355', '12.99')).toBe('4.61');
+    expect(lineTotal('1', '0.125')).toBe('0.13');
+    expect(lineTotal('3', '0.10')).toBe('0.30');
+  });
+
+  test('rounds halves away from zero below it too', () => {
+    expect(lineTotal('1', '-0.125')).toBe('-0.13');
+  });
+});
+
+describe('comparing amounts', () => {
+  test('subtracts exactly, with two decimal places', () => {
+    expect(subtractMoney('0.30', '0.1')).toBe('0.20');
+    expect(subtractMoney('1', '2.5')).toBe('-1.50');
+  });
+
+  test('takes amounts with other trailing zeros for the same', () => {
+    expect(sameMoney('1.5', '1.50')).toBe(true);
+    expect(sameMoney('1.5', '1.51')).toBe(false);
+    expect(isNegative('-0.01')).toBe(true);
+    expect(isNegative('0.00')).toBe(false);
+  });
+
+  test('plainNumber drops the zeros that add nothing', () => {
+    expect(plainNumber('1.5000')).toBe('1.5');
+    expect(plainNumber('2.0')).toBe('2');
   });
 });
