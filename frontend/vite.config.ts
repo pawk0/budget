@@ -17,5 +17,16 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // `pnpm test:coverage`, as CI runs it. Generated code and the tests' own helpers are left out.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/api/**', 'src/routeTree.gen.ts', 'src/test/**', 'src/**/*.test.{ts,tsx}'],
+      reporter: ['text-summary', 'text', 'html'],
+      skipFull: true,
+      // A floor, not a target, as for the backend: raise it as coverage grows so it cannot quietly
+      // drop. Below it, `pnpm test:coverage` fails.
+      thresholds: { statements: 93, branches: 85, functions: 92, lines: 93 },
+    },
   },
 });

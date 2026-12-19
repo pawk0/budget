@@ -53,8 +53,6 @@ Can wait until the frontend has started:
 
 `frontend/`. Things the screens so far have left for later.
 
-- **Coverage.** Vitest measures none yet; add `@vitest/coverage-v8` and a floor in CI, as for the
-  backend.
 - **Playwright report.** A failed end-to-end test in CI shows only in the log; uploading
   `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
 - **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no
@@ -115,8 +113,9 @@ environment and reloads `config` after each test. Run the suite in random order 
   `relative_files = true` and `[tool.coverage.paths]`).
 - **`requirements*.txt` are added**: check in CI that they match `uv.lock` (StreamDL's
   `lockfile` job). `uv sync --locked` already fails on a stale `uv.lock`.
-- **Coverage grows**: the floor in CI is 95% (99% at the time of writing). Raise it so it
-  cannot quietly drop.
+- **Coverage grows**: the backend's floor in CI is 95% (99% at the time of writing), the
+  frontend's 93% of statements and lines, 92% of functions and 85% of branches (`vite.config.ts`;
+  95.6%, 95.5%, 94.8% and 87.2% at the time of writing). Raise them so they cannot quietly drop.
 
 ### Repository settings to check on GitHub
 

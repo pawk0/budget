@@ -2,6 +2,8 @@ node_modules/
 dist/
 # Written by `pnpm generate:api` for the generator; src/api is what gets committed.
 openapi.json
+# pnpm test:coverage
+coverage/
 # Playwright
 test-results/
 playwright-report/

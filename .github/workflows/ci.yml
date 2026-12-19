@@ -90,8 +90,9 @@ jobs:
         run: pnpm format:check
       - name: Typecheck
         run: pnpm typecheck
+      # With coverage, which fails below the floor set in vite.config.ts.
       - name: Vitest
-        run: pnpm test
+        run: pnpm test:coverage
       - name: Build
         run: pnpm build
       # src/api is generated from the backend's schema and src/routeTree.gen.ts from src/routes;

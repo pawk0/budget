@@ -9,7 +9,14 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig([
   // Generated: by `pnpm generate:api`, and by the router plugin from src/routes.
-  globalIgnores(['dist', 'src/api', 'src/routeTree.gen.ts', 'test-results', 'playwright-report']),
+  globalIgnores([
+    'dist',
+    'src/api',
+    'src/routeTree.gen.ts',
+    'test-results',
+    'playwright-report',
+    'coverage',
+  ]),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

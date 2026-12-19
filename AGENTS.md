@@ -64,7 +64,7 @@ CI runs these in `frontend/`; each must pass:
 pnpm lint
 pnpm format:check
 pnpm typecheck
-pnpm test
+pnpm test:coverage
 pnpm build
 pnpm test:e2e
 ```
@@ -87,7 +87,9 @@ it to the sandbox's).
   uses big.js in strict mode: it refuses numbers, and its results throw if used as one.
 - **Tests**: Vitest and Testing Library, with MSW answering the API's requests (`src/test`). As in
   the backend, a console error or warning fails the test that caused it, and so does a request that
-  no handler answers. Test through the whole app (`renderApp`) where possible.
+  no handler answers. Test through the whole app (`renderApp`) where possible. `pnpm test` runs
+  them; `pnpm test:coverage` also measures coverage, which fails below the floor in
+  `vite.config.ts`, and writes a report to `coverage/index.html`.
 - **End-to-end tests**: each signs up a new user, who starts with the default categories (see
   `backend/app/crud/users.py`).
 - **Imports**: `@/...` is `src/...`. Components from shadcn/ui live in `src/components/ui`;
