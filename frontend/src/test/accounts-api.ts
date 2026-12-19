@@ -25,6 +25,10 @@ import type {
   LiabilityCategoryCreate,
   LiabilityCategoryResponse,
   LiabilityCategoryUpdate,
+  LiabilityCreate,
+  LiabilityResponse,
+  LiabilityUpdate,
+  MonthFlows,
   PasswordChange,
   ProductCategoryCreate,
   ProductCategoryResponse,
@@ -35,6 +39,8 @@ import type {
   ShopCreate,
   ShopResponse,
   ShopUpdate,
+  SpendingGroupBy,
+  SpendingSummary,
   TagCreate,
   TagResponse,
   TagUpdate,
@@ -44,8 +50,17 @@ import type {
   UserResponse,
   UserUpdate,
 } from '@/api/types.gen';
-import { lineTotal, sumMoney } from '@/lib/money';
-import { authorized, me, netWorth, password, pln, unauthorized } from '@/test/api';
+import { isNegative, lineTotal, sameMoney, subtractMoney, sumMoney } from '@/lib/money';
+import {
+  authorized,
+  me,
+  monthlySummary,
+  netWorth,
+  noSpending,
+  password,
+  pln,
+  unauthorized,
+} from '@/test/api';
 
 /**
  * An in-memory API of the user's accounts, the money moving into and between them, and what they
@@ -177,6 +192,35 @@ export function liabilityCategory(id: number, name: string, note = ''): Liabilit
   return { id, user_id: me.id, name, note };
 }
 
+/**
+ * A liability with nothing borrowed or repaid on its loan account yet, with what `fields` changes;
+ * what is owed, and whether it is settled, follow from what was borrowed and repaid.
+ */
+export function liability(
+  fields: Pick<
+    LiabilityResponse,
+    'id' | 'bank_account_id' | 'liability_category_id' | 'principal_amount'
+  > &
+    Partial<LiabilityResponse>,
+): LiabilityResponse {
+  const borrowed = fields.total_borrowed ?? '0.00';
+  const repaid = fields.total_repaid ?? '0.00';
+  const owed = subtractMoney(borrowed, repaid);
+  return {
+    user_id: me.id,
+    product_id: null,
+    start_date: '2026-06-01T00:00:00Z',
+    installment_count: null,
+    installment_amount: null,
+    note: '',
+    total_borrowed: borrowed,
+    total_repaid: repaid,
+    amount_owed: owed,
+    is_settled: !sameMoney(borrowed, '0') && (sameMoney(owed, '0') || isNegative(owed)),
+    ...fields,
+  };
+}
+
 /** A currency of the user's, with what `fields` changes. */
 export function currency(
   fields: Pick<CurrencyResponse, 'id' | 'iso_code' | 'name'> & Partial<CurrencyResponse>,
@@ -265,6 +309,11 @@ interface Data {
   productCategories: ProductCategoryResponse[];
   tags: TagResponse[];
   liabilityCategories: LiabilityCategoryResponse[];
+  liabilities: LiabilityResponse[];
+  /** What came in and went out in some months of the monthly summary, by month ("2026-12"). */
+  monthly: Record<string, Partial<MonthFlows>>;
+  /** The spending summary, by what it is grouped by; none where it has none. */
+  spending: Partial<Record<SpendingGroupBy, SpendingSummary>>;
   /** Newest first, as the API lists them. */
   expenses: ExpenseResponse[];
   /** Each account's history, newest first, by the account's id. */
@@ -292,6 +341,9 @@ export function accountsApi(initial: Partial<Data> = {}) {
     productCategories: [],
     tags: [],
     liabilityCategories: [],
+    liabilities: [],
+    monthly: {},
+    spending: {},
     expenses: [],
     history: {},
     ...initial,
@@ -317,6 +369,17 @@ export function accountsApi(initial: Partial<Data> = {}) {
 
   function findAccount(id: unknown) {
     return data.accounts.find((each) => each.id === Number(id));
+  }
+
+  /** Why an account cannot track a liability, as the API checks it; `id` is the one being changed. */
+  function liabilityIssue(accountId: number, id?: number): string | undefined {
+    if (findAccount(accountId)?.kind !== 'loan') {
+      return "A liability's bank account must be a loan account";
+    }
+    if (data.liabilities.some((each) => each.bank_account_id === accountId && each.id !== id)) {
+      return 'This loan account already belongs to another liability';
+    }
+    return undefined;
   }
 
   /** The page of `rows` that a list's query asks for: on days in its range, and that `matches` it. */
@@ -467,6 +530,50 @@ export function accountsApi(initial: Partial<Data> = {}) {
     }),
 
     http.get('/api/summaries/net-worth', () => HttpResponse.json(netWorth)),
+    http.get('/api/summaries/monthly', ({ request }) => {
+      const toMonth = new URL(request.url).searchParams.get('to_month') ?? '';
+      return HttpResponse.json(monthlySummary(toMonth, data.monthly));
+    }),
+    http.get('/api/summaries/spending', ({ request }) => {
+      const groupBy = new URL(request.url).searchParams.get('group_by') as SpendingGroupBy;
+      return HttpResponse.json(data.spending[groupBy] ?? noSpending(request));
+    }),
+
+    http.get('/api/liabilities', () => HttpResponse.json(data.liabilities)),
+    http.post('/api/liabilities', async ({ request }) => {
+      const body = (await record(request)) as LiabilityCreate;
+      const issue = liabilityIssue(body.bank_account_id);
+      if (issue) {
+        return refused(issue);
+      }
+      const newLiability = liability({
+        id: nextId++,
+        ...body,
+        principal_amount: String(body.principal_amount),
+        installment_amount:
+          body.installment_amount === undefined || body.installment_amount === null
+            ? null
+            : String(body.installment_amount),
+      });
+      data.liabilities.push(newLiability);
+      return created(newLiability);
+    }),
+    http.patch('/api/liabilities/:id', async ({ request, params }) => {
+      const body = (await record(request)) as LiabilityUpdate as Partial<LiabilityResponse>;
+      const issue =
+        body.bank_account_id === undefined
+          ? undefined
+          : liabilityIssue(body.bank_account_id, Number(params.id));
+      if (issue) {
+        return refused(issue);
+      }
+      return HttpResponse.json(updateIn(data.liabilities, params.id, body));
+    }),
+    http.delete('/api/liabilities/:id', async ({ request, params }) => {
+      await record(request);
+      data.liabilities = removeFrom(data.liabilities, params.id);
+      return noContent();
+    }),
     http.get('/api/income-categories', () => HttpResponse.json(data.incomeCategories)),
     http.post('/api/income-categories', async ({ request }) => {
       const body = (await record(request)) as IncomeCategoryCreate;
@@ -505,7 +612,11 @@ export function accountsApi(initial: Partial<Data> = {}) {
     }),
     http.delete('/api/liability-categories/:id', async ({ request, params }) => {
       await record(request);
-      data.liabilityCategories = removeFrom(data.liabilityCategories, params.id);
+      const id = Number(params.id);
+      if (data.liabilities.some(({ liability_category_id }) => liability_category_id === id)) {
+        return refused('Cannot delete liability category that has associated liabilities');
+      }
+      data.liabilityCategories = removeFrom(data.liabilityCategories, id);
       return noContent();
     }),
 

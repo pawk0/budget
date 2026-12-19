@@ -82,8 +82,16 @@ Can wait until the frontend has started:
   except a custom currency's, which that endpoint leaves out: it is changed by editing the
   currency, and applies from today only. A rate entered by mistake can be replaced, by entering
   another for its day, but not removed; no endpoint deletes one.
-- **Liabilities.** Their categories have a settings page, but liabilities themselves have no
-  screen yet.
+- **Liabilities.** The page shows each one's terms and how much of what was borrowed has been
+  repaid, but not how many instalments are paid or when the last is due: the API records
+  transfers into the loan account, not which instalment each one is. The loan account's page
+  does not link to its liability either.
+- **Dashboard.** It shows the current month (in UTC, as the summaries count months) and the 12
+  before it; there is no way to look at an earlier month or a range of one's own, though the API
+  takes one (`from_month`, `to_month`, `date_from`, `date_to`). Its chart has a tooltip for the
+  mouse only; keyboard and screen reader users get the same amounts from its table.
+- **Narrow screens.** The main navigation does not wrap or collapse, so on a phone the header is
+  wider than the screen; it needs a menu there.
 - **Totals of a list.** The incomes and transfers pages show no sum of what matches their
   filters; they load 50 rows a page, so the API would have to return the sum.
 

@@ -37,8 +37,13 @@ export function ShopPicker(props: PickerProps) {
   );
 }
 
-/** Picks one of the user's products by name or barcode, or names a new one. */
-export function ProductPicker(props: PickerProps) {
+/**
+ * Picks one of the user's products by name or barcode, or names a new one unless `existingOnly`.
+ */
+export function ProductPicker({
+  existingOnly = false,
+  ...props
+}: PickerProps & { existingOnly?: boolean }) {
   const q = useSearchText(props.value);
   const { data: products = [] } = useQuery({
     ...getProductsOptions({ query: { q, limit: SUGGESTIONS } }),
@@ -48,7 +53,7 @@ export function ProductPicker(props: PickerProps) {
     <Combobox
       {...props}
       options={products.map((product) => ({ id: product.id, label: productLabel(product) }))}
-      newLabel={(text) => `New product “${text}”`}
+      newLabel={existingOnly ? undefined : (text) => `New product “${text}”`}
     />
   );
 }

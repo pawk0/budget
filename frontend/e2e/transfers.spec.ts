@@ -25,6 +25,8 @@ test('a user moves money into an account in another currency, then edits and del
     currency_id: eur.id,
   });
 
+  // The overview loaded the accounts before the API added them: load the app afresh.
+  await page.reload();
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Transfers' })
