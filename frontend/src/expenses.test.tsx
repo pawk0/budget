@@ -191,7 +191,7 @@ describe('the list of expenses', () => {
     expect(screen.getByRole('button', { name: 'New expense' })).toBeInTheDocument();
   });
 
-  test('filters by account, shop, product category with those below it, and days', async () => {
+  test('filters by account, shop, product category with those below it, tag, and days', async () => {
     const { user, router } = start('/expenses', someExpenses());
     const filters = await screen.findByRole('search', { name: 'Filters' });
 
@@ -219,6 +219,14 @@ describe('the list of expenses', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(2);
     });
+
+    await user.click(within(filters).getByRole('link', { name: 'Clear filters' }));
+    await user.selectOptions(within(filters).getByLabelText('Tag'), 'Holiday');
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(rows()[1]).toContain('Weekly shopping');
+    expect(router.state.location.search).toEqual({ tag: holiday.id });
 
     await user.click(within(filters).getByRole('link', { name: 'Clear filters' }));
     await user.type(within(filters).getByLabelText('From date'), '2026-12-02');

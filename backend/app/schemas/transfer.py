@@ -68,12 +68,15 @@ class TransferResponse(TransferBase):
 
 
 class TransferUpdate(BaseUpdateSchema):
+    """Changes to a transfer. `tag_ids`, if sent, replaces its tags as a whole."""
+
     from_account_id: OptionalNotNull[int] = None
     to_account_id: OptionalNotNull[int] = None
     amount_in_source_currency: OptionalNotNull[MONETARY_FIELD] = None
     amount_in_destination_currency: OptionalNotNull[MONETARY_FIELD] = None
     transfer_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
     note: OptionalNotNull[NOTE_FIELD] = None
+    tag_ids: OptionalNotNull[TAG_IDS_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -81,6 +84,7 @@ class TransferUpdate(BaseUpdateSchema):
                 "amount_in_source_currency": "1200.00",
                 "amount_in_destination_currency": "276.00",
                 "note": "Updated transfer amount",
+                "tag_ids": [1],
             }
         }
     )

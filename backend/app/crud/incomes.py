@@ -80,7 +80,7 @@ def create_income(session: Session, user_id: int, income: IncomeCreate) -> Incom
 
 
 def update_income(session: Session, user_id: int, income_id: int, income_update: IncomeUpdate) -> Income:
-    """Update an income."""
+    """Update an income, replacing its tags if the update sends `tag_ids`; checks every reference first."""
     db_income = get_income(session, user_id, income_id)
 
     if is_updating(income_update, "bank_account_id", "income_category_id", "transaction_currency_id"):
@@ -106,7 +106,9 @@ def update_income(session: Session, user_id: int, income_id: int, income_update:
             "the bank account",
         )
 
-    apply_update(db_income, income_update)
+    if income_update.tag_ids is not None:
+        db_income.tags = owned_tags(session, user_id, income_update.tag_ids)
+    apply_update(db_income, income_update.model_dump(exclude_unset=True, exclude={"tag_ids"}))
     return db_income
 
 

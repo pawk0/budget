@@ -1,10 +1,13 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { getTagsOptions } from '@/api/@tanstack/react-query.gen';
 import type { BankAccountResponse } from '@/api/types.gen';
 import { AccountOptions } from '@/components/accounts/account-options';
 import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { byName } from '@/lib/sort';
 
 /** A row of filters above a list, which wraps on narrow screens. */
 export function Filters({ children }: { children: ReactNode }) {
@@ -38,6 +41,65 @@ export function AccountFilter({ accounts, value, onChange }: AccountFilterProps)
         </NativeSelect>
       )}
     </FormField>
+  );
+}
+
+interface IdFilterProps {
+  label: string;
+  /** The option for no filter: "All shops". */
+  all: string;
+  options: readonly { id: number; label: string }[];
+  value: number | undefined;
+  onChange: (id: number | undefined) => void;
+}
+
+/** Filters by one of a list of things, such as a shop. */
+export function IdFilter({ label, all, options, value, onChange }: IdFilterProps) {
+  return (
+    <FormField label={label}>
+      {(control) => (
+        <NativeSelect
+          {...control}
+          value={value === undefined ? '' : String(value)}
+          onChange={(event) => {
+            const { value: id } = event.target;
+            onChange(id === '' ? undefined : Number(id));
+          }}
+        >
+          <NativeSelectOption value="">{all}</NativeSelectOption>
+          {options.map(({ id, label: optionLabel }) => (
+            <NativeSelectOption key={id} value={String(id)}>
+              {optionLabel}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      )}
+    </FormField>
+  );
+}
+
+interface TagFilterProps {
+  value: number | undefined;
+  onChange: (tagId: number | undefined) => void;
+}
+
+/** Filters by a tag, if the user has any. */
+export function TagFilter({ value, onChange }: TagFilterProps) {
+  const { data: tags } = useSuspenseQuery({
+    ...getTagsOptions(),
+    select: (data) => data.toSorted(byName),
+  });
+  if (tags.length === 0 && value === undefined) {
+    return null;
+  }
+  return (
+    <IdFilter
+      label="Tag"
+      all="All tags"
+      options={tags.map(({ id, name }) => ({ id, label: name }))}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

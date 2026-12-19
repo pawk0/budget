@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { apiAs, signUp, type WithId } from './helpers';
 
-test('a user records incomes in the categories they start with and one of their own, then filters, edits and deletes them', async ({
+test('a user records incomes in the categories they start with and one of their own, then filters, edits, tags and deletes them', async ({
   page,
   request,
 }) => {
@@ -69,11 +69,19 @@ test('a user records incomes in the categories they start with and one of their 
   await page.getByRole('button', { name: 'Edit Lottery income of Nov 20, 2026' }).click();
   dialog = page.getByRole('dialog', { name: 'Edit income' });
   await dialog.getByLabel('Amount in PLN').fill('200');
+  await dialog.getByLabel('New tag').fill('Windfall');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('row').last()).toHaveText(
-    'Nov 20, 2026LotteryCurrent accountPLN 200.00',
+    'Nov 20, 2026LotteryWindfallCurrent accountPLN 200.00',
   );
+
+  // The tag, created with the edit, filters the list.
+  await filters.getByLabel('Tag').selectOption('Windfall');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await filters.getByRole('link', { name: 'Clear filters' }).click();
+  await expect(page.getByRole('row')).toHaveCount(3);
 
   // The account has been credited both.
   await page.goto(`/accounts/${String(current.id)}`);

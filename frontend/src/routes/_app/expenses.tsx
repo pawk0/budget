@@ -18,12 +18,10 @@ import type { ExpenseResponse } from '@/api/types.gen';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { EmptyState } from '@/components/empty-state';
 import { ExpenseDialog } from '@/components/expenses/expense-dialog';
-import { AccountFilter, DayFilter, Filters } from '@/components/filters';
-import { FormField } from '@/components/form-field';
+import { AccountFilter, DayFilter, Filters, IdFilter, TagFilter } from '@/components/filters';
 import { Pager } from '@/components/pager';
-import { Badge } from '@/components/ui/badge';
+import { TagBadges } from '@/components/tags';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -52,6 +50,8 @@ const searchSchema = z
     shop: zIdSearch,
     /** Only expenses with an item in this product category or one below it. */
     category: zIdSearch,
+    /** Only expenses with this tag. */
+    tag: zIdSearch,
     /** Only expenses on this day or later. */
     from: zDaySearch,
     /** Only expenses on this day or earlier. */
@@ -81,12 +81,13 @@ export const Route = createFileRoute('/_app/expenses')({
   component: ExpensesPage,
 });
 
-function expensesOptions({ account, shop, category, from, to, page = 1 }: ExpenseSearch) {
+function expensesOptions({ account, shop, category, tag, from, to, page = 1 }: ExpenseSearch) {
   return getExpensesOptions({
     query: {
       bank_account_id: account,
       shop_id: shop,
       product_category_id: category,
+      tag_id: tag,
       date_from: from,
       date_to: to,
       limit: PAGE_SIZE,
@@ -108,9 +109,14 @@ function ExpensesPage() {
     ...getProductCategoriesOptions(),
     select: categoryPaths,
   });
-  const filtered = [search.account, search.shop, search.category, search.from, search.to].some(
-    (value) => value !== undefined,
-  );
+  const filtered = [
+    search.account,
+    search.shop,
+    search.category,
+    search.tag,
+    search.from,
+    search.to,
+  ].some((value) => value !== undefined);
   const canAdd = accounts.some((account) => account.is_visible);
 
   /** Change filters, and go back to the first page, as the old page may be past the new end. */
@@ -169,6 +175,12 @@ function ExpensesPage() {
                 filter({ category });
               }}
             />
+            <TagFilter
+              value={search.tag}
+              onChange={(tag) => {
+                filter({ tag });
+              }}
+            />
             <DayFilter
               label="From date"
               value={search.from}
@@ -200,40 +212,6 @@ function ExpensesPage() {
   );
 }
 
-interface IdFilterProps {
-  label: string;
-  /** The option for no filter: "All shops". */
-  all: string;
-  options: readonly { id: number; label: string }[];
-  value: number | undefined;
-  onChange: (id: number | undefined) => void;
-}
-
-/** Filters by one of a list of things, such as a shop. */
-function IdFilter({ label, all, options, value, onChange }: IdFilterProps) {
-  return (
-    <FormField label={label}>
-      {(control) => (
-        <NativeSelect
-          {...control}
-          value={value === undefined ? '' : String(value)}
-          onChange={(event) => {
-            const { value: id } = event.target;
-            onChange(id === '' ? undefined : Number(id));
-          }}
-        >
-          <NativeSelectOption value="">{all}</NativeSelectOption>
-          {options.map(({ id, label: optionLabel }) => (
-            <NativeSelectOption key={id} value={String(id)}>
-              {optionLabel}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      )}
-    </FormField>
-  );
-}
-
 interface ExpenseTableProps {
   /** The expenses on this page. */
   expenses: ExpenseResponse[];
@@ -254,10 +232,6 @@ function ExpenseTable({ expenses, total, filtered }: ExpenseTableProps) {
   const { data: shopNames } = useSuspenseQuery({
     ...getShopsOptions(),
     select: (shops) => new Map(shops.map(({ id, name }) => [id, name])),
-  });
-  const { data: tagNames } = useSuspenseQuery({
-    ...getTagsOptions(),
-    select: (tags) => new Map(tags.map(({ id, name }) => [id, name])),
   });
 
   if (expenses.length === 0) {
@@ -317,15 +291,7 @@ function ExpenseTable({ expenses, total, filtered }: ExpenseTableProps) {
                   {expense.note && (
                     <div className="text-sm text-muted-foreground">{expense.note}</div>
                   )}
-                  {expense.tag_ids.length > 0 && (
-                    <ul aria-label="Tags" className="mt-1 flex flex-wrap gap-1">
-                      {expense.tag_ids.map((id) => (
-                        <li key={id}>
-                          <Badge variant="secondary">{tagNames.get(id) ?? 'Unknown tag'}</Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <TagBadges tagIds={expense.tag_ids} />
                 </TableCell>
                 <TableCell className="align-top whitespace-normal">
                   {expense.payment_splits.map((split) => {

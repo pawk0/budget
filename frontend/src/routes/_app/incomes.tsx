@@ -10,17 +10,17 @@ import {
   getIncomeCategoriesOptions,
   getIncomesOptions,
   getMeOptions,
+  getTagsOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { deleteIncome } from '@/api/sdk.gen';
 import type { IncomeResponse } from '@/api/types.gen';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { EmptyState } from '@/components/empty-state';
-import { AccountFilter, DayFilter, Filters } from '@/components/filters';
-import { FormField } from '@/components/form-field';
+import { AccountFilter, DayFilter, Filters, IdFilter, TagFilter } from '@/components/filters';
 import { IncomeDialog } from '@/components/incomes/income-dialog';
 import { Pager } from '@/components/pager';
+import { TagBadges } from '@/components/tags';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   Table,
   TableBody,
@@ -46,6 +46,8 @@ const searchSchema = z
     account: zIdSearch,
     /** Only incomes in this category or one below it. */
     category: zIdSearch,
+    /** Only incomes with this tag. */
+    tag: zIdSearch,
     /** Only incomes on this day or later. */
     from: zDaySearch,
     /** Only incomes on this day or earlier. */
@@ -68,16 +70,18 @@ export const Route = createFileRoute('/_app/incomes')({
       queryClient.query({ ...getIncomeCategoriesOptions(), staleTime: 'static' }),
       queryClient.query({ ...getCurrenciesOptions(), staleTime: 'static' }),
       queryClient.query({ ...getMeOptions(), staleTime: 'static' }),
+      queryClient.query({ ...getTagsOptions(), staleTime: 'static' }),
     ]);
   },
   component: IncomesPage,
 });
 
-function incomesOptions({ account, category, from, to, page = 1 }: IncomeSearch) {
+function incomesOptions({ account, category, tag, from, to, page = 1 }: IncomeSearch) {
   return getIncomesOptions({
     query: {
       bank_account_id: account,
       income_category_id: category,
+      tag_id: tag,
       date_from: from,
       date_to: to,
       limit: PAGE_SIZE,
@@ -95,7 +99,7 @@ function IncomesPage() {
     ...getIncomeCategoriesOptions(),
     select: categoryPaths,
   });
-  const filtered = [search.account, search.category, search.from, search.to].some(
+  const filtered = [search.account, search.category, search.tag, search.from, search.to].some(
     (value) => value !== undefined,
   );
   const canAdd = accounts.some((account) => account.is_visible);
@@ -138,25 +142,21 @@ function IncomesPage() {
                 filter({ account });
               }}
             />
-            <FormField label="Category">
-              {(control) => (
-                <NativeSelect
-                  {...control}
-                  value={search.category === undefined ? '' : String(search.category)}
-                  onChange={(event) => {
-                    const { value } = event.target;
-                    filter({ category: value === '' ? undefined : Number(value) });
-                  }}
-                >
-                  <NativeSelectOption value="">All categories</NativeSelectOption>
-                  {categories.map(({ id, path }) => (
-                    <NativeSelectOption key={id} value={String(id)}>
-                      {path}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </FormField>
+            <IdFilter
+              label="Category"
+              all="All categories"
+              options={categories.map(({ id, path }) => ({ id, label: path }))}
+              value={search.category}
+              onChange={(category) => {
+                filter({ category });
+              }}
+            />
+            <TagFilter
+              value={search.tag}
+              onChange={(tag) => {
+                filter({ tag });
+              }}
+            />
             <DayFilter
               label="From date"
               value={search.from}
@@ -259,6 +259,7 @@ function IncomeTable({ incomes, total, filtered }: IncomeTableProps) {
                   {income.note && (
                     <div className="text-sm text-muted-foreground">{income.note}</div>
                   )}
+                  <TagBadges tagIds={income.tag_ids} />
                 </TableCell>
                 <TableCell className="align-top">{accountName(income.bank_account_id)}</TableCell>
                 <TableCell className="text-right align-top tabular-nums">

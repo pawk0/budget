@@ -70,7 +70,7 @@ def create_transfer(session: Session, user_id: int, transfer: TransferCreate) ->
 
 
 def update_transfer(session: Session, user_id: int, transfer_id: int, transfer_update: TransferUpdate) -> Transfer:
-    """Update a transfer."""
+    """Update a transfer, replacing its tags if the update sends `tag_ids`; checks every reference first."""
     db_transfer = get_transfer(session, user_id, transfer_id)
 
     if is_updating(transfer_update, "from_account_id", "to_account_id"):
@@ -95,7 +95,9 @@ def update_transfer(session: Session, user_id: int, transfer_id: int, transfer_u
             "the destination account",
         )
 
-    apply_update(db_transfer, transfer_update)
+    if transfer_update.tag_ids is not None:
+        db_transfer.tags = owned_tags(session, user_id, transfer_update.tag_ids)
+    apply_update(db_transfer, transfer_update.model_dump(exclude_unset=True, exclude={"tag_ids"}))
     return db_transfer
 
 

@@ -10,7 +10,7 @@ one, as details may have changed.
 Done: operation ids and error responses in the OpenAPI schema; paging, sorting and filters for
 incomes, expenses and transfers; refresh tokens, logout and the current-password check; creating
 an expense with its items and payment splits in one request, and replacing them and its tags in
-one `PATCH`; summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`);
+one `PATCH` (incomes' and transfers' tags too); summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`);
 searching shops and products by name (`q`, products by barcode too); default income, product and
 liability categories for a new user (`DEFAULT_*_CATEGORIES` in `backend/app/crud/users.py`).
 
@@ -59,19 +59,16 @@ Can wait until the frontend has started:
   takes `date_from`, `date_to` and `order`, which the page does not offer yet.
 - **Links from the history.** An entry names its income category, shop or other account but
   links nowhere; link it to the income, expense or transfer once they have pages.
-- **Tags on incomes and transfers.** Their forms offer no tags, nor their lists a tag filter
-  (`tag_id`). A new one can take `tag_ids`, but `PATCH` cannot, so editing an income's tags
-  would take a request per tag added or removed; a `PATCH` that replaces `tag_ids`, as an
-  expense's does, would make it one. The tags page lists how many of each have a tag, but links
-  to none of them, as no list filters by tag yet.
+- **One tag at a time.** The incomes, expenses and transfers pages filter by one tag, as the API
+  does (see "One tag per request" above).
 - **Merging shops and products.** The settings rename and delete them, but a duplicate that
   expenses already use (two names for one shop) cannot be deleted, and nothing moves its
   expenses to the other; that would take an endpoint that merges one into another.
 - **Lists loaded whole.** The shops and products pages load all of them and filter in the
   browser (products 50 to a page). Fine for a personal budget; past a few thousand products, use
   the API's search (`q`) and paging instead.
-- **Expense filters.** The expenses page filters by account, shop, product category and days,
-  not by tag (`tag_id`), and lists them newest first only (see "Sorted by date only" above).
+- **Expense order.** The expenses page lists them newest first only (see "Sorted by date only"
+  above).
 - **New categories in forms.** The income and expense forms start a new category at the top
   level; the settings move it under another afterwards.
 - **Exchange rates.** Rates are entered by hand for a day (`/api/currencies/update-rates`),

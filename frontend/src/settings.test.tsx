@@ -582,6 +582,17 @@ describe('products', () => {
 });
 
 describe('tags', () => {
+  test('lead to the incomes, expenses and transfers that have them', async () => {
+    const car = tag(92, 'Car', { transfer_ids: [41] });
+    const { user, router } = start('/settings/tags', accountsApi({ tags: [car] }));
+
+    await user.click(await screen.findByRole('link', { name: '1 transfer' }));
+
+    expect(await screen.findByRole('heading', { name: 'Transfers' })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ tag: car.id });
+    expect(screen.getByLabelText('Tag')).toHaveDisplayValue('Car');
+  });
+
   test('are listed by name with what has them, added, renamed and deleted', async () => {
     const holiday = tag(91, 'Holiday', { expense_ids: [1, 2], income_ids: [3] });
     const car = tag(92, 'Car');
@@ -595,6 +606,14 @@ describe('tags', () => {
         .slice(1)
         .map((row) => row.textContent),
     ).toEqual(['CarNothing yet', 'Holiday1 income, 2 expenses']);
+    expect(screen.getByRole('link', { name: '1 income' })).toHaveAttribute(
+      'href',
+      '/incomes?tag=91',
+    );
+    expect(screen.getByRole('link', { name: '2 expenses' })).toHaveAttribute(
+      'href',
+      '/expenses?tag=91',
+    );
 
     await user.click(screen.getByRole('button', { name: 'New tag' }));
     let dialog = await screen.findByRole('dialog', { name: 'New tag' });

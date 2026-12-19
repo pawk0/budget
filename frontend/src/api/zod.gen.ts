@@ -478,6 +478,8 @@ export const zIncomeTagResponse = z.object({
 
 /**
  * IncomeUpdate
+ *
+ * Changes to an income. `tag_ids`, if sent, replaces its tags as a whole.
  */
 export const zIncomeUpdate = z.object({
     bank_account_id: z.int().optional(),
@@ -492,7 +494,8 @@ export const zIncomeUpdate = z.object({
         z.string()
     ]).optional(),
     income_date: z.iso.datetime().optional(),
-    note: z.string().max(1000).optional()
+    note: z.string().max(1000).optional(),
+    tag_ids: z.array(z.int()).optional()
 });
 
 /**
@@ -879,6 +882,8 @@ export const zTransferTagResponse = z.object({
 
 /**
  * TransferUpdate
+ *
+ * Changes to a transfer. `tag_ids`, if sent, replaces its tags as a whole.
  */
 export const zTransferUpdate = z.object({
     from_account_id: z.int().optional(),
@@ -892,7 +897,8 @@ export const zTransferUpdate = z.object({
         z.string()
     ]).optional(),
     transfer_date: z.iso.datetime().optional(),
-    note: z.string().max(1000).optional()
+    note: z.string().max(1000).optional(),
+    tag_ids: z.array(z.int()).optional()
 });
 
 /**

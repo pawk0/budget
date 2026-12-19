@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, test, vi } from 'vitest';
 
-import { account, accountsApi, eur, group, income, incomeCategory } from '@/test/accounts-api';
+import { account, accountsApi, eur, group, income, incomeCategory, tag } from '@/test/accounts-api';
 import { pln, signedIn } from '@/test/api';
 import { renderApp } from '@/test/render-app';
 import { server } from '@/test/server';
@@ -233,6 +233,7 @@ describe('recording an income', () => {
           amount_in_transaction_currency: '1234.50',
           income_date: '2026-12-19T00:00:00Z',
           note: '',
+          tag_ids: [],
         },
       },
     ]);
@@ -278,6 +279,7 @@ describe('recording an income', () => {
           amount_in_transaction_currency: '100.00',
           income_date: '2026-12-18T00:00:00Z',
           note: 'Bonus from abroad',
+          tag_ids: [],
         },
       },
     ]);
@@ -389,6 +391,7 @@ describe('changing an income', () => {
         amount_in_transaction_currency: '8100.00',
         income_date: pay.income_date,
         note: 'December pay',
+        tag_ids: [],
       },
     });
 
@@ -449,5 +452,79 @@ describe('changing an income', () => {
     expect(api.changes).toEqual([
       { method: 'DELETE', path: `/api/incomes/${String(pay.id)}`, body: undefined },
     ]);
+  });
+});
+
+describe('tags of incomes', () => {
+  const work = tag(51, 'Work');
+  const side = tag(52, 'Side job');
+
+  function taggedIncomes() {
+    return accountsApi({
+      groups: [banks],
+      accounts: [current, savings],
+      incomeCategories: [salary, bonus, gifts],
+      incomes: [yearly, { ...pay, tag_ids: [work.id] }, birthday],
+      tags: [work, side],
+    });
+  }
+
+  test('are shown in the list, which filters by one', async () => {
+    const { user, router } = start('/incomes', taggedIncomes());
+
+    expect(await screen.findByRole('list', { name: 'Tags' })).toHaveTextContent('Work');
+    const filters = screen.getByRole('search', { name: 'Filters' });
+    await user.selectOptions(within(filters).getByLabelText('Tag'), 'Work');
+
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(rows()[1]).toBe('Dec 1, 2026SalaryDecember payWorkCurrent accountPLN 8,000.00');
+    expect(router.state.location.search).toEqual({ tag: work.id });
+  });
+
+  test('without any, the list offers no tag filter', async () => {
+    start('/incomes', someIncomes());
+
+    const filters = await screen.findByRole('search', { name: 'Filters' });
+    expect(within(filters).queryByLabelText('Tag')).not.toBeInTheDocument();
+  });
+
+  test('a new income takes tags of the user and new ones, which are created first', async () => {
+    const api = taggedIncomes();
+    const { user } = start('/incomes', api);
+
+    const dialog = await openNewIncome(user);
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Side job' }));
+    await user.type(within(dialog).getByLabelText('New tag'), 'Freelance{Enter}');
+    expect(within(dialog).getByRole('checkbox', { name: 'Freelance (new)' })).toBeChecked();
+    await user.type(within(dialog).getByLabelText('Amount in PLN'), '300');
+    await user.click(within(dialog).getByRole('button', { name: 'Add income' }));
+
+    await closed(dialog);
+    expect(api.changes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'POST /api/tags',
+      'POST /api/incomes',
+    ]);
+    expect(api.changes[0]?.body).toEqual({ name: 'Freelance' });
+    expect(api.changes[1]?.body).toMatchObject({ tag_ids: [side.id, 100] });
+  });
+
+  test('an edit replaces the tags', async () => {
+    const api = taggedIncomes();
+    const { user } = start('/incomes', api);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit Salary income of Dec 1, 2026' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Edit income' });
+    expect(within(dialog).getByRole('checkbox', { name: 'Work' })).toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Work' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Side job' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await closed(dialog);
+    expect(api.changes[0]?.body).toMatchObject({ tag_ids: [side.id] });
+    expect(await screen.findByRole('list', { name: 'Tags' })).toHaveTextContent('Side job');
   });
 });

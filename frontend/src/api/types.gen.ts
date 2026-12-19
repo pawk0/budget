@@ -1015,6 +1015,8 @@ export type IncomeTagResponse = {
 
 /**
  * IncomeUpdate
+ *
+ * Changes to an income. `tag_ids`, if sent, replaces its tags as a whole.
  */
 export type IncomeUpdate = {
     /**
@@ -1045,6 +1047,12 @@ export type IncomeUpdate = {
      * Note
      */
     note?: string;
+    /**
+     * Tag Ids
+     *
+     * Tags to attach, each at most once
+     */
+    tag_ids?: Array<number>;
 };
 
 /**
@@ -1809,6 +1817,8 @@ export type TransferTagResponse = {
 
 /**
  * TransferUpdate
+ *
+ * Changes to a transfer. `tag_ids`, if sent, replaces its tags as a whole.
  */
 export type TransferUpdate = {
     /**
@@ -1835,6 +1845,12 @@ export type TransferUpdate = {
      * Note
      */
     note?: string;
+    /**
+     * Tag Ids
+     *
+     * Tags to attach, each at most once
+     */
+    tag_ids?: Array<number>;
 };
 
 /**

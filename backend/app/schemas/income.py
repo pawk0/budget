@@ -71,6 +71,8 @@ class IncomeResponse(IncomeBase):
 
 
 class IncomeUpdate(BaseUpdateSchema):
+    """Changes to an income. `tag_ids`, if sent, replaces its tags as a whole."""
+
     bank_account_id: OptionalNotNull[int] = None
     income_category_id: OptionalNotNull[int] = None
     transaction_currency_id: OptionalNotNull[int] = None
@@ -78,6 +80,7 @@ class IncomeUpdate(BaseUpdateSchema):
     amount_in_bank_account_currency: OptionalNotNull[MONETARY_FIELD] = None
     income_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
     note: OptionalNotNull[NOTE_FIELD] = None
+    tag_ids: OptionalNotNull[TAG_IDS_FIELD] = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -86,6 +89,7 @@ class IncomeUpdate(BaseUpdateSchema):
                 "amount_in_user_currency": "5500.00",
                 "amount_in_bank_account_currency": "5500.00",
                 "note": "Updated salary amount for February",
+                "tag_ids": [1, 2],
             }
         }
     )

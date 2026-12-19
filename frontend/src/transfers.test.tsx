@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { account, accountsApi, eur, group, transfer } from '@/test/accounts-api';
+import { account, accountsApi, eur, group, tag, transfer } from '@/test/accounts-api';
 import { signedIn } from '@/test/api';
 import { renderApp } from '@/test/render-app';
 import { server } from '@/test/server';
@@ -159,6 +159,7 @@ describe('recording a transfer', () => {
           amount_in_destination_currency: '2500.00',
           transfer_date: '2026-12-15T00:00:00Z',
           note: '',
+          tag_ids: [],
         },
       },
     ]);
@@ -234,6 +235,7 @@ describe('changing a transfer', () => {
           amount_in_destination_currency: '99.50',
           transfer_date: toEuros.transfer_date,
           note: '',
+          tag_ids: [],
         },
       },
     ]);
@@ -260,5 +262,63 @@ describe('changing a transfer', () => {
     expect(api.changes).toEqual([
       { method: 'DELETE', path: `/api/transfers/${String(toSavings.id)}`, body: undefined },
     ]);
+  });
+});
+
+describe('tags of transfers', () => {
+  const house = tag(51, 'House');
+
+  function taggedTransfers() {
+    return accountsApi({
+      groups: [banks, loans],
+      accounts: [current, savings, euros, mortgage],
+      transfers: [toSavings, toEuros, { ...repayment, tag_ids: [house.id] }],
+      tags: [house],
+    });
+  }
+
+  test('are shown in the list, which filters by one', async () => {
+    const { user, router } = start('/transfers', taggedTransfers());
+
+    expect(await screen.findByRole('list', { name: 'Tags' })).toHaveTextContent('House');
+    await user.selectOptions(screen.getByLabelText('Tag'), 'House');
+
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(rows()[1]).toBe('Nov 28, 2026SavingsHouseMortgagePLN 2,500.00');
+    expect(router.state.location.search).toEqual({ tag: house.id });
+  });
+
+  test('a new transfer takes tags, and an edit replaces them', async () => {
+    const api = taggedTransfers();
+    const { user } = start('/transfers', api);
+
+    let dialog = await openNewTransfer(user);
+    await user.click(within(dialog).getByRole('checkbox', { name: 'House' }));
+    await user.type(within(dialog).getByLabelText('New tag'), 'Rainy day');
+    await user.click(within(dialog).getByRole('button', { name: 'Add tag' }));
+    await user.selectOptions(within(dialog).getByLabelText('To'), 'Savings');
+    await user.type(within(dialog).getByLabelText('Amount in PLN'), '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Add transfer' }));
+    await closed(dialog);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Edit transfer from Savings to Mortgage of Nov 28, 2026',
+      }),
+    );
+    dialog = await screen.findByRole('dialog', { name: 'Edit transfer' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'House' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await closed(dialog);
+
+    expect(api.changes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'POST /api/tags',
+      'POST /api/transfers',
+      `PATCH /api/transfers/${String(repayment.id)}`,
+    ]);
+    expect(api.changes[1]?.body).toMatchObject({ tag_ids: [house.id, 100] });
+    expect(api.changes[2]?.body).toMatchObject({ tag_ids: [] });
   });
 });
