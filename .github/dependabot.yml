@@ -15,6 +15,24 @@ updates:
       prefix: build
       include: scope
 
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    # As for uv; pnpm-workspace.yaml makes pnpm itself wait as long (minimumReleaseAge).
+    cooldown:
+      default-days: 7
+    groups:
+      frontend-dependencies:
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 only; TypeScript 7 waits for it.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+    commit-message:
+      prefix: build
+      include: scope
+
   - package-ecosystem: github-actions
     # "/" only covers .github/workflows; the composite setup action needs its own
     # entry, or its pins fall behind the workflows'.

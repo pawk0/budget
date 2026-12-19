@@ -67,3 +67,64 @@ jobs:
       # A floor, not a target: raise it as coverage grows so it cannot quietly drop.
       - name: Check minimum coverage
         run: uv run --no-sync coverage report --fail-under=95
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The backend's dependencies, for exporting its OpenAPI schema below.
+      - uses: ./.github/actions/setup
+        with:
+          save-cache: "false"
+      - uses: ./.github/actions/setup-frontend
+      - name: ESLint
+        run: pnpm lint
+      - name: Format
+        run: pnpm format:check
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Vitest
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      # src/api is generated from the backend's schema and src/routeTree.gen.ts from src/routes;
+      # both are committed, so they must match what the backend and the routes generate now.
+      - name: Generated code is up to date
+        run: |
+          pnpm generate:api
+          changes="$(git status --porcelain -- src/api src/routeTree.gen.ts)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::Generated code is out of date: run pnpm generate:api and pnpm build in frontend/, and commit the result."
+            exit 1
+          fi
+
+  e2e:
+    name: End-to-end tests
+    # Only once the frontend's own checks pass, which also leaves the pnpm cache saved for this job.
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The tests start the real backend (see playwright.config.ts).
+      - uses: ./.github/actions/setup
+        with:
+          save-cache: "false"
+      - uses: ./.github/actions/setup-frontend
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright
+        run: pnpm test:e2e

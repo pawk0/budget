@@ -21,5 +21,8 @@
 *.sqlite binary
 
 # Generated files: collapsed in GitHub diffs and left out of language stats.
-uv.lock               linguist-generated=true
-pyrefly-baseline.json linguist-generated=true
+uv.lock                       linguist-generated=true
+pyrefly-baseline.json         linguist-generated=true
+frontend/pnpm-lock.yaml       linguist-generated=true
+frontend/src/api/**           linguist-generated=true
+frontend/src/routeTree.gen.ts linguist-generated=true

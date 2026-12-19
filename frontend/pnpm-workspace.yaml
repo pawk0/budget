@@ -1,0 +1,12 @@
+# pnpm settings for the frontend (one package, not a workspace of several).
+
+# Wait a week before taking a new release, as Dependabot does, so that a compromised or broken
+# one is usually yanked first.
+minimumReleaseAge: 10080
+# Refuse a version published with weaker trust evidence (provenance, trusted publishing) than an
+# earlier version of the same package had, a sign of a hijacked account.
+trustPolicy: no-downgrade
+# Dependencies of dependencies come from the registry only, never from git or a tarball URL.
+blockExoticSubdeps: true
+# Fail when a dependency wants to run an install script that allowBuilds does not mention.
+strictDepBuilds: true
