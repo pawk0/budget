@@ -1,6 +1,7 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { Fragment } from 'react';
 
 import { getTagsOptions } from '@/api/@tanstack/react-query.gen';
 import { createTag, deleteTag, updateTag } from '@/api/sdk.gen';
@@ -74,7 +75,7 @@ function TagsPage() {
 
       {tags.length === 0 ? (
         <EmptyState title="No tags yet">
-          Add a tag here, or name a new one when you record an expense.
+          Add a tag here, or name a new one when you record an income, expense or transfer.
         </EmptyState>
       ) : (
         <TagTable tags={tags} />
@@ -105,7 +106,9 @@ function TagTable({ tags }: { tags: TagResponse[] }) {
             <TableCell className="align-top whitespace-pre-line text-muted-foreground">
               {tag.note}
             </TableCell>
-            <TableCell className="align-top">{usage(tag)}</TableCell>
+            <TableCell className="align-top">
+              <Usage tag={tag} />
+            </TableCell>
             <TableCell className="w-0 py-1 align-top">
               <div className="flex justify-end gap-1">
                 <NameNoteDialog
@@ -154,15 +157,39 @@ function usageCount(tag: TagResponse): number {
   return tag.income_ids.length + tag.expense_ids.length + tag.transfer_ids.length;
 }
 
-/** What has the tag: "2 expenses, 1 income". */
+/** What has the tag, each kind a list of its own: "1 income, 2 expenses". */
+function usageParts(tag: TagResponse) {
+  const parts = [
+    { to: '/incomes', count: tag.income_ids.length, one: 'income', many: 'incomes' },
+    { to: '/expenses', count: tag.expense_ids.length, one: 'expense', many: 'expenses' },
+    { to: '/transfers', count: tag.transfer_ids.length, one: 'transfer', many: 'transfers' },
+  ] as const;
+  return parts
+    .filter(({ count }) => count > 0)
+    .map(({ to, count, one, many }) => ({
+      to,
+      text: `${String(count)} ${count === 1 ? one : many}`,
+    }));
+}
+
+/** What has the tag: "1 income, 2 expenses". */
 function usage(tag: TagResponse): string {
-  const counts: [number, string, string][] = [
-    [tag.income_ids.length, 'income', 'incomes'],
-    [tag.expense_ids.length, 'expense', 'expenses'],
-    [tag.transfer_ids.length, 'transfer', 'transfers'],
-  ];
-  const parts = counts
-    .filter(([count]) => count > 0)
-    .map(([count, one, many]) => `${String(count)} ${count === 1 ? one : many}`);
-  return parts.length === 0 ? 'Nothing yet' : parts.join(', ');
+  const parts = usageParts(tag);
+  return parts.length === 0 ? 'Nothing yet' : parts.map(({ text }) => text).join(', ');
+}
+
+/** What has the tag, each kind a link to its list filtered by the tag. */
+function Usage({ tag }: { tag: TagResponse }) {
+  const parts = usageParts(tag);
+  if (parts.length === 0) {
+    return 'Nothing yet';
+  }
+  return parts.map(({ to, text }, index) => (
+    <Fragment key={to}>
+      {index > 0 && ', '}
+      <Link to={to} search={{ tag: tag.id }} className="underline underline-offset-4">
+        {text}
+      </Link>
+    </Fragment>
+  ));
 }

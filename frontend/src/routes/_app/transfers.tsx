@@ -7,14 +7,16 @@ import {
   getAccountGroupsOptions,
   getBankAccountsOptions,
   getCurrenciesOptions,
+  getTagsOptions,
   getTransfersOptions,
 } from '@/api/@tanstack/react-query.gen';
 import { deleteTransfer } from '@/api/sdk.gen';
 import type { TransferResponse } from '@/api/types.gen';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { EmptyState } from '@/components/empty-state';
-import { AccountFilter, DayFilter, Filters } from '@/components/filters';
+import { AccountFilter, DayFilter, Filters, TagFilter } from '@/components/filters';
 import { Pager } from '@/components/pager';
+import { TagBadges } from '@/components/tags';
 import { TransferDialog } from '@/components/transfers/transfer-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +41,8 @@ const searchSchema = z
   .object({
     /** Only transfers out of or into this account. */
     account: zIdSearch,
+    /** Only transfers with this tag. */
+    tag: zIdSearch,
     /** Only transfers on this day or later. */
     from: zDaySearch,
     /** Only transfers on this day or earlier. */
@@ -59,15 +63,17 @@ export const Route = createFileRoute('/_app/transfers')({
       queryClient.query({ ...getBankAccountsOptions(), staleTime: 'static' }),
       queryClient.query({ ...getAccountGroupsOptions(), staleTime: 'static' }),
       queryClient.query({ ...getCurrenciesOptions(), staleTime: 'static' }),
+      queryClient.query({ ...getTagsOptions(), staleTime: 'static' }),
     ]);
   },
   component: TransfersPage,
 });
 
-function transfersOptions({ account, from, to, page = 1 }: TransferSearch) {
+function transfersOptions({ account, tag, from, to, page = 1 }: TransferSearch) {
   return getTransfersOptions({
     query: {
       bank_account_id: account,
+      tag_id: tag,
       date_from: from,
       date_to: to,
       limit: PAGE_SIZE,
@@ -81,7 +87,9 @@ function TransfersPage() {
   const navigate = Route.useNavigate();
   const { data: transfers } = useSuspenseQuery(transfersOptions(search));
   const { data: accounts } = useSuspenseQuery(getBankAccountsOptions());
-  const filtered = [search.account, search.from, search.to].some((value) => value !== undefined);
+  const filtered = [search.account, search.tag, search.from, search.to].some(
+    (value) => value !== undefined,
+  );
   // A transfer needs two accounts to move money between.
   const canAdd = accounts.filter((account) => account.is_visible).length >= 2;
 
@@ -121,6 +129,12 @@ function TransfersPage() {
               value={search.account}
               onChange={(account) => {
                 filter({ account });
+              }}
+            />
+            <TagFilter
+              value={search.tag}
+              onChange={(tag) => {
+                filter({ tag });
               }}
             />
             <DayFilter
@@ -232,6 +246,7 @@ function TransferTable({ transfers, total, filtered }: TransferTableProps) {
                   {transfer.note && (
                     <div className="text-sm text-muted-foreground">{transfer.note}</div>
                   )}
+                  <TagBadges tagIds={transfer.tag_ids} />
                 </TableCell>
                 <TableCell className="align-top">{to}</TableCell>
                 <TableCell className="text-right align-top tabular-nums">

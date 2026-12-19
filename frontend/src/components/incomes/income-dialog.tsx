@@ -14,6 +14,7 @@ import type { IncomeCreate, IncomeResponse } from '@/api/types.gen';
 import { zIncomeCategoryCreate, zIncomeCreate } from '@/api/zod.gen';
 import { AccountOptions } from '@/components/accounts/account-options';
 import { FormField } from '@/components/form-field';
+import { TagsField } from '@/components/tags';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -35,6 +36,7 @@ import { useCurrencyCode } from '@/lib/currencies';
 import { dayOf, startOf, today } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
 import { INCOME_CATEGORY_QUERIES, INCOME_QUERIES, invalidate } from '@/lib/queries';
+import { saveTags, tagValues, type TagValues, zTagFields } from '@/lib/tags';
 import { describeIssue, zAmountInput, zDayInput } from '@/lib/validation';
 
 interface IncomeDialogProps {
@@ -44,7 +46,7 @@ interface IncomeDialogProps {
   trigger: ReactNode;
 }
 
-/** Records or edits an income, and creates its category on the way if the user asks for a new one. */
+/** Records or edits an income, and creates on the way a new category or tags the user names. */
 export function IncomeDialog({ income, trigger }: IncomeDialogProps) {
   const [open, setOpen] = useState(false);
 
@@ -75,7 +77,7 @@ const NEW_CATEGORY = 'new';
 const ACCOUNT_CURRENCY = 'account';
 
 /** The form's fields. Selects hold ids as strings, as select elements do. */
-interface IncomeFormValues {
+interface IncomeFormValues extends TagValues {
   account: string;
   /** A category's id, or NEW_CATEGORY. */
   category: string;
@@ -98,6 +100,7 @@ const incomeSchema = z.object({
   currency: z.string(),
   // Required here, as the field is always there; the API's schema allows leaving it out.
   note: zIncomeCreate.shape.note.unwrap().unwrap(),
+  ...zTagFields,
 });
 
 /** The fields shown only for some choices are checked only when they are shown. */
@@ -164,6 +167,7 @@ function IncomeForm({ income, onSaved }: IncomeFormProps) {
                 currency: String(income.transaction_currency_id),
                 paidAmount: income.amount_in_transaction_currency,
               }),
+          ...tagValues(income.tag_ids),
           note: income.note,
         }
       : {
@@ -174,12 +178,13 @@ function IncomeForm({ income, onSaved }: IncomeFormProps) {
           amount: '',
           currency: ACCOUNT_CURRENCY,
           paidAmount: '',
+          ...tagValues(),
           note: '',
         },
   });
-  const [account, category, currency] = useWatch({
+  const [account, category, currency, chosenTags, newTags] = useWatch({
     control,
-    name: ['account', 'category', 'currency'],
+    name: ['account', 'category', 'currency', 'tags', 'newTags'],
   });
   const accountCode = currencyCode(accountCurrency(account));
 
@@ -199,6 +204,10 @@ function IncomeForm({ income, onSaved }: IncomeFormProps) {
       }
       const amount = parseAmount(values.amount);
       const paidInOther = values.currency !== ACCOUNT_CURRENCY;
+      const tagIds = await saveTags(queryClient, values, ({ tags, newTags }) => {
+        setValue('tags', tags);
+        setValue('newTags', newTags);
+      });
       const body: IncomeCreate = {
         bank_account_id: Number(values.account),
         income_category_id: categoryId,
@@ -213,6 +222,7 @@ function IncomeForm({ income, onSaved }: IncomeFormProps) {
             ? income.income_date
             : startOf(values.date),
         note: values.note,
+        tag_ids: tagIds,
       };
       const { data } = income
         ? await updateIncome({ path: { income_id: income.id }, body, throwOnError: true })
@@ -347,6 +357,14 @@ function IncomeForm({ income, onSaved }: IncomeFormProps) {
           )}
         </FormField>
       )}
+
+      <TagsField
+        value={{ tags: chosenTags, newTags }}
+        onChange={({ tags, newTags: created }) => {
+          setValue('tags', tags);
+          setValue('newTags', created);
+        }}
+      />
 
       <FormField label="Note" error={errors.note?.message}>
         {(controlProps) => <Textarea {...controlProps} {...register('note')} />}

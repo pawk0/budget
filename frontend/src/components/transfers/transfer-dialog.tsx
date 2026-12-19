@@ -10,6 +10,7 @@ import type { TransferCreate, TransferResponse } from '@/api/types.gen';
 import { zTransferCreate } from '@/api/zod.gen';
 import { AccountOptions } from '@/components/accounts/account-options';
 import { FormField } from '@/components/form-field';
+import { TagsField } from '@/components/tags';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -30,6 +31,7 @@ import { useCurrencyCode } from '@/lib/currencies';
 import { dayOf, startOf, today } from '@/lib/dates';
 import { parseAmount } from '@/lib/money';
 import { invalidate, TRANSFER_QUERIES } from '@/lib/queries';
+import { saveTags, tagValues, type TagValues, zTagFields } from '@/lib/tags';
 import { describeIssue, zAmountInput, zDayInput } from '@/lib/validation';
 
 interface TransferDialogProps {
@@ -39,7 +41,7 @@ interface TransferDialogProps {
   trigger: ReactNode;
 }
 
-/** Records or edits a transfer of money between two of the user's accounts. */
+/** Records or edits a transfer between two of the user's accounts, and creates new tags it names. */
 export function TransferDialog({ transfer, trigger }: TransferDialogProps) {
   const [open, setOpen] = useState(false);
 
@@ -66,7 +68,7 @@ export function TransferDialog({ transfer, trigger }: TransferDialogProps) {
 }
 
 /** The form's fields. Selects hold ids as strings, as select elements do. */
-interface TransferFormValues {
+interface TransferFormValues extends TagValues {
   from: string;
   to: string;
   date: string;
@@ -84,6 +86,7 @@ const transferSchema = z.object({
   amount: zAmountInput,
   // Required here, as the field is always there; the API's schema allows leaving it out.
   note: zTransferCreate.shape.note.unwrap().unwrap(),
+  ...zTagFields,
 });
 
 interface TransferFormProps {
@@ -130,6 +133,7 @@ function TransferForm({ transfer, onSaved }: TransferFormProps) {
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<TransferFormValues>({
     resolver,
@@ -140,6 +144,7 @@ function TransferForm({ transfer, onSaved }: TransferFormProps) {
           date: dayOf(transfer.transfer_date),
           amount: transfer.amount_in_source_currency,
           receivedAmount: transfer.amount_in_destination_currency,
+          ...tagValues(transfer.tag_ids),
           note: transfer.note,
         }
       : {
@@ -148,14 +153,22 @@ function TransferForm({ transfer, onSaved }: TransferFormProps) {
           date: today(),
           amount: '',
           receivedAmount: '',
+          ...tagValues(),
           note: '',
         },
   });
-  const [from, to] = useWatch({ control, name: ['from', 'to'] });
+  const [from, to, chosenTags, newTags] = useWatch({
+    control,
+    name: ['from', 'to', 'tags', 'newTags'],
+  });
 
   const save = useMutation({
     mutationFn: async (values: TransferFormValues) => {
       const amount = parseAmount(values.amount);
+      const tagIds = await saveTags(queryClient, values, ({ tags, newTags }) => {
+        setValue('tags', tags);
+        setValue('newTags', newTags);
+      });
       const body: TransferCreate = {
         from_account_id: Number(values.from),
         to_account_id: Number(values.to),
@@ -169,6 +182,7 @@ function TransferForm({ transfer, onSaved }: TransferFormProps) {
             ? transfer.transfer_date
             : startOf(values.date),
         note: values.note,
+        tag_ids: tagIds,
       };
       const { data } = transfer
         ? await updateTransfer({ path: { transfer_id: transfer.id }, body, throwOnError: true })
@@ -237,6 +251,14 @@ function TransferForm({ transfer, onSaved }: TransferFormProps) {
           )}
         </FormField>
       )}
+
+      <TagsField
+        value={{ tags: chosenTags, newTags }}
+        onChange={({ tags, newTags: created }) => {
+          setValue('tags', tags);
+          setValue('newTags', created);
+        }}
+      />
 
       <FormField label="Note" error={errors.note?.message}>
         {(controlProps) => <Textarea {...controlProps} {...register('note')} />}

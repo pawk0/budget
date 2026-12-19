@@ -382,8 +382,11 @@ export function accountsApi(initial: Partial<Data> = {}) {
     return undefined;
   }
 
-  /** The page of `rows` that a list's query asks for: on days in its range, and that `matches` it. */
-  function page<T>(
+  /**
+   * The page of `rows` that a list's query asks for: on days in its range, with its tag, and that
+   * `matches` it.
+   */
+  function page<T extends { tag_ids: number[] }>(
     request: Request,
     rows: T[],
     date: (row: T) => string,
@@ -394,9 +397,15 @@ export function accountsApi(initial: Partial<Data> = {}) {
     const offset = Number(query.get('offset') ?? 0);
     const from = query.get('date_from');
     const to = query.get('date_to');
+    const tag = query.get('tag_id');
     const matching = rows.filter((row) => {
       const day = date(row).slice(0, 10);
-      return (from === null || day >= from) && (to === null || day <= to) && matches(row, query);
+      return (
+        (from === null || day >= from) &&
+        (to === null || day <= to) &&
+        (tag === null || row.tag_ids.includes(Number(tag))) &&
+        matches(row, query)
+      );
     });
     return HttpResponse.json({
       items: matching.slice(offset, offset + limit),

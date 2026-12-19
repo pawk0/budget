@@ -1,4 +1,4 @@
-"""Creating an income, expense or transfer with its tags in one request (`tag_ids` in the body).
+"""Creating an income, expense or transfer with its tags, or replacing them, in one request (`tag_ids` in the body).
 
 The three kinds share one implementation, so each test runs for each of them.
 """
@@ -82,3 +82,50 @@ def test_a_tag_can_come_only_once(client: TestClient, make: Factory, kind: str) 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "tag_ids"]
     assert count(client, kind) == 0
+
+
+def create(client: TestClient, make: Factory, kind: str, tag_ids: list[int]) -> dict[str, Any]:
+    response = client.post(f"/api/{kind}s", json=body(make, kind, tag_ids=tag_ids))
+    assert response.status_code == 201, response.json()
+    return response.json()
+
+
+def test_an_update_replaces_the_tags(client: TestClient, make: Factory, kind: str) -> None:
+    kept, dropped, added = make.tag(), make.tag(), make.tag()
+    created = create(client, make, kind, [kept.id, dropped.id])
+    url = f"/api/{kind}s/{created['id']}"
+
+    response = client.patch(url, json={"note": "Retagged", "tag_ids": [added.id, kept.id]})
+    assert response.status_code == 200, response.json()
+    updated = response.json()
+    assert (updated["note"], sorted(updated["tag_ids"])) == ("Retagged", sorted([kept.id, added.id]))
+    assert client.get(url).json() == updated
+    assert client.get(f"/api/tags/{dropped.id}").json()[f"{kind}_ids"] == []
+    assert client.get(f"/api/tags/{added.id}").json()[f"{kind}_ids"] == [created["id"]]
+
+    # Left out, the tags stay; an empty list removes them all.
+    assert client.patch(url, json={"note": "Again"}).json()["tag_ids"] == updated["tag_ids"]
+    assert client.patch(url, json={"tag_ids": []}).json()["tag_ids"] == []
+
+
+def test_an_update_with_a_bad_tag_changes_nothing(
+    client: TestClient, make: Factory, make_other: Factory, kind: str
+) -> None:
+    created = create(client, make, kind, [make.tag().id])
+    url = f"/api/{kind}s/{created['id']}"
+    for bad in (make_other.tag().id, 9999):
+        response = client.patch(url, json={"note": "Changed", "tag_ids": [make.tag().id, bad]})
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Invalid tag"
+    assert client.get(url).json() == created
+
+
+@pytest.mark.parametrize("case", ["null", "repeated"])
+def test_an_update_needs_a_list_of_distinct_tags(client: TestClient, make: Factory, kind: str, case: str) -> None:
+    created = create(client, make, kind, [])
+    tag_id = make.tag().id
+    sent = None if case == "null" else [tag_id, tag_id]
+
+    response = client.patch(f"/api/{kind}s/{created['id']}", json={"tag_ids": sent})
+    assert response.status_code == 422
+    assert client.get(f"/api/{kind}s/{created['id']}").json() == created

@@ -25,14 +25,12 @@ import {
   getProductCategoriesOptions,
   getProductOptions,
   getShopsOptions,
-  getTagsOptions,
 } from '@/api/@tanstack/react-query.gen';
 import {
   createExpense,
   createProduct,
   createProductCategory,
   createShop,
-  createTag,
   getShops,
   updateExpense,
 } from '@/api/sdk.gen';
@@ -41,8 +39,8 @@ import { zExpenseCreate, zProductCategoryCreate, zProductCreate, zShopCreate } f
 import { AccountOptions } from '@/components/accounts/account-options';
 import { ProductPicker, ShopPicker } from '@/components/expenses/pickers';
 import { FormField } from '@/components/form-field';
+import { TagsField } from '@/components/tags';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogClose,
@@ -54,7 +52,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAccountOrder } from '@/lib/accounts';
@@ -82,8 +79,8 @@ import {
   PRODUCT_CATEGORY_QUERIES,
   PRODUCT_QUERIES,
   SHOP_QUERIES,
-  TAG_QUERIES,
 } from '@/lib/queries';
+import { saveTags, tagValues, type TagValues } from '@/lib/tags';
 import { describeIssue, zAmountInput, zDayInput, zQuantityInput } from '@/lib/validation';
 
 interface ExpenseDialogProps {
@@ -154,7 +151,7 @@ interface PaymentValues {
   accountAmount: string;
 }
 
-interface ExpenseFormValues {
+interface ExpenseFormValues extends TagValues {
   /** The shop's id, or '' for a new shop named `shop`. */
   shopId: string;
   shop: string;
@@ -162,10 +159,6 @@ interface ExpenseFormValues {
   date: string;
   items: ItemValues[];
   payments: PaymentValues[];
-  /** The ids of the tags chosen. */
-  tags: string[];
-  /** Tags to create, by name. */
-  newTags: string[];
   note: string;
 }
 
@@ -194,7 +187,6 @@ function ExpenseForm({ expense, onSaved }: ExpenseFormProps) {
     select: categoryPaths,
   });
   const { data: shops } = useSuspenseQuery(getShopsOptions());
-  const { data: tags } = useSuspenseQuery(getTagsOptions());
   // The labels of the expense's products, to show its items.
   const products = useSuspenseQueries({
     queries: (expense?.items ?? []).map((item) =>
@@ -257,8 +249,7 @@ function ExpenseForm({ expense, onSaved }: ExpenseFormProps) {
             amount: split.amount_in_transaction_currency,
             accountAmount: split.amount_in_bank_account_currency,
           })),
-          tags: expense.tag_ids.map(String),
-          newTags: [],
+          ...tagValues(expense.tag_ids),
           note: expense.note,
         }
       : {
@@ -270,8 +261,7 @@ function ExpenseForm({ expense, onSaved }: ExpenseFormProps) {
           payments: [
             { account: accounts[0] ? String(accounts[0].id) : '', amount: '', accountAmount: '' },
           ],
-          tags: [],
-          newTags: [],
+          ...tagValues(),
           note: '',
         },
   });
@@ -357,17 +347,10 @@ function ExpenseForm({ expense, onSaved }: ExpenseFormProps) {
         });
       }
 
-      const tagIds = values.tags.map(Number);
-      for (const name of values.newTags) {
-        const { data: tag } = await createTag({ body: { name }, throwOnError: true });
-        await invalidate(queryClient, TAG_QUERIES);
-        tagIds.push(tag.id);
-        setValue('tags', tagIds.map(String));
-        setValue(
-          'newTags',
-          getValues('newTags').filter((each) => each !== name),
-        );
-      }
+      const tagIds = await saveTags(queryClient, values, ({ tags, newTags }) => {
+        setValue('tags', tags);
+        setValue('newTags', newTags);
+      });
 
       const currencyId = Number(values.currency);
       const body: ExpenseCreate = {
@@ -554,11 +537,9 @@ function ExpenseForm({ expense, onSaved }: ExpenseFormProps) {
       </section>
 
       <TagsField
-        tags={tags}
-        chosen={chosenTags}
-        newTags={newTags}
-        onChange={(chosen, created) => {
-          setValue('tags', chosen);
+        value={{ tags: chosenTags, newTags }}
+        onChange={({ tags, newTags: created }) => {
+          setValue('tags', tags);
           setValue('newTags', created);
         }}
       />
@@ -986,123 +967,5 @@ function Totals({ itemsTotal, paid, currencyCode }: TotalsProps) {
         </p>
       )}
     </div>
-  );
-}
-
-interface TagsFieldProps {
-  tags: readonly { id: number; name: string }[];
-  /** The ids of the tags chosen. */
-  chosen: readonly string[];
-  /** The names of new tags chosen. */
-  newTags: readonly string[];
-  onChange: (chosen: string[], newTags: string[]) => void;
-}
-
-/** The tags of the expense: any of the user's, and new ones named here. */
-function TagsField({ tags, chosen, newTags, onChange }: TagsFieldProps) {
-  const id = useId();
-  const [name, setName] = useState('');
-
-  /** Chooses the tag of the name typed: one of the user's if they have it, else a new one. */
-  const add = () => {
-    const typed = name.trim();
-    if (typed === '') {
-      return;
-    }
-    const existing = tags.find((tag) => sameName(tag.name, typed));
-    if (existing) {
-      if (!chosen.includes(String(existing.id))) {
-        onChange([...chosen, String(existing.id)], [...newTags]);
-      }
-    } else if (!newTags.some((each) => sameName(each, typed))) {
-      onChange([...chosen], [...newTags, typed]);
-    }
-    setName('');
-  };
-
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-3 text-sm font-semibold">Tags</legend>
-      {tags.length + newTags.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-2">
-          {tags.map((tag) => (
-            <TagCheckbox
-              key={tag.id}
-              label={tag.name}
-              checked={chosen.includes(String(tag.id))}
-              onCheckedChange={(checked) => {
-                onChange(
-                  checked
-                    ? [...chosen, String(tag.id)]
-                    : chosen.filter((each) => each !== String(tag.id)),
-                  [...newTags],
-                );
-              }}
-            />
-          ))}
-          {newTags.map((tagName) => (
-            <TagCheckbox
-              key={`new-${tagName}`}
-              label={`${tagName} (new)`}
-              checked
-              onCheckedChange={() => {
-                onChange(
-                  [...chosen],
-                  newTags.filter((each) => each !== tagName),
-                );
-              }}
-            />
-          ))}
-        </ul>
-      )}
-      <div className="grid gap-2">
-        <Label htmlFor={id}>New tag</Label>
-        <div className="flex gap-2">
-          <Input
-            id={id}
-            className="max-w-60"
-            maxLength={30}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              // Adds the tag rather than submitting the form.
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                add();
-              }
-            }}
-          />
-          <Button type="button" variant="outline" onClick={add}>
-            Add tag
-          </Button>
-        </div>
-      </div>
-    </fieldset>
-  );
-}
-
-interface TagCheckboxProps {
-  label: string;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}
-
-function TagCheckbox({ label, checked, onCheckedChange }: TagCheckboxProps) {
-  const id = useId();
-  return (
-    <li className="flex items-center gap-2">
-      <Checkbox
-        id={id}
-        checked={checked}
-        onCheckedChange={(state) => {
-          onCheckedChange(state === true);
-        }}
-      />
-      <Label htmlFor={id} className="font-normal">
-        {label}
-      </Label>
-    </li>
   );
 }
