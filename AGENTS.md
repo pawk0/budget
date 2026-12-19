@@ -71,7 +71,9 @@ pnpm test:e2e
 
 `pnpm format` and `pnpm lint --fix` fix most findings. `pnpm test:e2e` runs Playwright against a
 backend on a new database and a production build of the app, which it starts on ports of their own
-(`playwright.config.ts`); install its browser once with `pnpm exec playwright install chromium`.
+(`playwright.config.ts`); install its browser once with `pnpm exec playwright install chromium`,
+or point `E2E_CHROMIUM_PATH` at a Chromium already installed (the repo's cloud environment sets
+it to the sandbox's).
 
 - **Generated code**: `src/api` is the API client, which `pnpm generate:api` generates from the
   backend's OpenAPI schema (it runs the backend's code through uv), and `src/routeTree.gen.ts` is

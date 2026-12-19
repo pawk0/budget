@@ -13,12 +13,20 @@ const FRONTEND_PORT = 5199;
 // inherit the variable rather than each making a database of its own.
 process.env.E2E_DATABASE_URL ??= `sqlite:///${join(mkdtempSync(join(tmpdir(), 'budget-e2e-')), 'budget.db')}`;
 
+// A Chromium already installed, in place of the one `playwright install` downloads: e.g. a cloud
+// sandbox's, which can be older than this Playwright's own.
+const chromiumPath = process.env.E2E_CHROMIUM_PATH;
+
 /** End-to-end tests: the real backend, the built app in front of it, and a browser. */
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
-  use: { baseURL: `http://localhost:${FRONTEND_PORT}`, locale: 'en-US' },
+  use: {
+    baseURL: `http://localhost:${FRONTEND_PORT}`,
+    locale: 'en-US',
+    ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
