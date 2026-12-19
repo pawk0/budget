@@ -35,3 +35,48 @@ export function formatMoney(
 export function sumMoney(amounts: readonly string[]): string {
   return amounts.reduce((total, amount) => total.plus(amount), Decimal('0')).toFixed();
 }
+
+/** Digits an amount may have before its decimal point, as the API stores up to 15 digits, 2 of them after it. */
+const MAX_WHOLE_DIGITS = 13;
+
+/**
+ * Why `text`, typed by the user, is not an amount of money above zero, or undefined if it is one.
+ * Spaces are ignored and a decimal comma is taken for a point, as people write amounts either way.
+ */
+export function amountIssue(text: string): string | undefined {
+  const plain = normalize(text);
+  if (plain === '') {
+    return 'Required';
+  }
+  const [, whole = '', fraction = ''] = /^(\d+)(?:\.(\d+))?$/.exec(plain) ?? [];
+  if (whole === '') {
+    return 'Enter an amount such as 1234.50';
+  }
+  if (fraction.length > 2) {
+    return 'At most 2 digits after the decimal point';
+  }
+  if (whole.replace(/^0+/, '').length > MAX_WHOLE_DIGITS) {
+    return 'Too large';
+  }
+  if (Decimal(plain).eq('0')) {
+    return 'Must be more than zero';
+  }
+  return undefined;
+}
+
+/**
+ * An amount typed by the user as the API takes it, with two decimal places ("1 234,5" is "1234.50").
+ * Throws if `amountIssue` finds something wrong with it.
+ */
+export function parseAmount(text: string): string {
+  const issue = amountIssue(text);
+  if (issue !== undefined) {
+    throw new Error(`Not an amount (${issue}): ${text}`);
+  }
+  return Decimal(normalize(text)).toFixed(2);
+}
+
+function normalize(text: string): string {
+  // \s includes the no-break spaces that formatted numbers use between thousands.
+  return text.replace(/\s/g, '').replace(',', '.');
+}

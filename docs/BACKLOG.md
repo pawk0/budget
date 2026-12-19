@@ -63,6 +63,14 @@ Can wait until the frontend has started:
   takes `date_from`, `date_to` and `order`, which the page does not offer yet.
 - **Links from the history.** An entry names its income category, shop or other account but
   links nowhere; link it to the income, expense or transfer once they have pages.
+- **Tags on incomes and transfers.** Their forms offer no tags, nor their lists a tag filter
+  (`tag_id`). A new one can take `tag_ids`, but `PATCH` cannot, so editing an income's tags
+  would take a request per tag added or removed; a `PATCH` that replaces `tag_ids` would make it
+  one. Tags also need a screen of their own first.
+- **Income categories.** The income form starts a category at the top level, and nothing yet
+  renames, nests or deletes one.
+- **Totals of a list.** The incomes and transfers pages show no sum of what matches their
+  filters; they load 50 rows a page, so the API would have to return the sum.
 
 ## Tooling and CI
 
