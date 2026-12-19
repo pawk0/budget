@@ -12,6 +12,9 @@ export const token = {
 
 export const me = { id: 1, login: 'anna', base_currency_id: 7 } satisfies UserResponse;
 
+/** The user's password, which changing it asks for. */
+export const password = 'secret-password';
+
 export const pln = {
   id: 7,
   user_id: 1,

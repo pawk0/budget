@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { productLabel, sameName } from '@/lib/products';
+import { contains, productLabel, sameName } from '@/lib/products';
 
 describe('productLabel', () => {
   test('names a product with the size of its package', () => {
@@ -21,5 +21,13 @@ describe('sameName', () => {
   test('ignores the case of letters, Polish ones too, and spaces around', () => {
     expect(sameName(' żabka', 'Żabka ')).toBe(true);
     expect(sameName('Lidl', 'Lidl Express')).toBe(false);
+  });
+});
+
+describe('contains', () => {
+  test('finds a part of a name in any case, ignoring spaces around the part', () => {
+    expect(contains('Żabka Nano', ' żab')).toBe(true);
+    expect(contains('Lidl', 'Aldi')).toBe(false);
+    expect(contains('Lidl', '')).toBe(true);
   });
 });

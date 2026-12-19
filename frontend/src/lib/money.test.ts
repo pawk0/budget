@@ -7,8 +7,10 @@ import {
   lineTotal,
   parseAmount,
   parseQuantity,
+  parseRate,
   plainNumber,
   quantityIssue,
+  rateIssue,
   sameMoney,
   subtractMoney,
   sumMoney,
@@ -95,6 +97,23 @@ describe('quantityIssue and parseQuantity', () => {
     expect(quantityIssue('1000000')).toBe('Too large');
     expect(quantityIssue('0')).toBe('Must be more than zero');
     expect(() => parseQuantity('-1')).toThrow('Enter a number such as 1.5');
+  });
+});
+
+describe('rateIssue and parseRate', () => {
+  test('take rates with up to eight decimal places, without zeros that add nothing', () => {
+    expect(parseRate('4,2500')).toBe('4.25');
+    expect(parseRate('0.00012345')).toBe('0.00012345');
+    expect(parseRate('1 000')).toBe('1000');
+    expect(parseRate('9999999.99999999')).toBe('9999999.99999999');
+  });
+
+  test('say what is wrong with anything else', () => {
+    expect(rateIssue('')).toBe('Required');
+    expect(rateIssue('high')).toBe('Enter a rate such as 4.2715');
+    expect(rateIssue('0.123456789')).toBe('At most 8 digits after the decimal point');
+    expect(rateIssue('10000000')).toBe('Too large');
+    expect(rateIssue('0')).toBe('Must be more than zero');
   });
 });
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { amountIssue, quantityIssue } from '@/lib/money';
+import { amountIssue, quantityIssue, rateIssue } from '@/lib/money';
 
 /**
  * Messages for the checks of the schemas generated from the API's, which come without their own:
@@ -35,5 +35,21 @@ export const zQuantityInput = z.string().superRefine((text, context) => {
   }
 });
 
+/** An exchange rate above zero as the user types it, which `parseRate` turns into the API's. */
+export const zRateInput = z.string().superRefine((text, context) => {
+  const issue = rateIssue(text);
+  if (issue !== undefined) {
+    context.addIssue({ code: 'custom', message: issue });
+  }
+});
+
 /** A day from a date input, which holds "" until one is chosen. */
 export const zDayInput = z.string().min(1).pipe(z.iso.date());
+
+/** An exchange rate as `zRateInput` takes it, or nothing: "" for a field left empty. */
+export const zOptionalRateInput = z.string().superRefine((text, context) => {
+  const issue = text.trim() === '' ? undefined : rateIssue(text);
+  if (issue !== undefined) {
+    context.addIssue({ code: 'custom', message: issue });
+  }
+});

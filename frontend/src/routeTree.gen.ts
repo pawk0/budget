@@ -15,9 +15,20 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppIncomesRouteImport } from './routes/_app/incomes'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransfersRouteImport } from './routes/_app/transfers'
 import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts/index'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts/$accountId'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsIncomeCategoriesRouteImport } from './routes/_app/settings/income-categories'
+import { Route as AppSettingsLiabilityCategoriesRouteImport } from './routes/_app/settings/liability-categories'
+import { Route as AppSettingsProductCategoriesRouteImport } from './routes/_app/settings/product-categories'
+import { Route as AppSettingsProductsRouteImport } from './routes/_app/settings/products'
+import { Route as AppSettingsShopsRouteImport } from './routes/_app/settings/shops'
+import { Route as AppSettingsTagsRouteImport } from './routes/_app/settings/tags'
+import { Route as AppSettingsCurrenciesIndexRouteImport } from './routes/_app/settings/currencies/index'
+import { Route as AppSettingsCurrenciesCurrencyIdRouteImport } from './routes/_app/settings/currencies/$currencyId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -48,6 +59,16 @@ const AppIncomesRoute = AppIncomesRouteImport.update({
   path: '/incomes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTransfersRoute = AppTransfersRouteImport.update({
   id: '/transfers',
   path: '/transfers',
@@ -63,6 +84,56 @@ const AppAccountsAccountIdRoute = AppAccountsAccountIdRouteImport.update({
   path: '/accounts/$accountId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsIncomeCategoriesRoute =
+  AppSettingsIncomeCategoriesRouteImport.update({
+    id: '/income-categories',
+    path: '/income-categories',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsLiabilityCategoriesRoute =
+  AppSettingsLiabilityCategoriesRouteImport.update({
+    id: '/liability-categories',
+    path: '/liability-categories',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsProductCategoriesRoute =
+  AppSettingsProductCategoriesRouteImport.update({
+    id: '/product-categories',
+    path: '/product-categories',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsProductsRoute = AppSettingsProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsShopsRoute = AppSettingsShopsRouteImport.update({
+  id: '/shops',
+  path: '/shops',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsTagsRoute = AppSettingsTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCurrenciesIndexRoute =
+  AppSettingsCurrenciesIndexRouteImport.update({
+    id: '/currencies/',
+    path: '/currencies/',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsCurrenciesCurrencyIdRoute =
+  AppSettingsCurrenciesCurrencyIdRouteImport.update({
+    id: '/currencies/$currencyId',
+    path: '/currencies/$currencyId',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -70,19 +141,40 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/expenses': typeof AppExpensesRoute
   '/incomes': typeof AppIncomesRoute
+  '/profile': typeof AppProfileRoute
+  '/settings': typeof AppSettingsRouteWithChildren
   '/transfers': typeof AppTransfersRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/settings/income-categories': typeof AppSettingsIncomeCategoriesRoute
+  '/settings/liability-categories': typeof AppSettingsLiabilityCategoriesRoute
+  '/settings/product-categories': typeof AppSettingsProductCategoriesRoute
+  '/settings/products': typeof AppSettingsProductsRoute
+  '/settings/shops': typeof AppSettingsShopsRoute
+  '/settings/tags': typeof AppSettingsTagsRoute
   '/accounts/': typeof AppAccountsIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/settings/currencies/$currencyId': typeof AppSettingsCurrenciesCurrencyIdRoute
+  '/settings/currencies/': typeof AppSettingsCurrenciesIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/expenses': typeof AppExpensesRoute
   '/incomes': typeof AppIncomesRoute
+  '/profile': typeof AppProfileRoute
   '/transfers': typeof AppTransfersRoute
   '/': typeof AppIndexRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/settings/income-categories': typeof AppSettingsIncomeCategoriesRoute
+  '/settings/liability-categories': typeof AppSettingsLiabilityCategoriesRoute
+  '/settings/product-categories': typeof AppSettingsProductCategoriesRoute
+  '/settings/products': typeof AppSettingsProductsRoute
+  '/settings/shops': typeof AppSettingsShopsRoute
+  '/settings/tags': typeof AppSettingsTagsRoute
   '/accounts': typeof AppAccountsIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/settings/currencies/$currencyId': typeof AppSettingsCurrenciesCurrencyIdRoute
+  '/settings/currencies': typeof AppSettingsCurrenciesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -91,10 +183,21 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/incomes': typeof AppIncomesRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/transfers': typeof AppTransfersRoute
   '/_app/': typeof AppIndexRoute
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/_app/settings/income-categories': typeof AppSettingsIncomeCategoriesRoute
+  '/_app/settings/liability-categories': typeof AppSettingsLiabilityCategoriesRoute
+  '/_app/settings/product-categories': typeof AppSettingsProductCategoriesRoute
+  '/_app/settings/products': typeof AppSettingsProductsRoute
+  '/_app/settings/shops': typeof AppSettingsShopsRoute
+  '/_app/settings/tags': typeof AppSettingsTagsRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/currencies/$currencyId': typeof AppSettingsCurrenciesCurrencyIdRoute
+  '/_app/settings/currencies/': typeof AppSettingsCurrenciesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -104,19 +207,40 @@ export interface FileRouteTypes {
     | '/register'
     | '/expenses'
     | '/incomes'
+    | '/profile'
+    | '/settings'
     | '/transfers'
     | '/accounts/$accountId'
+    | '/settings/income-categories'
+    | '/settings/liability-categories'
+    | '/settings/product-categories'
+    | '/settings/products'
+    | '/settings/shops'
+    | '/settings/tags'
     | '/accounts/'
+    | '/settings/'
+    | '/settings/currencies/$currencyId'
+    | '/settings/currencies/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/register'
     | '/expenses'
     | '/incomes'
+    | '/profile'
     | '/transfers'
     | '/'
     | '/accounts/$accountId'
+    | '/settings/income-categories'
+    | '/settings/liability-categories'
+    | '/settings/product-categories'
+    | '/settings/products'
+    | '/settings/shops'
+    | '/settings/tags'
     | '/accounts'
+    | '/settings'
+    | '/settings/currencies/$currencyId'
+    | '/settings/currencies'
   id:
     | '__root__'
     | '/_app'
@@ -124,10 +248,21 @@ export interface FileRouteTypes {
     | '/register'
     | '/_app/expenses'
     | '/_app/incomes'
+    | '/_app/profile'
+    | '/_app/settings'
     | '/_app/transfers'
     | '/_app/'
     | '/_app/accounts/$accountId'
+    | '/_app/settings/income-categories'
+    | '/_app/settings/liability-categories'
+    | '/_app/settings/product-categories'
+    | '/_app/settings/products'
+    | '/_app/settings/shops'
+    | '/_app/settings/tags'
     | '/_app/accounts/'
+    | '/_app/settings/'
+    | '/_app/settings/currencies/$currencyId'
+    | '/_app/settings/currencies/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,6 +315,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIncomesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/transfers': {
       id: '/_app/transfers'
       path: '/transfers'
@@ -201,12 +350,105 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountsAccountIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/income-categories': {
+      id: '/_app/settings/income-categories'
+      path: '/income-categories'
+      fullPath: '/settings/income-categories'
+      preLoaderRoute: typeof AppSettingsIncomeCategoriesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/liability-categories': {
+      id: '/_app/settings/liability-categories'
+      path: '/liability-categories'
+      fullPath: '/settings/liability-categories'
+      preLoaderRoute: typeof AppSettingsLiabilityCategoriesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/product-categories': {
+      id: '/_app/settings/product-categories'
+      path: '/product-categories'
+      fullPath: '/settings/product-categories'
+      preLoaderRoute: typeof AppSettingsProductCategoriesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/products': {
+      id: '/_app/settings/products'
+      path: '/products'
+      fullPath: '/settings/products'
+      preLoaderRoute: typeof AppSettingsProductsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/shops': {
+      id: '/_app/settings/shops'
+      path: '/shops'
+      fullPath: '/settings/shops'
+      preLoaderRoute: typeof AppSettingsShopsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/tags': {
+      id: '/_app/settings/tags'
+      path: '/tags'
+      fullPath: '/settings/tags'
+      preLoaderRoute: typeof AppSettingsTagsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/currencies/': {
+      id: '/_app/settings/currencies/'
+      path: '/currencies'
+      fullPath: '/settings/currencies/'
+      preLoaderRoute: typeof AppSettingsCurrenciesIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/currencies/$currencyId': {
+      id: '/_app/settings/currencies/$currencyId'
+      path: '/currencies/$currencyId'
+      fullPath: '/settings/currencies/$currencyId'
+      preLoaderRoute: typeof AppSettingsCurrenciesCurrencyIdRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
   }
 }
+
+interface AppSettingsRouteChildren {
+  AppSettingsIncomeCategoriesRoute: typeof AppSettingsIncomeCategoriesRoute
+  AppSettingsLiabilityCategoriesRoute: typeof AppSettingsLiabilityCategoriesRoute
+  AppSettingsProductCategoriesRoute: typeof AppSettingsProductCategoriesRoute
+  AppSettingsProductsRoute: typeof AppSettingsProductsRoute
+  AppSettingsShopsRoute: typeof AppSettingsShopsRoute
+  AppSettingsTagsRoute: typeof AppSettingsTagsRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsCurrenciesCurrencyIdRoute: typeof AppSettingsCurrenciesCurrencyIdRoute
+  AppSettingsCurrenciesIndexRoute: typeof AppSettingsCurrenciesIndexRoute
+}
+
+const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsIncomeCategoriesRoute: AppSettingsIncomeCategoriesRoute,
+  AppSettingsLiabilityCategoriesRoute: AppSettingsLiabilityCategoriesRoute,
+  AppSettingsProductCategoriesRoute: AppSettingsProductCategoriesRoute,
+  AppSettingsProductsRoute: AppSettingsProductsRoute,
+  AppSettingsShopsRoute: AppSettingsShopsRoute,
+  AppSettingsTagsRoute: AppSettingsTagsRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsCurrenciesCurrencyIdRoute: AppSettingsCurrenciesCurrencyIdRoute,
+  AppSettingsCurrenciesIndexRoute: AppSettingsCurrenciesIndexRoute,
+}
+
+const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
+  AppSettingsRouteChildren,
+)
 
 interface AppRouteChildren {
   AppExpensesRoute: typeof AppExpensesRoute
   AppIncomesRoute: typeof AppIncomesRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppTransfersRoute: typeof AppTransfersRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
@@ -216,6 +458,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppExpensesRoute: AppExpensesRoute,
   AppIncomesRoute: AppIncomesRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppSettingsRoute: AppSettingsRouteWithChildren,
   AppTransfersRoute: AppTransfersRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,

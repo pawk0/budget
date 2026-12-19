@@ -48,10 +48,17 @@ function AppLayout() {
               <NavLink to="/expenses">Expenses</NavLink>
               <NavLink to="/incomes">Incomes</NavLink>
               <NavLink to="/transfers">Transfers</NavLink>
+              <NavLink to="/settings">Settings</NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">{me.login}</span>
+            <Link
+              to="/profile"
+              aria-label={`Profile of ${me.login}`}
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline data-[status=active]:font-medium data-[status=active]:text-foreground"
+            >
+              {me.login}
+            </Link>
             <Button
               variant="outline"
               size="sm"
@@ -73,7 +80,7 @@ function AppLayout() {
 }
 
 interface NavLinkProps {
-  to: '/' | '/accounts' | '/expenses' | '/incomes' | '/transfers';
+  to: '/' | '/accounts' | '/expenses' | '/incomes' | '/transfers' | '/settings';
   /** Active only on this page, not also on the pages below it. */
   exact?: boolean;
   children: string;

@@ -19,3 +19,8 @@ export function productLabel({
 export function sameName(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 }
+
+/** Whether `text` has `part` in it, whatever the case of their letters; any text has "" in it. */
+export function contains(text: string, part: string): boolean {
+  return text.toLocaleLowerCase().includes(part.trim().toLocaleLowerCase());
+}
