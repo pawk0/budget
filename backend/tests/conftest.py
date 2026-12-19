@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.crud.auth import create_login_session
 from backend.app.crud.users import build_default_currency
-from backend.app.database import enable_sqlite_foreign_keys
+from backend.app.database import configure_sqlite
 from backend.app.database import get_session as get_prod_session
 from backend.app.enums import AccountKind
 from backend.app.main import app
@@ -47,7 +47,7 @@ def fast_password_hashing():
 def engine():
     """A new in-memory database for each test. It is gone once its only connection closes."""
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    enable_sqlite_foreign_keys(engine)
+    configure_sqlite(engine)
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()

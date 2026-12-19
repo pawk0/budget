@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
 from ..models.shop import Shop
+from ..schemas.page import NameSearchQuery
 from ..schemas.shop import ShopCreate, ShopUpdate
-from .common import apply_update, ensure_unique, get_owned, has_related
+from .common import apply_update, ensure_unique, get_owned, has_related, search_by_name
 
 DUPLICATE_NAME = "Shop with this name already exists"
 
@@ -16,9 +17,9 @@ def get_shop(session: Session, user_id: int, shop_id: int) -> Shop:
     return get_owned(session, Shop, user_id, shop_id, "Shop not found")
 
 
-def get_shops(session: Session, user_id: int) -> Sequence[Shop]:
-    """Get all shops for a user."""
-    return session.scalars(select(Shop).where(Shop.user_id == user_id)).all()
+def get_shops(session: Session, user_id: int, query: NameSearchQuery) -> Sequence[Shop]:
+    """The user's shops that match `query`, by name."""
+    return session.scalars(search_by_name(select(Shop).where(Shop.user_id == user_id), Shop.name, query)).all()
 
 
 def create_shop(session: Session, user_id: int, shop: ShopCreate) -> Shop:

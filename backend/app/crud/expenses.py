@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..exceptions import InvalidInputError
@@ -6,7 +8,14 @@ from ..models.currency import Currency
 from ..models.expense import Expense, ExpenseItem, ExpensePaymentSplit
 from ..models.product import Product, ProductCategory
 from ..models.shop import Shop
-from ..schemas.expense import ExpenseCreate, ExpenseListQuery, ExpensePage, ExpenseUpdate
+from ..schemas.expense import (
+    ExpenseCreate,
+    ExpenseItemCreate,
+    ExpenseListQuery,
+    ExpensePage,
+    ExpensePaymentSplitCreate,
+    ExpenseUpdate,
+)
 from .common import (
     apply_update,
     category_subtree_ids,
@@ -73,27 +82,44 @@ def create_expense(session: Session, user_id: int, expense: ExpenseCreate) -> Ex
     already refused a product or an account that comes twice.
     """
     validate_expense_data(session, user_id, expense.shop_id, expense.transaction_currency_id)
-    require_refs(session, Product, user_id, {item.product_id for item in expense.items}, "product")
-    require_refs(
-        session, BankAccount, user_id, {split.bank_account_id for split in expense.payment_splits}, "bank account"
-    )
+    require_children(session, user_id, expense.items, expense.payment_splits)
     tags = owned_tags(session, user_id, expense.tag_ids)
 
     db_expense = Expense(
         user_id=user_id,
         **expense.model_dump(exclude={"tag_ids", "items", "payment_splits"}),
         tags=tags,
-        expense_items=[ExpenseItem(user_id=user_id, **item.model_dump()) for item in expense.items],
-        expense_payment_splits=[
-            ExpensePaymentSplit(user_id=user_id, **split.model_dump()) for split in expense.payment_splits
-        ],
+        expense_items=build_items(user_id, expense.items),
+        expense_payment_splits=build_splits(user_id, expense.payment_splits),
     )
     session.add(db_expense)
     return db_expense
 
 
+def require_children(
+    session: Session,
+    user_id: int,
+    items: Sequence[ExpenseItemCreate] | None,
+    splits: Sequence[ExpensePaymentSplitCreate] | None,
+) -> None:
+    """Refuse items of products, or payment splits from accounts, that are not the user's."""
+    require_refs(session, Product, user_id, {item.product_id for item in items or ()}, "product")
+    require_refs(session, BankAccount, user_id, {split.bank_account_id for split in splits or ()}, "bank account")
+
+
+def build_items(user_id: int, items: Sequence[ExpenseItemCreate]) -> list[ExpenseItem]:
+    return [ExpenseItem(user_id=user_id, **item.model_dump()) for item in items]
+
+
+def build_splits(user_id: int, splits: Sequence[ExpensePaymentSplitCreate]) -> list[ExpensePaymentSplit]:
+    return [ExpensePaymentSplit(user_id=user_id, **split.model_dump()) for split in splits]
+
+
 def update_expense(session: Session, user_id: int, expense_id: int, expense_update: ExpenseUpdate) -> Expense:
-    """Update an expense."""
+    """Update an expense, replacing its tags, items or payment splits with each list the update sends.
+
+    As in `create_expense`, every reference is checked before anything changes.
+    """
     db_expense = get_expense(session, user_id, expense_id)
 
     if is_updating(expense_update, "shop_id", "transaction_currency_id"):
@@ -104,15 +130,38 @@ def update_expense(session: Session, user_id: int, expense_id: int, expense_upda
             updated_value(expense_update, db_expense, "transaction_currency_id"),
         )
 
-    # Items and payment splits store amounts in the expense's currency; changing it would silently reinterpret them.
+    # Items and payment splits store amounts in the expense's currency; changing it would silently reinterpret those
+    # it keeps. Those the update replaces are given in the new currency.
     new_currency_id = updated_value(expense_update, db_expense, "transaction_currency_id")
     if new_currency_id != db_expense.transaction_currency_id and (
-        has_related(session, Expense.expense_items, db_expense.id)
-        or has_related(session, Expense.expense_payment_splits, db_expense.id)
+        (not is_updating(expense_update, "items") and has_related(session, Expense.expense_items, db_expense.id))
+        or (
+            not is_updating(expense_update, "payment_splits")
+            and has_related(session, Expense.expense_payment_splits, db_expense.id)
+        )
     ):
-        raise InvalidInputError("Cannot change the currency of an expense that has items or payment splits")
+        raise InvalidInputError(
+            "Cannot change the currency of an expense without replacing its items and payment splits"
+        )
 
-    apply_update(db_expense, expense_update)
+    require_children(session, user_id, expense_update.items, expense_update.payment_splits)
+    if expense_update.tag_ids is not None:
+        db_expense.tags = owned_tags(session, user_id, expense_update.tag_ids)
+    # The old rows are deleted before the new ones are added, as a product or an account may be in both, and each may
+    # be in an expense only once.
+    if expense_update.items is not None:
+        db_expense.expense_items.clear()
+    if expense_update.payment_splits is not None:
+        db_expense.expense_payment_splits.clear()
+    session.flush()
+    if expense_update.items is not None:
+        db_expense.expense_items = build_items(user_id, expense_update.items)
+    if expense_update.payment_splits is not None:
+        db_expense.expense_payment_splits = build_splits(user_id, expense_update.payment_splits)
+
+    apply_update(
+        db_expense, expense_update.model_dump(exclude_unset=True, exclude={"tag_ids", "items", "payment_splits"})
+    )
     return db_expense
 
 

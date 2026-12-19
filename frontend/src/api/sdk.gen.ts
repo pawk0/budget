@@ -441,7 +441,7 @@ export const updateProduct = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Get Products
  *
- * Get all products for the current user.
+ * List the current user's products by name, or search them by name or barcode with `q`, to autocomplete one.
  */
 export const getProducts = <ThrowOnError extends boolean = false>(options?: Options<GetProductsData, ThrowOnError>): RequestResult<GetProductsResponses, GetProductsErrors, ThrowOnError> => (options?.client ?? client).get<GetProductsResponses, GetProductsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -504,7 +504,7 @@ export const updateShop = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Get Shops
  *
- * Get all shops for the current user.
+ * List the current user's shops by name, or search them with `q`, e.g. to autocomplete one.
  */
 export const getShops = <ThrowOnError extends boolean = false>(options?: Options<GetShopsData, ThrowOnError>): RequestResult<GetShopsResponses, GetShopsErrors, ThrowOnError> => (options?.client ?? client).get<GetShopsResponses, GetShopsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

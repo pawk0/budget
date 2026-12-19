@@ -314,12 +314,20 @@ export const zExpenseTagResponse = z.object({
 
 /**
  * ExpenseUpdate
+ *
+ * Changes to an expense. Each list that is sent replaces the expense's tags, items or payment splits as a whole.
+ *
+ * The currency can change only if the items and payment splits, which are amounts in it, are replaced too (or the
+ * expense has none).
  */
 export const zExpenseUpdate = z.object({
     shop_id: z.int().optional(),
     transaction_currency_id: z.int().optional(),
     expense_date: z.iso.datetime().optional(),
-    note: z.string().max(1000).optional()
+    note: z.string().max(1000).optional(),
+    tag_ids: z.array(z.int()).optional(),
+    items: z.array(zExpenseItemCreate).optional(),
+    payment_splits: z.array(zExpensePaymentSplitCreate).optional()
 });
 
 /**
@@ -1216,6 +1224,11 @@ export const zUpdateProductPath = z.object({
  */
 export const zUpdateProductResponse = zProductResponse;
 
+export const zGetProductsQuery = z.object({
+    q: z.string().min(1).max(100).nullish(),
+    limit: z.int().gte(1).lte(500).nullish()
+});
+
 /**
  * Response Get Products
  *
@@ -1258,6 +1271,11 @@ export const zUpdateShopPath = z.object({
  * Successful Response
  */
 export const zUpdateShopResponse = zShopResponse;
+
+export const zGetShopsQuery = z.object({
+    q: z.string().min(1).max(100).nullish(),
+    limit: z.int().gte(1).lte(500).nullish()
+});
 
 /**
  * Response Get Shops

@@ -770,7 +770,7 @@ export const getProductsQueryKey = (options?: Options<GetProductsData>) => creat
 /**
  * Get Products
  *
- * Get all products for the current user.
+ * List the current user's products by name, or search them by name or barcode with `q`, to autocomplete one.
  */
 export const getProductsOptions = (options?: Options<GetProductsData>) => queryOptions<GetProductsResponse, GetProductsError, GetProductsResponse, ReturnType<typeof getProductsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -867,7 +867,7 @@ export const getShopsQueryKey = (options?: Options<GetShopsData>) => createQuery
 /**
  * Get Shops
  *
- * Get all shops for the current user.
+ * List the current user's shops by name, or search them with `q`, e.g. to autocomplete one.
  */
 export const getShopsOptions = (options?: Options<GetShopsData>) => queryOptions<GetShopsResponse, GetShopsError, GetShopsResponse, ReturnType<typeof getShopsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

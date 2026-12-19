@@ -58,6 +58,20 @@ class TransactionListQuery(SortedListQuery, DateRangeQuery):
     tag_id: Annotated[int | None, Field(description="Only rows with this tag")] = None
 
 
+class NameSearchQuery(BaseModel):
+    """Query parameters of a list searched by name, for autocomplete: names that start with `q` come first.
+
+    An unknown parameter is refused, so a misspelt one is not ignored.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    q: Annotated[
+        str | None, Field(min_length=1, max_length=100, description="Only rows whose name contains this, in any case")
+    ] = None
+    limit: Annotated[int | None, Field(ge=1, le=MAX_PAGE_SIZE, description="How many rows to return at most")] = None
+
+
 class Page[T](BaseSchema):
     """One page of a list: its rows, and how many rows match in all."""
 

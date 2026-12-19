@@ -62,16 +62,35 @@ def test_bank_account_without_transactions_can_change_currency(
 
 
 @pytest.mark.parametrize("child", ["item", "split"])
-def test_expense_with_items_or_splits_cannot_change_currency(
+def test_expense_with_items_or_splits_cannot_change_currency_alone(
     session: Session, test_user: User, make: Factory, eur: Currency, child: str
-):
+) -> None:
     expense = make.expense()
     if child == "item":
         make.expense_item(expense)
     else:
         make.payment_split(expense)
-    update = ExpenseUpdate(transaction_currency_id=eur.id)
-    assert_refused(lambda: update_expense(session, test_user.id, expense.id, update), "has items or payment splits")
+    # Replacing the other list does not help: the one the expense has would stay in the old currency.
+    other: dict[str, list[object]] = {"payment_splits": []} if child == "item" else {"items": []}
+    for update in (
+        ExpenseUpdate(transaction_currency_id=eur.id),
+        ExpenseUpdate.model_validate({"transaction_currency_id": eur.id, **other}),
+    ):
+        assert_refused(
+            lambda update=update: update_expense(session, test_user.id, expense.id, update),
+            "without replacing its items and payment splits",
+        )
+
+
+def test_expense_changes_currency_with_new_items_and_splits(
+    session: Session, test_user: User, make: Factory, eur: Currency
+) -> None:
+    expense = make.expense()
+    make.expense_item(expense)
+    make.payment_split(expense)
+    update = ExpenseUpdate(transaction_currency_id=eur.id, items=[], payment_splits=[])
+    expense = update_expense(session, test_user.id, expense.id, update)
+    assert (expense.transaction_currency_id, expense.expense_items, expense.expense_payment_splits) == (eur.id, [], [])
 
 
 def test_empty_expense_can_change_currency(session: Session, test_user: User, make: Factory, eur: Currency):
