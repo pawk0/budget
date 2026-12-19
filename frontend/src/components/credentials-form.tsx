@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { describeIssue } from '@/lib/validation';
 
 export interface Credentials {
   login: string;
@@ -22,20 +23,6 @@ interface CredentialsFormProps {
   /** Why the last submission failed, from the API. */
   error: string | undefined;
   onSubmit: (credentials: Credentials) => void;
-}
-
-/** Messages for the checks of the generated schemas, which come without their own. */
-function describeIssue(issue: z.core.$ZodRawIssue): string | undefined {
-  switch (issue.code) {
-    case 'too_small':
-      return issue.minimum === 1 ? 'Required' : `At least ${String(issue.minimum)} characters`;
-    case 'too_big':
-      return `At most ${String(issue.maximum)} characters`;
-    case 'invalid_format':
-      return 'Not in the expected format';
-    default:
-      return undefined;
-  }
 }
 
 /** A login and password, for signing in or creating an account. */

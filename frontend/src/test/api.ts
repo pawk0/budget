@@ -49,7 +49,7 @@ export const dashboard = [
   ),
 ];
 
-function authorized(request: Request): boolean {
+export function authorized(request: Request): boolean {
   return request.headers.get('Authorization') === `Bearer ${token.access_token}`;
 }
 
