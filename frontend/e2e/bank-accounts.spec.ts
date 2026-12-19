@@ -1,15 +1,6 @@
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/** Sign up a new user through the app, which leaves them signed in on the overview. */
-async function signUp(page: Page): Promise<{ login: string; password: string }> {
-  const credentials = { login: `user_${String(Date.now())}`, password: 'secret-password' };
-  await page.goto('/register');
-  await page.getByLabel('Login').fill(credentials.login);
-  await page.getByLabel('Password').fill(credentials.password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Net worth' })).toBeVisible();
-  return credentials;
-}
+import { apiAs, signUp, type WithId } from './helpers';
 
 test('a new user adds an account and its group, edits, hides and deletes them', async ({
   page,
@@ -60,32 +51,6 @@ test('a new user adds an account and its group, edits, hides and deletes them', 
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('heading', { name: 'No accounts yet' })).toBeVisible();
 });
-
-interface WithId {
-  id: number;
-}
-
-/** The API as the signed-up user, for what the app has no screens for yet. */
-async function apiAs(
-  request: APIRequestContext,
-  { login, password }: { login: string; password: string },
-) {
-  const signIn = await request.post('/api/auth/login', { form: { username: login, password } });
-  const { access_token: token } = (await signIn.json()) as { access_token: string };
-  const headers = { Authorization: `Bearer ${token}` };
-  return {
-    get: async <T>(path: string): Promise<T> => {
-      const response = await request.get(path, { headers });
-      expect(response.status(), `GET ${path}: ${await response.text()}`).toBe(200);
-      return (await response.json()) as T;
-    },
-    post: async <T>(path: string, data: object): Promise<T> => {
-      const response = await request.post(path, { data, headers });
-      expect(response.status(), `POST ${path}: ${await response.text()}`).toBe(201);
-      return (await response.json()) as T;
-    },
-  };
-}
 
 test("an account's history shows what moved money in and out, with the balance after each", async ({
   page,
