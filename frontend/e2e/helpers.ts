@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto';
+
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 
 /** Sign up a new user through the app, which leaves them signed in on the overview. */
 export async function signUp(page: Page): Promise<{ login: string; password: string }> {
-  const credentials = { login: `user_${String(Date.now())}`, password: 'secret-password' };
+  // Random rather than the time, which two workers can sign up at in the same millisecond.
+  const login = `user_${randomUUID().replaceAll('-', '')}`;
+  const credentials = { login, password: 'secret-password' };
   await page.goto('/register');
   await page.getByLabel('Login').fill(credentials.login);
   await page.getByLabel('Password').fill(credentials.password);
