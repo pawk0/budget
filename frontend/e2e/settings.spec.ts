@@ -66,14 +66,10 @@ test('a user adds a currency, enters its rates, and makes it the base currency',
 test('a user keeps the lists their records refer to', async ({ page }) => {
   await signUp(page);
 
+  // Salary is one of the categories every new user starts with.
   await openSettings(page, 'Income categories');
-  await page.getByRole('button', { name: 'New category' }).click();
-  let dialog = page.getByRole('dialog', { name: 'New income category' });
-  await dialog.getByLabel('Name').fill('Salary');
-  await dialog.getByRole('button', { name: 'Create category' }).click();
-  await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Add a category under Salary' }).click();
-  dialog = page.getByRole('dialog', { name: 'New income category' });
+  let dialog = page.getByRole('dialog', { name: 'New income category' });
   await dialog.getByLabel('Name').fill('Bonus');
   await dialog.getByRole('button', { name: 'Create category' }).click();
   await expect(dialog).toBeHidden();
@@ -82,6 +78,11 @@ test('a user keeps the lists their records refer to', async ({ page }) => {
   dialog = page.getByRole('dialog', { name: 'Edit income category' });
   await expect(dialog.getByLabel('Under').getByRole('option')).toHaveText([
     'Nothing – at the top level',
+    'Freelance',
+    'Gifts',
+    'Interest and dividends',
+    'Other',
+    'Sales',
   ]);
   await dialog.getByLabel('Name').fill('Pay');
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -106,6 +107,7 @@ test('a user keeps the lists their records refer to', async ({ page }) => {
   await page.getByRole('button', { name: 'New product' }).click();
   dialog = page.getByRole('dialog', { name: 'New product' });
   await dialog.getByLabel('Name').fill('Milk');
+  await dialog.getByLabel('Category').selectOption('Dairy');
   await dialog.getByLabel('Package size').fill('1,5');
   await dialog.getByLabel('Unit').fill('L');
   await dialog.getByLabel('Barcode').fill('5901234123457');

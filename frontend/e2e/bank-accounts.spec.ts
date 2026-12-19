@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { apiAs, signUp, type WithId } from './helpers';
+import { apiAs, type Named, named, signUp, type WithId } from './helpers';
 
 test('a new user adds an account and its group, edits, hides and deletes them', async ({
   page,
@@ -69,7 +69,7 @@ test("an account's history shows what moved money in and out, with the balance a
     bank_account_group_id: group.id,
     currency_id: currencyId,
   });
-  const salary = await post<WithId>('/api/income-categories', { name: 'Salary' });
+  const salary = named(await get<Named[]>('/api/income-categories'), 'Salary');
   const shop = await post<WithId>('/api/shops', { name: 'Corner shop' });
   await post('/api/incomes', {
     bank_account_id: current.id,

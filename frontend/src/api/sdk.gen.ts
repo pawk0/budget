@@ -57,7 +57,7 @@ export const logout = <ThrowOnError extends boolean = false>(options?: Options<L
 /**
  * Create User
  *
- * Create a new user.
+ * Create a new user, who starts with a base currency and a default set of categories.
  */
 export const createUser = <ThrowOnError extends boolean = false>(options: Options<CreateUserData, ThrowOnError>): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError> => (options.client ?? client).post<CreateUserResponses, CreateUserErrors, ThrowOnError>({
     url: '/api/users',

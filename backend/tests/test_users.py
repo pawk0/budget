@@ -1,12 +1,19 @@
 """Registration and the signed-in user's own account (`/api/users/me`)."""
 
+from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.crud.users import (
+    DEFAULT_INCOME_CATEGORIES,
+    DEFAULT_LIABILITY_CATEGORIES,
+    DEFAULT_PRODUCT_CATEGORIES,
+)
 from backend.app.models.currency import Currency
 from backend.app.models.user import User
 from backend.tests.conftest import TEST_USER_LOGIN, TEST_USER_PASSWORD, Factory, sign_in
@@ -28,6 +35,32 @@ def test_register_lowercases_login_and_creates_base_currency(client: TestClient,
     base = session.get_one(Currency, user.base_currency_id)
     assert (base.iso_code, base.user_id) == ("PLN", user.id)
     assert login(client, "newuser", "ValidPass123") == 200
+
+
+def category_tree(categories: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Each top-level category's name, mapped to its subcategories' names."""
+    return {
+        category["name"]: {sub["name"] for sub in categories if sub["parent_id"] == category["id"]}
+        for category in categories
+        if category["parent_id"] is None
+    }
+
+
+def as_sets(tree: Mapping[str, tuple[str, ...]]) -> dict[str, set[str]]:
+    return {name: set(subs) for name, subs in tree.items()}
+
+
+def test_register_gives_each_user_the_default_categories(client: TestClient):
+    client.headers.pop("Authorization")
+    for login_name in ("first", "second"):  # the names are unique per user only
+        assert client.post("/api/users", json={"login": login_name, "password": "ValidPass123"}).status_code == 201
+
+    for login_name in ("first", "second"):
+        browser = sign_in(login_name, "ValidPass123")
+        assert category_tree(browser.get("/api/income-categories").json()) == as_sets(DEFAULT_INCOME_CATEGORIES)
+        assert category_tree(browser.get("/api/product-categories").json()) == as_sets(DEFAULT_PRODUCT_CATEGORIES)
+        liability = browser.get("/api/liability-categories").json()
+        assert {category["name"] for category in liability} == set(DEFAULT_LIABILITY_CATEGORIES)
 
 
 @pytest.mark.parametrize("taken", [TEST_USER_LOGIN, TEST_USER_LOGIN.upper(), "TestUser"])

@@ -11,13 +11,13 @@ Done: operation ids and error responses in the OpenAPI schema; paging, sorting a
 incomes, expenses and transfers; refresh tokens, logout and the current-password check; creating
 an expense with its items and payment splits in one request, and replacing them and its tags in
 one `PATCH`; summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`);
-searching shops and products by name (`q`, products by barcode too).
+searching shops and products by name (`q`, products by barcode too); default income, product and
+liability categories for a new user (`DEFAULT_*_CATEGORIES` in `backend/app/crud/users.py`).
 
 Can wait until the frontend has started:
 
 - Fetch exchange rates automatically (e.g. from the NBP API for PLN); they are entered by hand.
 - Import and export transactions as CSV.
-- Give a new user a default set of categories.
 
 ## Limits of the transaction lists
 

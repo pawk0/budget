@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { apiAs, signUp, type WithId } from './helpers';
+import { apiAs, type Named, named, signUp, type WithId } from './helpers';
 
 test('a user records an expense, naming its shop and products on the way, then edits and deletes it', async ({
   page,
@@ -14,7 +14,8 @@ test('a user records an expense, naming its shop and products on the way, then e
     bank_account_group_id: group.id,
     currency_id: currencyId,
   });
-  const food = await post<WithId>('/api/product-categories', { name: 'Food' });
+  // Food is one of the categories every new user starts with.
+  const food = named(await get<Named[]>('/api/product-categories'), 'Food');
   await post('/api/products', {
     name: 'Bread',
     barcode: null,
@@ -50,6 +51,7 @@ test('a user records an expense, naming its shop and products on the way, then e
   await second.getByRole('combobox', { name: 'Product' }).fill('Milk');
   await second.getByRole('combobox', { name: 'Product' }).press('Escape');
   await expect(second.getByText('A new product, added with the expense.')).toBeVisible();
+  await second.getByLabel('Category').selectOption('Food › Groceries');
   await second.getByLabel('Package size').fill('1.5');
   await second.getByLabel('Unit', { exact: true }).fill('L');
   await second.getByLabel('Unit price in PLN').fill('3.99');

@@ -30,7 +30,8 @@ test('a user follows a loan from its terms to the dashboard', async ({ page, req
   await page.getByRole('button', { name: 'New liability' }).click();
   const dialog = page.getByRole('dialog', { name: 'New liability' });
   await expect(dialog.getByLabel('Loan account')).toHaveValue(String(carLoan.id));
-  await dialog.getByLabel('Category').fill('Car loan');
+  // One of the categories every new user starts with.
+  await dialog.getByLabel('Category').selectOption('Car loan');
   await dialog.getByLabel('Amount borrowed in PLN').fill('5000');
   await dialog.getByLabel('Start date').fill('2026-11-02');
   await dialog.getByLabel('Instalments', { exact: true }).fill('10');

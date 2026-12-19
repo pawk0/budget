@@ -88,6 +88,8 @@ it to the sandbox's).
 - **Tests**: Vitest and Testing Library, with MSW answering the API's requests (`src/test`). As in
   the backend, a console error or warning fails the test that caused it, and so does a request that
   no handler answers. Test through the whole app (`renderApp`) where possible.
+- **End-to-end tests**: each signs up a new user, who starts with the default categories (see
+  `backend/app/crud/users.py`).
 - **Imports**: `@/...` is `src/...`. Components from shadcn/ui live in `src/components/ui`;
   `components.json` lets `pnpm dlx shadcn add <component>` add more. The CLI (4.24) imports `cn`
   from an npm package `cn`, which it adds to `package.json`: import it from `@/lib/utils`

@@ -76,7 +76,10 @@ def client(engine: Engine, session: Session, test_user: User):
 
 
 def make_user(session: Session, login: str, password_hash: str) -> User:
-    """A user with the default base currency, as registration creates it."""
+    """A user with the default base currency, as registration creates it, but none of the default categories it adds.
+
+    Tests start from empty lists of categories; `test_users.py` checks the defaults through registration.
+    """
     user = User(login=login, password_hash=password_hash)
     session.add(user)
     session.flush()

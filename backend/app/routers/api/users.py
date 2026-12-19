@@ -17,7 +17,7 @@ router = APIRouter(prefix="/users", tags=["users"])
     responses={400: error_response("The login is already taken")},
 )
 def create_user(user: UserCreate, session: SessionDep):
-    """Create a new user."""
+    """Create a new user, who starts with a base currency and a default set of categories."""
 
     db_item = user_crud.create_user(session=session, user=user)
     return commit_and_refresh(session, db_item)
