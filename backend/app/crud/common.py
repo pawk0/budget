@@ -9,13 +9,13 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, asc, desc, func, select
+from sqlalchemy import ColumnElement, Select, asc, desc, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.base import ExecutableOption
 
 from ..enums import SortOrder
 from ..exceptions import InvalidInputError, NotFoundError
-from ..schemas.page import DateRangeQuery, TransactionListQuery
+from ..schemas.page import DateRangeQuery, NameSearchQuery, TransactionListQuery
 
 
 def has_related(session: Session, relationship: InstrumentedAttribute[Collection[object]], parent_id: int) -> bool:
@@ -115,6 +115,23 @@ def require_amount_on_currency_change(
     """
     if old_currency_id != new_currency_id and amount_field not in update.model_fields_set:
         raise InvalidInputError(f"Changing {what} to another currency requires a new {amount_field}")
+
+
+def search_by_name[M](
+    statement: Select[M],
+    name: InstrumentedAttribute[str],
+    query: NameSearchQuery,
+    *also: InstrumentedAttribute[str | None],
+) -> Select[M]:
+    """`statement` narrowed to the rows whose `name` (or a column in `also`) contains `query.q`, in any case.
+
+    Sorted by name, with names that start with `q` first, as an autocomplete offers them; `query.limit` rows at most.
+    """
+    if query.q is not None:
+        statement = statement.where(
+            or_(*(column.icontains(query.q, autoescape=True) for column in (name, *also)))
+        ).order_by(name.istartswith(query.q, autoescape=True).desc())
+    return statement.order_by(name, "id").limit(query.limit)
 
 
 def validate_category_tree(

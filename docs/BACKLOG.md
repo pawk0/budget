@@ -9,13 +9,13 @@ one, as details may have changed.
 
 Done: operation ids and error responses in the OpenAPI schema; paging, sorting and filters for
 incomes, expenses and transfers; refresh tokens, logout and the current-password check; creating
-an expense with its items and payment splits in one request; summaries (`/api/summaries/...`);
-account history (`/api/bank-accounts/{id}/history`).
+an expense with its items and payment splits in one request, and replacing them and its tags in
+one `PATCH`; summaries (`/api/summaries/...`); account history (`/api/bank-accounts/{id}/history`);
+searching shops and products by name (`q`, products by barcode too).
 
 Can wait until the frontend has started:
 
 - Fetch exchange rates automatically (e.g. from the NBP API for PLN); they are entered by hand.
-- Search for products and shops by name (a `q` parameter), for autocomplete.
 - Import and export transactions as CSV.
 - Give a new user a default set of categories.
 
@@ -65,8 +65,15 @@ Can wait until the frontend has started:
   links nowhere; link it to the income, expense or transfer once they have pages.
 - **Tags on incomes and transfers.** Their forms offer no tags, nor their lists a tag filter
   (`tag_id`). A new one can take `tag_ids`, but `PATCH` cannot, so editing an income's tags
-  would take a request per tag added or removed; a `PATCH` that replaces `tag_ids` would make it
-  one. Tags also need a screen of their own first.
+  would take a request per tag added or removed; a `PATCH` that replaces `tag_ids`, as an
+  expense's does, would make it one. Tags also need a screen of their own: the expense form only
+  chooses and names them.
+- **Shops, products and their categories.** The expense form finds them by name and creates the
+  ones it is given a new name for, but nothing yet renames, merges or deletes one, nor gives a
+  product a barcode or a category other than the one it was created in. The form makes a new
+  product's category at the top level, as the income form does.
+- **Expense filters.** The expenses page filters by account, shop, product category and days,
+  not by tag (`tag_id`), and lists them newest first only (see "Sorted by date only" above).
 - **Income categories.** The income form starts a category at the top level, and nothing yet
   renames, nests or deletes one.
 - **Totals of a list.** The incomes and transfers pages show no sum of what matches their

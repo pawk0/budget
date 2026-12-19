@@ -721,6 +721,11 @@ export type ExpenseTagResponse = {
 
 /**
  * ExpenseUpdate
+ *
+ * Changes to an expense. Each list that is sent replaces the expense's tags, items or payment splits as a whole.
+ *
+ * The currency can change only if the items and payment splits, which are amounts in it, are replaced too (or the
+ * expense has none).
  */
 export type ExpenseUpdate = {
     /**
@@ -739,6 +744,20 @@ export type ExpenseUpdate = {
      * Note
      */
     note?: string;
+    /**
+     * Tag Ids
+     *
+     * Tags to attach, each at most once
+     */
+    tag_ids?: Array<number>;
+    /**
+     * Items
+     */
+    items?: Array<ExpenseItemCreate>;
+    /**
+     * Payment Splits
+     */
+    payment_splits?: Array<ExpensePaymentSplitCreate>;
 };
 
 /**
@@ -3106,7 +3125,20 @@ export type UpdateProductResponse = UpdateProductResponses[keyof UpdateProductRe
 export type GetProductsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Only rows whose name contains this, in any case
+         */
+        q?: string | null;
+        /**
+         * Limit
+         *
+         * How many rows to return at most
+         */
+        limit?: number | null;
+    };
     url: '/api/products';
 };
 
@@ -3115,6 +3147,10 @@ export type GetProductsErrors = {
      * Not logged in, or the token is invalid or has expired
      */
     401: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type GetProductsError = GetProductsErrors[keyof GetProductsErrors];
@@ -3288,7 +3324,20 @@ export type UpdateShopResponse = UpdateShopResponses[keyof UpdateShopResponses];
 export type GetShopsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Only rows whose name contains this, in any case
+         */
+        q?: string | null;
+        /**
+         * Limit
+         *
+         * How many rows to return at most
+         */
+        limit?: number | null;
+    };
     url: '/api/shops';
 };
 
@@ -3297,6 +3346,10 @@ export type GetShopsErrors = {
      * Not logged in, or the token is invalid or has expired
      */
     401: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type GetShopsError = GetShopsErrors[keyof GetShopsErrors];

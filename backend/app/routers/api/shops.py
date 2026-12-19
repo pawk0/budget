@@ -1,7 +1,10 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from ...crud import shops as shop_crud
 from ...dependencies import SessionDep, UserIdDep
+from ...schemas.page import NameSearchQuery
 from ...schemas.shop import ShopCreate, ShopResponse, ShopUpdate
 from ...utils import commit, commit_and_refresh
 from .errors import IN_USE
@@ -16,9 +19,9 @@ def get_shop(shop_id: int, user_id: UserIdDep, session: SessionDep):
 
 
 @router.get("", response_model=list[ShopResponse])
-def get_shops(user_id: UserIdDep, session: SessionDep):
-    """Get all shops for the current user."""
-    return shop_crud.get_shops(session, user_id)
+def get_shops(query: Annotated[NameSearchQuery, Query()], user_id: UserIdDep, session: SessionDep):
+    """List the current user's shops by name, or search them with `q`, e.g. to autocomplete one."""
+    return shop_crud.get_shops(session, user_id, query)
 
 
 @router.post("", response_model=ShopResponse, status_code=status.HTTP_201_CREATED)

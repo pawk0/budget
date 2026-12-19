@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { amountIssue } from '@/lib/money';
+import { amountIssue, quantityIssue } from '@/lib/money';
 
 /**
  * Messages for the checks of the schemas generated from the API's, which come without their own:
@@ -22,6 +22,14 @@ export function describeIssue(issue: z.core.$ZodRawIssue): string | undefined {
 /** An amount of money above zero as the user types it, which `parseAmount` turns into the API's. */
 export const zAmountInput = z.string().superRefine((text, context) => {
   const issue = amountIssue(text);
+  if (issue !== undefined) {
+    context.addIssue({ code: 'custom', message: issue });
+  }
+});
+
+/** A quantity above zero as the user types it, which `parseQuantity` turns into the API's. */
+export const zQuantityInput = z.string().superRefine((text, context) => {
+  const issue = quantityIssue(text);
   if (issue !== undefined) {
     context.addIssue({ code: 'custom', message: issue });
   }

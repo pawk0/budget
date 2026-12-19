@@ -53,3 +53,22 @@ export const TRANSFER_QUERIES: readonly Operation[] = [
 ];
 
 export const ACCOUNT_GROUP_QUERIES: readonly Operation[] = ['getAccountGroups', 'getAccountGroup'];
+
+export const EXPENSE_QUERIES: readonly Operation[] = [
+  'getExpenses',
+  'getExpense',
+  'getTags',
+  'getTag',
+  ...BALANCE_QUERIES,
+];
+
+export const SHOP_QUERIES: readonly Operation[] = ['getShops', 'getShop'];
+
+export const PRODUCT_QUERIES: readonly Operation[] = ['getProducts', 'getProduct'];
+
+export const PRODUCT_CATEGORY_QUERIES: readonly Operation[] = [
+  'getProductCategories',
+  'getProductCategory',
+];
+
+export const TAG_QUERIES: readonly Operation[] = ['getTags', 'getTag'];

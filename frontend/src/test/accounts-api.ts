@@ -9,16 +9,27 @@ import type {
   BankAccountResponse,
   BankAccountUpdate,
   CurrencyResponse,
+  ExpenseCreate,
+  ExpenseResponse,
+  ExpenseUpdate,
   IncomeCategoryCreate,
   IncomeCategoryResponse,
   IncomeCreate,
   IncomeResponse,
   IncomeUpdate,
+  ProductCategoryCreate,
+  ProductCategoryResponse,
+  ProductCreate,
+  ProductResponse,
+  ShopCreate,
   ShopResponse,
+  TagCreate,
+  TagResponse,
   TransferCreate,
   TransferResponse,
   TransferUpdate,
 } from '@/api/types.gen';
+import { lineTotal, sumMoney } from '@/lib/money';
 import { authorized, me, netWorth, pln, unauthorized } from '@/test/api';
 
 /**
@@ -108,6 +119,94 @@ export function transfer(
   };
 }
 
+export function shop(id: number, name: string): ShopResponse {
+  return { id, user_id: me.id, name, note: '' };
+}
+
+export function productCategory(
+  id: number,
+  name: string,
+  parentId: number | null = null,
+): ProductCategoryResponse {
+  return { id, user_id: me.id, name, note: '', parent_id: parentId };
+}
+
+/** A product of one piece, with what `fields` changes. */
+export function product(
+  fields: Pick<ProductResponse, 'id' | 'name' | 'product_category_id'> & Partial<ProductResponse>,
+): ProductResponse {
+  return {
+    user_id: me.id,
+    barcode: null,
+    package_size: '1.0000',
+    unit: 'pcs',
+    note: '',
+    ...fields,
+  };
+}
+
+export function tag(id: number, name: string): TagResponse {
+  return { id, user_id: me.id, name, note: '', income_ids: [], expense_ids: [], transfer_ids: [] };
+}
+
+/** What an expense is created or replaced with: its amounts as decimal strings. */
+export type ExpenseBody = Pick<ExpenseCreate, 'shop_id' | 'expense_date'> &
+  Partial<Pick<ExpenseCreate, 'transaction_currency_id' | 'note' | 'tag_ids'>> & {
+    items?: { product_id: number; quantity: string; unit_price: string }[];
+    payment_splits?: {
+      bank_account_id: number;
+      amount_in_transaction_currency: string;
+      amount_in_bank_account_currency: string;
+    }[];
+  };
+
+/**
+ * An expense, its items and payment splits as the API answers with them, totals and all; amounts in
+ * the user's currency are taken to be the same, as no test here converts them.
+ */
+export function expense(id: number, body: ExpenseBody): ExpenseResponse {
+  const items = (body.items ?? []).map((item, index) => {
+    const total = lineTotal(item.quantity, item.unit_price);
+    return {
+      ...item,
+      id: id * 100 + index,
+      user_id: me.id,
+      expense_id: id,
+      total_price: total,
+      unit_price_in_user_currency: item.unit_price,
+      total_price_in_user_currency: total,
+    };
+  });
+  const splits = (body.payment_splits ?? []).map((split, index) => ({
+    ...split,
+    id: id * 100 + 50 + index,
+    user_id: me.id,
+    expense_id: id,
+    amount_in_user_currency: split.amount_in_transaction_currency,
+  }));
+  const paid = toCents(sumMoney(splits.map((each) => each.amount_in_transaction_currency)));
+  const itemsTotal = toCents(sumMoney(items.map((each) => each.total_price)));
+  return {
+    id,
+    user_id: me.id,
+    shop_id: body.shop_id,
+    transaction_currency_id: body.transaction_currency_id ?? pln.id,
+    expense_date: body.expense_date,
+    note: body.note ?? '',
+    tag_ids: body.tag_ids ?? [],
+    amount_paid: paid,
+    amount_paid_in_user_currency: paid,
+    items_total: itemsTotal,
+    items_total_in_user_currency: itemsTotal,
+    items,
+    payment_splits: splits,
+  };
+}
+
+function toCents(amount: string): string {
+  return lineTotal('1', amount);
+}
+
 interface Data {
   groups: AccountGroupResponse[];
   accounts: BankAccountResponse[];
@@ -117,6 +216,11 @@ interface Data {
   /** Newest first, as the API lists them. */
   transfers: TransferResponse[];
   shops: ShopResponse[];
+  products: ProductResponse[];
+  productCategories: ProductCategoryResponse[];
+  tags: TagResponse[];
+  /** Newest first, as the API lists them. */
+  expenses: ExpenseResponse[];
   /** Each account's history, newest first, by the account's id. */
   history: Record<number, AccountHistoryEntry[]>;
 }
@@ -135,6 +239,10 @@ export function accountsApi(initial: Partial<Data> = {}) {
     incomes: [],
     transfers: [],
     shops: [],
+    products: [],
+    productCategories: [],
+    tags: [],
+    expenses: [],
     history: {},
     ...initial,
   };
@@ -195,6 +303,34 @@ export function accountsApi(initial: Partial<Data> = {}) {
   function categoryAndBelow(id: number): number[] {
     const below = data.incomeCategories.filter(({ parent_id }) => parent_id === id);
     return [id, ...below.flatMap((each) => categoryAndBelow(each.id))];
+  }
+
+  /** The product categories `id` and those below it, as the API filters expenses by category. */
+  function productCategoryAndBelow(id: number): number[] {
+    const below = data.productCategories.filter(({ parent_id }) => parent_id === id);
+    return [id, ...below.flatMap((each) => productCategoryAndBelow(each.id))];
+  }
+
+  /**
+   * The rows whose name (or other text `also` gives) contains the query's `q`, in any case, by name,
+   * those that start with it first; `limit` of them at most.
+   */
+  function search<T extends { name: string }>(
+    request: Request,
+    rows: T[],
+    also: (row: T) => string | null = () => null,
+  ) {
+    const query = new URL(request.url).searchParams;
+    const q = query.get('q')?.toLowerCase() ?? '';
+    const limit = Number(query.get('limit') ?? rows.length);
+    const starts = (row: T) => (row.name.toLowerCase().startsWith(q) ? 0 : 1);
+    const found = rows
+      .filter(
+        (row) =>
+          row.name.toLowerCase().includes(q) || (also(row)?.toLowerCase().includes(q) ?? false),
+      )
+      .toSorted((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name));
+    return HttpResponse.json(found.slice(0, limit));
   }
 
   function updateIn<T extends { id: number }>(rows: T[], id: unknown, body: Partial<T>): T {
@@ -291,7 +427,95 @@ export function accountsApi(initial: Partial<Data> = {}) {
       data.transfers = data.transfers.filter(({ id }) => id !== Number(params.id));
       return new HttpResponse(null, { status: 204 });
     }),
-    http.get('/api/shops', () => HttpResponse.json(data.shops)),
+    http.get('/api/shops', ({ request }) => search(request, data.shops)),
+    http.post('/api/shops', async ({ request }) => {
+      const body = (await record(request)) as ShopCreate;
+      if (data.shops.some(({ name }) => name === body.name)) {
+        return refused('Shop with this name already exists');
+      }
+      const newShop = shop(nextId++, body.name);
+      data.shops.push(newShop);
+      return created(newShop);
+    }),
+    http.get('/api/products', ({ request }) =>
+      search(request, data.products, ({ barcode }) => barcode),
+    ),
+    http.get('/api/products/:id', ({ params }) => {
+      const found = data.products.find(({ id }) => id === Number(params.id));
+      return found ? HttpResponse.json(found) : refused('Product not found', 404);
+    }),
+    http.post('/api/products', async ({ request }) => {
+      const body = (await record(request)) as ProductCreate;
+      const newProduct = product({
+        id: nextId++,
+        ...body,
+        package_size: String(body.package_size ?? '1'),
+      });
+      data.products.push(newProduct);
+      return created(newProduct);
+    }),
+    http.get('/api/product-categories', () => HttpResponse.json(data.productCategories)),
+    http.post('/api/product-categories', async ({ request }) => {
+      const body = (await record(request)) as ProductCategoryCreate;
+      const newCategory = productCategory(nextId++, body.name, body.parent_id ?? null);
+      data.productCategories.push(newCategory);
+      return created(newCategory);
+    }),
+    http.get('/api/tags', () => HttpResponse.json(data.tags)),
+    http.post('/api/tags', async ({ request }) => {
+      const body = (await record(request)) as TagCreate;
+      const newTag = tag(nextId++, body.name);
+      data.tags.push(newTag);
+      return created(newTag);
+    }),
+
+    http.get('/api/expenses', ({ request }) =>
+      page(
+        request,
+        data.expenses,
+        (each) => each.expense_date,
+        (each, query) => {
+          const category = query.get('product_category_id');
+          const categories = category === null ? [] : productCategoryAndBelow(Number(category));
+          return (
+            filterBy(query, 'shop_id', each.shop_id) &&
+            filterBy(
+              query,
+              'bank_account_id',
+              ...each.payment_splits.map(({ bank_account_id }) => bank_account_id),
+            ) &&
+            (category === null ||
+              each.items.some((item) =>
+                categories.includes(
+                  data.products.find(({ id }) => id === item.product_id)?.product_category_id ?? 0,
+                ),
+              ))
+          );
+        },
+      ),
+    ),
+    http.post('/api/expenses', async ({ request }) => {
+      const body = (await record(request)) as ExpenseBody;
+      const newExpense = expense(nextId++, body);
+      data.expenses.unshift(newExpense);
+      return created(newExpense);
+    }),
+    http.patch('/api/expenses/:id', async ({ request, params }) => {
+      const body = (await record(request)) as ExpenseUpdate as Partial<ExpenseBody>;
+      const index = data.expenses.findIndex(({ id }) => id === Number(params.id));
+      const old = data.expenses[index];
+      if (!old) {
+        return refused('Expense not found', 404);
+      }
+      const updated = expense(old.id, { ...old, ...body });
+      data.expenses[index] = updated;
+      return HttpResponse.json(updated);
+    }),
+    http.delete('/api/expenses/:id', async ({ request, params }) => {
+      await record(request);
+      data.expenses = data.expenses.filter(({ id }) => id !== Number(params.id));
+      return new HttpResponse(null, { status: 204 });
+    }),
 
     http.get('/api/account-groups', () => HttpResponse.json(data.groups)),
     http.post('/api/account-groups', async ({ request }) => {

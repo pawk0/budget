@@ -118,6 +118,20 @@ class ExpenseItemUpdate(BaseUpdateSchema):
     model_config = ConfigDict(json_schema_extra={"example": {"quantity": "3.000", "unit_price": "3.99"}})
 
 
+def check_each_product_once(items: list[ExpenseItemCreate] | None) -> list[ExpenseItemCreate] | None:
+    if items is not None and has_repeats([item.product_id for item in items]):
+        raise ValueError("Each product can be in only one item of an expense")
+    return items
+
+
+def check_each_account_once(
+    splits: list[ExpensePaymentSplitCreate] | None,
+) -> list[ExpensePaymentSplitCreate] | None:
+    if splits is not None and has_repeats([split.bank_account_id for split in splits]):
+        raise ValueError("Each bank account can pay only one payment split of an expense")
+    return splits
+
+
 # Expense Schemas
 class ExpenseBase(BaseSchema):
     shop_id: int
@@ -136,19 +150,8 @@ class ExpenseCreate(ExpenseBase):
     items: list[ExpenseItemCreate] = Field(default_factory=list)
     payment_splits: list[ExpensePaymentSplitCreate] = Field(default_factory=list)
 
-    @field_validator("items")
-    @classmethod
-    def check_each_product_once(cls, items: list[ExpenseItemCreate]) -> list[ExpenseItemCreate]:
-        if has_repeats([item.product_id for item in items]):
-            raise ValueError("Each product can be in only one item of an expense")
-        return items
-
-    @field_validator("payment_splits")
-    @classmethod
-    def check_each_account_once(cls, splits: list[ExpensePaymentSplitCreate]) -> list[ExpensePaymentSplitCreate]:
-        if has_repeats([split.bank_account_id for split in splits]):
-            raise ValueError("Each bank account can pay only one payment split of an expense")
-        return splits
+    _check_items = field_validator("items")(check_each_product_once)
+    _check_payment_splits = field_validator("payment_splits")(check_each_account_once)
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -210,12 +213,34 @@ class ExpenseResponse(ExpenseBase):
 
 
 class ExpenseUpdate(BaseUpdateSchema):
+    """Changes to an expense. Each list that is sent replaces the expense's tags, items or payment splits as a whole.
+
+    The currency can change only if the items and payment splits, which are amounts in it, are replaced too (or the
+    expense has none).
+    """
+
     shop_id: OptionalNotNull[int] = None
     transaction_currency_id: OptionalNotNull[int] = None
     expense_date: OptionalNotNull[UTC_DATETIME_FIELD] = None
     note: OptionalNotNull[NOTE_FIELD] = None
+    tag_ids: OptionalNotNull[TAG_IDS_FIELD] = None
+    items: OptionalNotNull[list[ExpenseItemCreate]] = None
+    payment_splits: OptionalNotNull[list[ExpensePaymentSplitCreate]] = None
 
-    model_config = ConfigDict(json_schema_extra={"example": {"note": "Added some items to the grocery list"}})
+    _check_items = field_validator("items")(check_each_product_once)
+    _check_payment_splits = field_validator("payment_splits")(check_each_account_once)
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "note": "Added some milk",
+                "items": [
+                    {"product_id": 1, "quantity": "2", "unit_price": "3.99"},
+                    {"product_id": 3, "quantity": "1", "unit_price": "4.20"},
+                ],
+            }
+        }
+    )
 
 
 # Listing expenses

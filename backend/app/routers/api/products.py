@@ -1,7 +1,10 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from ...crud import products as product_crud
 from ...dependencies import SessionDep, UserIdDep
+from ...schemas.page import NameSearchQuery
 from ...schemas.product import ProductCreate, ProductResponse, ProductUpdate
 from ...utils import commit, commit_and_refresh
 from .errors import IN_USE
@@ -16,9 +19,9 @@ def get_product(product_id: int, user_id: UserIdDep, session: SessionDep):
 
 
 @router.get("", response_model=list[ProductResponse])
-def get_products(user_id: UserIdDep, session: SessionDep):
-    """Get all products for the current user."""
-    return product_crud.get_products(session, user_id)
+def get_products(query: Annotated[NameSearchQuery, Query()], user_id: UserIdDep, session: SessionDep):
+    """List the current user's products by name, or search them by name or barcode with `q`, to autocomplete one."""
+    return product_crud.get_products(session, user_id, query)
 
 
 @router.post("", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)

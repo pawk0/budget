@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from ..exceptions import InvalidInputError
 from ..models.product import Product
+from ..schemas.page import NameSearchQuery
 from ..schemas.product import ProductCreate, ProductUpdate
-from .common import apply_update, get_owned, has_related
+from .common import apply_update, get_owned, has_related, search_by_name
 from .product_categories import get_product_category
 
 
@@ -16,10 +17,10 @@ def get_product(session: Session, user_id: int, product_id: int) -> Product:
     return get_owned(session, Product, user_id, product_id, "Product not found")
 
 
-def get_products(session: Session, user_id: int) -> Sequence[Product]:
-    """Get all products for a user."""
+def get_products(session: Session, user_id: int, query: NameSearchQuery) -> Sequence[Product]:
+    """The user's products that match `query` by name or barcode, by name."""
     statement = select(Product).where(Product.user_id == user_id)
-    return session.scalars(statement).all()
+    return session.scalars(search_by_name(statement, Product.name, query, Product.barcode)).all()
 
 
 def check_product_exists(

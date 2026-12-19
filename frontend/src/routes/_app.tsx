@@ -45,6 +45,7 @@ function AppLayout() {
                 Overview
               </NavLink>
               <NavLink to="/accounts">Accounts</NavLink>
+              <NavLink to="/expenses">Expenses</NavLink>
               <NavLink to="/incomes">Incomes</NavLink>
               <NavLink to="/transfers">Transfers</NavLink>
             </nav>
@@ -72,7 +73,7 @@ function AppLayout() {
 }
 
 interface NavLinkProps {
-  to: '/' | '/accounts' | '/incomes' | '/transfers';
+  to: '/' | '/accounts' | '/expenses' | '/incomes' | '/transfers';
   /** Active only on this page, not also on the pages below it. */
   exact?: boolean;
   children: string;

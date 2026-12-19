@@ -1,4 +1,5 @@
-"""Creating an expense with its items and payment splits in one request, and reading them nested in the expense."""
+"""Creating an expense with its items and payment splits in one request, reading them nested in the expense, and
+replacing them, with its tags, in one PATCH."""
 
 from typing import Any
 
@@ -114,3 +115,78 @@ def test_items_are_in_the_expense_currency(client: TestClient, make: Factory) ->
 
     created = client.post("/api/expenses", json=body).json()
     assert (created["items"][0]["unit_price"], created["items"][0]["unit_price_in_user_currency"]) == ("2.50", "10.00")
+
+
+def test_an_update_replaces_the_lists_it_sends(client: TestClient, make: Factory) -> None:
+    milk, bread, eggs = make.product(), make.product(), make.product()
+    card, cash = make.account(), make.account()
+    holiday, food = make.tag(), make.tag()
+    body = expense_body(
+        make,
+        tag_ids=[holiday.id],
+        items=[item(milk.id, "2", "3.50"), item(bread.id, "1", "4.20")],
+        payment_splits=[split(card.id, "11.20")],
+    )
+    created = client.post("/api/expenses", json=body).json()
+
+    # Milk stays, with another quantity, bread goes and eggs come; one account pays for the other.
+    response = client.patch(
+        f"/api/expenses/{created['id']}",
+        json={
+            "note": "Corrected",
+            "tag_ids": [food.id],
+            "items": [item(milk.id, "3", "3.50"), item(eggs.id, "1", "9.99")],
+            "payment_splits": [split(cash.id, "20.49")],
+        },
+    )
+    assert response.status_code == 200, response.json()
+    updated = response.json()
+    assert (updated["note"], updated["tag_ids"]) == ("Corrected", [food.id])
+    assert [(row["product_id"], row["total_price"]) for row in updated["items"]] == [
+        (milk.id, "10.50"),
+        (eggs.id, "9.99"),
+    ]
+    assert [row["bank_account_id"] for row in updated["payment_splits"]] == [cash.id]
+    assert (updated["items_total"], updated["amount_paid"]) == ("20.49", "20.49")
+    assert client.get(f"/api/expenses/{created['id']}").json() == updated
+
+    # A list left out stays as it is.
+    kept = client.patch(f"/api/expenses/{created['id']}", json={"note": "Again"}).json()
+    assert (kept["tag_ids"], kept["items"], kept["payment_splits"]) == (
+        updated["tag_ids"],
+        updated["items"],
+        updated["payment_splits"],
+    )
+
+
+@pytest.mark.parametrize("part", ["items", "payment_splits", "tag_ids"])
+def test_a_list_cannot_be_null(client: TestClient, make: Factory, part: str) -> None:
+    expense = make.expense()
+    response = client.patch(f"/api/expenses/{expense.id}", json={part: None})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("part", ["items", "payment_splits"])
+def test_an_update_with_a_bad_reference_changes_nothing(
+    client: TestClient, make: Factory, make_other: Factory, part: str
+) -> None:
+    created = client.post(
+        "/api/expenses",
+        json=expense_body(make, items=[item(make.product().id)], payment_splits=[split(make.account().id)]),
+    ).json()
+    rows = [item(make_other.product().id)] if part == "items" else [split(make_other.account().id)]
+
+    response = client.patch(f"/api/expenses/{created['id']}", json={"note": "Changed", part: rows})
+    assert response.status_code == 400
+    assert client.get(f"/api/expenses/{created['id']}").json() == created
+
+
+def test_an_update_lists_a_product_or_account_once(client: TestClient, make: Factory) -> None:
+    expense = make.expense()
+    product_id = make.product().id
+
+    response = client.patch(
+        f"/api/expenses/{expense.id}", json={"items": [item(product_id), item(product_id, quantity="1")]}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "items"]
