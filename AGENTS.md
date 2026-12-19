@@ -91,7 +91,8 @@ it to the sandbox's).
   them; `pnpm test:coverage` also measures coverage, which fails below the floor in
   `vite.config.ts`, and writes a report to `coverage/index.html`.
 - **End-to-end tests**: each signs up a new user, who starts with the default categories (see
-  `backend/app/crud/users.py`).
+  `backend/app/crud/users.py`). In CI, a failed test's trace and screenshot are kept in the
+  `playwright-report` artifact of the run; locally, run it again with `--trace on`.
 - **Imports**: `@/...` is `src/...`. Components from shadcn/ui live in `src/components/ui`;
   `components.json` lets `pnpm dlx shadcn add <component>` add more. The CLI (4.24) imports `cn`
   from an npm package `cn`, which it adds to `package.json`: import it from `@/lib/utils`

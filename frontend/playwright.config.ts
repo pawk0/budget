@@ -21,10 +21,15 @@ const chromiumPath = process.env.E2E_CHROMIUM_PATH;
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  // In CI, also an HTML report in playwright-report/, which the workflow keeps when a test fails.
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${FRONTEND_PORT}`,
     locale: 'en-US',
+    // In CI, a failed test's trace and screenshot go into its report: steps, DOM, network and
+    // console, to see what failed without running it again. Elsewhere, `--trace on` records them.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    screenshot: process.env.CI ? 'only-on-failure' : 'off',
     ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

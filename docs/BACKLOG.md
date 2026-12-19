@@ -53,8 +53,6 @@ Can wait until the frontend has started:
 
 `frontend/`. Things the screens so far have left for later.
 
-- **Playwright report.** A failed end-to-end test in CI shows only in the log; uploading
-  `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
 - **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no
   later version; lift that in `.github/dependabot.yml` once it does.
 - **Account history filters.** The account page pages through the whole history; the API also
