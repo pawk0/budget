@@ -55,8 +55,6 @@ Can wait until the frontend has started:
 
 - **Coverage.** Vitest measures none yet; add `@vitest/coverage-v8` and a floor in CI, as for the
   backend.
-- **Sums of money.** Amounts are decimal strings, only formatted so far. The expense form, adding up
-  items and payment splits, needs a decimal library (e.g. `big.js`) rather than floats.
 - **Playwright report.** A failed end-to-end test in CI shows only in the log; uploading
   `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
 - **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no

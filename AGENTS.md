@@ -83,7 +83,8 @@ it to the sandbox's).
   strictest type-aware rules; a lint warning fails too. TypeScript stays below 6.1 until
   typescript-eslint supports TypeScript 7.
 - **Money** is a decimal string in the API (`"1234.50"`) and stays one: don't turn it into a
-  `number`. Show it with `formatMoney` (`src/lib/money.ts`), and add a decimal library for sums.
+  `number`. Show it with `formatMoney` and add it up with `sumMoney` (`src/lib/money.ts`), which
+  uses big.js in strict mode: it refuses numbers, and its results throw if used as one.
 - **Tests**: Vitest and Testing Library, with MSW answering the API's requests (`src/test`). As in
   the backend, a console error or warning fails the test that caused it, and so does a request that
   no handler answers. Test through the whole app (`renderApp`) where possible.
