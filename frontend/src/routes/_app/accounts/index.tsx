@@ -15,6 +15,7 @@ import { AccountDialog } from '@/components/accounts/account-dialog';
 import { AccountBadges, AccountBalance } from '@/components/accounts/account-summary';
 import { GroupDialog } from '@/components/accounts/group-dialog';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -77,13 +78,10 @@ function AccountsPage() {
       )}
 
       {groups.length === 0 ? (
-        <div className="mt-8 rounded-lg border border-dashed p-8 text-center">
-          <h2 className="font-semibold">No accounts yet</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add the accounts your money is in, such as a current account, cash or a card, and any
-            loans you are paying off.
-          </p>
-        </div>
+        <EmptyState title="No accounts yet">
+          Add the accounts your money is in, such as a current account, cash or a card, and any
+          loans you are paying off.
+        </EmptyState>
       ) : (
         groups.map((group) => (
           <GroupSection

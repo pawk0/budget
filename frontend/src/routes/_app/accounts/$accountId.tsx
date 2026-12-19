@@ -18,6 +18,7 @@ import type { AccountHistoryEntry, GetBankAccountsResponse } from '@/api/types.g
 import { AccountDialog } from '@/components/accounts/account-dialog';
 import { AccountBadges, AccountBalance } from '@/components/accounts/account-summary';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -209,7 +210,12 @@ function History({ accountId, currencyCode }: HistoryProps) {
               ))}
             </TableBody>
           </Table>
-          <Pages page={page} total={history.total} />
+          <Pager
+            page={page}
+            total={history.total}
+            pageSize={PAGE_SIZE}
+            label="Pages of the history"
+          />
         </>
       )}
     </section>
@@ -249,52 +255,4 @@ function withName(
 ): string {
   const name = id === null ? undefined : namesById.get(id);
   return name === undefined ? label : `${label}${separator}${name}`;
-}
-
-interface PagesProps {
-  page: number;
-  /** Entries in the whole history. */
-  total: number;
-}
-
-/** Links to the newer and older pages of the history, when it has more than one. */
-function Pages({ page, total }: PagesProps) {
-  if (total <= PAGE_SIZE) {
-    return null;
-  }
-  const first = (page - 1) * PAGE_SIZE + 1;
-  const last = Math.min(page * PAGE_SIZE, total);
-  const newer = page > 2 ? page - 1 : undefined;
-
-  return (
-    <nav aria-label="Pages of the history" className="mt-4 flex items-center justify-between gap-4">
-      <p className="text-sm text-muted-foreground">
-        {first}–{last} of {total}
-      </p>
-      <div className="flex gap-2">
-        {page > 1 ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link from={Route.fullPath} search={{ page: newer }}>
-              Newer
-            </Link>
-          </Button>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            Newer
-          </Button>
-        )}
-        {last < total ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link from={Route.fullPath} search={{ page: page + 1 }}>
-              Older
-            </Link>
-          </Button>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            Older
-          </Button>
-        )}
-      </div>
-    </nav>
-  );
 }

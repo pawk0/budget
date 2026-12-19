@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatMoney, sumMoney } from '@/lib/money';
+import { amountIssue, formatMoney, parseAmount, sumMoney } from '@/lib/money';
 
 /** Intl separates groups and the currency with no-break spaces; plain ones are easier to read here. */
 function plain(text: string): string {
@@ -39,5 +39,31 @@ describe('sumMoney', () => {
 
   test('refuses what is not a decimal number', () => {
     expect(() => sumMoney(['10.00', '2,50'])).toThrow('Invalid number');
+  });
+});
+
+describe('amountIssue and parseAmount', () => {
+  test('take amounts as people type them, with two decimal places', () => {
+    expect(parseAmount('1234.5')).toBe('1234.50');
+    expect(parseAmount(' 1 234,56 ')).toBe('1234.56');
+    expect(parseAmount('1\u00a0234')).toBe('1234.00');
+    expect(parseAmount('0.01')).toBe('0.01');
+    expect(parseAmount('9999999999999.99')).toBe('9999999999999.99');
+  });
+
+  test('say what is wrong with anything else', () => {
+    expect(amountIssue('')).toBe('Required');
+    expect(amountIssue('  ')).toBe('Required');
+    for (const text of ['abc', '12.', '.5', '-5', '1,234.50', '1e3', '12.3.4']) {
+      expect(amountIssue(text), text).toBe('Enter an amount such as 1234.50');
+    }
+    expect(amountIssue('1.234')).toBe('At most 2 digits after the decimal point');
+    expect(amountIssue('10000000000000')).toBe('Too large');
+    expect(amountIssue('0,00')).toBe('Must be more than zero');
+    expect(amountIssue('12,50')).toBeUndefined();
+  });
+
+  test('parseAmount refuses what is not an amount', () => {
+    expect(() => parseAmount('0')).toThrow('Must be more than zero');
   });
 });

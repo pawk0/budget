@@ -27,4 +27,29 @@ export const ACCOUNT_QUERIES: readonly Operation[] = [
   'getSpendingSummary',
 ];
 
+/** What changes when money moves: the balances and histories of accounts, and the totals. */
+const BALANCE_QUERIES: readonly Operation[] = [...ACCOUNT_QUERIES, 'getBankAccountHistory'];
+
+export const INCOME_QUERIES: readonly Operation[] = [
+  'getIncomes',
+  'getIncome',
+  // A tag lists the incomes that have it.
+  'getTags',
+  'getTag',
+  ...BALANCE_QUERIES,
+];
+
+export const INCOME_CATEGORY_QUERIES: readonly Operation[] = [
+  'getIncomeCategories',
+  'getIncomeCategory',
+];
+
+export const TRANSFER_QUERIES: readonly Operation[] = [
+  'getTransfers',
+  'getTransfer',
+  'getTags',
+  'getTag',
+  ...BALANCE_QUERIES,
+];
+
 export const ACCOUNT_GROUP_QUERIES: readonly Operation[] = ['getAccountGroups', 'getAccountGroup'];

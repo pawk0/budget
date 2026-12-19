@@ -1,4 +1,6 @@
-import type { z } from 'zod';
+import { z } from 'zod';
+
+import { amountIssue } from '@/lib/money';
 
 /**
  * Messages for the checks of the schemas generated from the API's, which come without their own:
@@ -16,3 +18,14 @@ export function describeIssue(issue: z.core.$ZodRawIssue): string | undefined {
       return undefined;
   }
 }
+
+/** An amount of money above zero as the user types it, which `parseAmount` turns into the API's. */
+export const zAmountInput = z.string().superRefine((text, context) => {
+  const issue = amountIssue(text);
+  if (issue !== undefined) {
+    context.addIssue({ code: 'custom', message: issue });
+  }
+});
+
+/** A day from a date input, which holds "" until one is chosen. */
+export const zDayInput = z.string().min(1).pipe(z.iso.date());
