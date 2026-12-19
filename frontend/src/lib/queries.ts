@@ -18,10 +18,15 @@ export function invalidate(queryClient: QueryClient, operations: readonly Operat
   });
 }
 
-/** What changes with an account or its group: the accounts, and every total that counts them. */
+/**
+ * What changes with an account or its group: the accounts, and every total that counts them, a
+ * liability's among them, which adds up what moved through its loan account.
+ */
 export const ACCOUNT_QUERIES: readonly Operation[] = [
   'getBankAccounts',
   'getBankAccount',
+  'getLiabilities',
+  'getLiability',
   'getNetWorth',
   'getMonthlySummary',
   'getSpendingSummary',
@@ -85,6 +90,8 @@ export const LIABILITY_CATEGORY_QUERIES: readonly Operation[] = [
   'getLiabilityCategories',
   'getLiabilityCategory',
 ];
+
+export const LIABILITY_QUERIES: readonly Operation[] = ['getLiabilities', 'getLiability'];
 
 export const TAG_QUERIES: readonly Operation[] = ['getTags', 'getTag'];
 

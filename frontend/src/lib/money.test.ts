@@ -2,16 +2,21 @@ import { describe, expect, test } from 'vitest';
 
 import {
   amountIssue,
+  axisTicks,
+  formatCompact,
   formatMoney,
   isNegative,
   lineTotal,
+  maxMoney,
   parseAmount,
   parseQuantity,
   parseRate,
+  percentOf,
   plainNumber,
   quantityIssue,
   rateIssue,
   sameMoney,
+  shareOf,
   subtractMoney,
   sumMoney,
 } from '@/lib/money';
@@ -146,4 +151,46 @@ describe('comparing amounts', () => {
     expect(plainNumber('1.5000')).toBe('1.5');
     expect(plainNumber('2.0')).toBe('2');
   });
+});
+
+describe('shares, for bars and meters', () => {
+  test('a part of a whole, from nothing to all of it', () => {
+    expect(shareOf('45000.00', '300000.00')).toBe('0.1500');
+    expect(shareOf('1', '3', 2)).toBe('0.33');
+    // More than the whole fills it; less than nothing, or of nothing, shows nothing.
+    expect(shareOf('400', '300')).toBe('1.0000');
+    expect(shareOf('-5', '300')).toBe('0.0000');
+    expect(shareOf('5', '0.00')).toBe('0.0000');
+  });
+
+  test('in whole percent, rounded down so that only all of it is 100', () => {
+    expect(percentOf('45000.00', '300000.00')).toBe('15');
+    expect(percentOf('2399.99', '2400.00')).toBe('99');
+    expect(percentOf('2400.00', '2400.00')).toBe('100');
+  });
+
+  test('the largest amount, or zero', () => {
+    expect(maxMoney(['12.50', '1200.00', '-3000'])).toBe('1200');
+    expect(maxMoney([])).toBe('0');
+    expect(maxMoney(['-1'])).toBe('0');
+  });
+});
+
+describe('axisTicks', () => {
+  test('round steps from zero to just past the largest amount', () => {
+    expect(axisTicks('1234.56')).toEqual(['0', '500', '1000', '1500']);
+    expect(axisTicks('5000')).toEqual(['0', '1000', '2000', '3000', '4000', '5000']);
+    expect(axisTicks('8200.00')).toEqual(['0', '2000', '4000', '6000', '8000', '10000']);
+    expect(axisTicks('0.04')).toEqual(['0', '0.01', '0.02', '0.03', '0.04']);
+  });
+
+  test('an axis with nothing on it still has a top', () => {
+    expect(axisTicks('0')).toEqual(['0', '1']);
+  });
+});
+
+test('formatCompact shortens an amount for an axis', () => {
+  expect(formatCompact('12000', 'en-US')).toBe('12K');
+  expect(formatCompact('1500000', 'en-US')).toBe('1.5M');
+  expect(formatCompact('500', 'en-US')).toBe('500');
 });

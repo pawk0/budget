@@ -15,6 +15,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppIncomesRouteImport } from './routes/_app/incomes'
+import { Route as AppLiabilitiesRouteImport } from './routes/_app/liabilities'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransfersRouteImport } from './routes/_app/transfers'
@@ -57,6 +58,11 @@ const AppExpensesRoute = AppExpensesRouteImport.update({
 const AppIncomesRoute = AppIncomesRouteImport.update({
   id: '/incomes',
   path: '/incomes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLiabilitiesRoute = AppLiabilitiesRouteImport.update({
+  id: '/liabilities',
+  path: '/liabilities',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/expenses': typeof AppExpensesRoute
   '/incomes': typeof AppIncomesRoute
+  '/liabilities': typeof AppLiabilitiesRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/transfers': typeof AppTransfersRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/expenses': typeof AppExpensesRoute
   '/incomes': typeof AppIncomesRoute
+  '/liabilities': typeof AppLiabilitiesRoute
   '/profile': typeof AppProfileRoute
   '/transfers': typeof AppTransfersRoute
   '/': typeof AppIndexRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/incomes': typeof AppIncomesRoute
+  '/_app/liabilities': typeof AppLiabilitiesRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/transfers': typeof AppTransfersRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/expenses'
     | '/incomes'
+    | '/liabilities'
     | '/profile'
     | '/settings'
     | '/transfers'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/expenses'
     | '/incomes'
+    | '/liabilities'
     | '/profile'
     | '/transfers'
     | '/'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/_app/expenses'
     | '/_app/incomes'
+    | '/_app/liabilities'
     | '/_app/profile'
     | '/_app/settings'
     | '/_app/transfers'
@@ -313,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/incomes'
       fullPath: '/incomes'
       preLoaderRoute: typeof AppIncomesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/liabilities': {
+      id: '/_app/liabilities'
+      path: '/liabilities'
+      fullPath: '/liabilities'
+      preLoaderRoute: typeof AppLiabilitiesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -447,6 +466,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppExpensesRoute: typeof AppExpensesRoute
   AppIncomesRoute: typeof AppIncomesRoute
+  AppLiabilitiesRoute: typeof AppLiabilitiesRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppTransfersRoute: typeof AppTransfersRoute
@@ -458,6 +478,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppExpensesRoute: AppExpensesRoute,
   AppIncomesRoute: AppIncomesRoute,
+  AppLiabilitiesRoute: AppLiabilitiesRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppTransfersRoute: AppTransfersRoute,

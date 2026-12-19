@@ -63,6 +63,63 @@ export function lineTotal(quantity: string, unitPrice: string): string {
   return Decimal(quantity).times(unitPrice).round(2, Big.roundHalfUp).toFixed(2);
 }
 
+/**
+ * What share of `whole` `part` is, as a fraction from 0 to 1 with `places` decimal places ("0.25"),
+ * to size a bar or a meter by. Below zero counts as nothing and past the whole as all of it; of a
+ * whole of zero or less, every part is nothing.
+ */
+export function shareOf(part: string, whole: string, places = 4): string {
+  const of = Decimal(whole);
+  if (of.lte('0')) {
+    return Decimal('0').toFixed(places);
+  }
+  const share = Decimal(part).div(of);
+  const clamped = share.lt('0') ? Decimal('0') : share.gt('1') ? Decimal('1') : share;
+  return clamped.toFixed(places, Big.roundDown);
+}
+
+/** What share of `whole` `part` is, as `shareOf` takes it, in whole percent rounded down ("25"). */
+export function percentOf(part: string, whole: string): string {
+  return Decimal(shareOf(part, whole)).times('100').round(0, Big.roundDown).toFixed();
+}
+
+/** The largest of amounts, or "0" for none or none above zero. */
+export function maxMoney(amounts: readonly string[]): string {
+  return amounts
+    .reduce((max, amount) => (max.gte(amount) ? max : Decimal(amount)), Decimal('0'))
+    .toFixed();
+}
+
+/**
+ * The ticks of a chart's axis from zero up to at least `max`: round numbers (1, 2 or 5 times a
+ * power of ten apart), at most 5 of them past zero. The last is the top of the axis.
+ */
+export function axisTicks(max: string): string[] {
+  const top = Decimal(max);
+  if (top.lte('0')) {
+    return ['0', '1'];
+  }
+  // A tenth of a power of ten at or below a fifth of the top, then the first round step that fits.
+  const power = Decimal('1e' + String(top.div('5').e));
+  const step =
+    ['1', '2', '5', '10']
+      .map((times) => power.times(times))
+      .find((each) => top.div(each).lte('5')) ?? power.times('10');
+  const count = Number(top.div(step).round(0, Big.roundUp).toFixed());
+  return Array.from({ length: count + 1 }, (_, index) => step.times(String(index)).toFixed());
+}
+
+/** An amount shortened for an axis, without its currency ("12K", "1.5M"). */
+export function formatCompact(
+  amount: string,
+  locales: Intl.LocalesArgument = navigator.languages,
+): string {
+  return new Intl.NumberFormat(locales, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(amount as Intl.StringNumericLiteral);
+}
+
 /** A decimal number written without the zeros that add nothing: "1.5000" is "1.5", "2.0" is "2". */
 export function plainNumber(text: string): string {
   return Decimal(text).toFixed();

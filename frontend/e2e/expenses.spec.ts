@@ -22,6 +22,8 @@ test('a user records an expense, naming its shop and products on the way, then e
     unit: 'pcs',
   });
 
+  // The overview loaded the accounts before the API added them: load the app afresh.
+  await page.reload();
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Expenses' })

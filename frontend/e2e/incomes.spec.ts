@@ -15,6 +15,8 @@ test('a user records incomes, starting their categories, then filters, edits and
     currency_id: currencyId,
   });
 
+  // The overview loaded the accounts before the API added them: load the app afresh.
+  await page.reload();
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Incomes' })

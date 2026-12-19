@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { dayOf, formatDate, startOf, today } from '@/lib/dates';
+import { dayOf, daysOf, formatDate, formatMonth, monthOf, startOf, today } from '@/lib/dates';
 
 describe('days', () => {
   test('today is the day on the local calendar', () => {
@@ -17,5 +17,23 @@ describe('days', () => {
   test('a day is sent as its start in UTC, and comes back as the same day', () => {
     expect(startOf('2026-12-01')).toBe('2026-12-01T00:00:00Z');
     expect(dayOf(startOf('2026-12-01'))).toBe('2026-12-01');
+  });
+});
+
+describe('months', () => {
+  test('the month of a moment is its month in UTC, as the summaries count months', () => {
+    expect(monthOf(new Date('2026-12-31T23:30:00Z'))).toBe('2026-12');
+    expect(monthOf(new Date('2027-01-01T00:30:00+02:00'))).toBe('2026-12');
+  });
+
+  test('the days of a month, leap years too', () => {
+    expect(daysOf('2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(daysOf('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(daysOf('2026-04')).toEqual({ from: '2026-04-01', to: '2026-04-30' });
+  });
+
+  test('a month written out', () => {
+    expect(formatMonth('2026-12', 'short', 'en-US')).toBe('Dec');
+    expect(formatMonth('2026-01', 'long', 'en-US')).toBe('January 2026');
   });
 });

@@ -23,9 +23,9 @@ interface ComboboxProps {
   onBlur: () => void;
   /**
    * The last option, which keeps the typed text as the name of something new (`New shop "Lidl"`);
-   * offered unless an option has that name already.
+   * offered unless an option has that name already. Without it, only the options are offered.
    */
-  newLabel: (text: string) => string;
+  newLabel?: (text: string) => string;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -56,7 +56,7 @@ export function Combobox({
   const typed = value.trim();
   const entries: Entry[] = [
     ...options.map((option): Entry => ({ kind: 'option', option })),
-    ...(typed !== '' && !options.some(({ label }) => sameName(label, typed))
+    ...(newLabel && typed !== '' && !options.some(({ label }) => sameName(label, typed))
       ? [{ kind: 'new' } as const]
       : []),
   ];
@@ -183,7 +183,7 @@ export function Combobox({
                 choose(entry);
               }}
             >
-              {entry.kind === 'option' ? entry.option.label : newLabel(typed)}
+              {entry.kind === 'option' ? entry.option.label : newLabel?.(typed)}
             </li>
           ))}
         </ul>
