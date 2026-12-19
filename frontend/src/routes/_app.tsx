@@ -38,9 +38,15 @@ function AppLayout() {
     <div className="min-h-svh">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <Link to="/" className="font-semibold">
-            Budget
-          </Link>
+          <div className="flex items-center gap-6">
+            <span className="font-semibold">Budget</span>
+            <nav aria-label="Main" className="flex items-center gap-1 text-sm">
+              <NavLink to="/" exact>
+                Overview
+              </NavLink>
+              <NavLink to="/accounts">Accounts</NavLink>
+            </nav>
+          </div>
           <div className="flex items-center gap-3 text-sm">
             <span className="text-muted-foreground">{me.login}</span>
             <Button
@@ -60,5 +66,25 @@ function AppLayout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+interface NavLinkProps {
+  to: '/' | '/accounts';
+  /** Active only on this page, not also on the pages below it. */
+  exact?: boolean;
+  children: string;
+}
+
+/** A link of the main navigation, marked as the current page (aria-current) where the user is. */
+function NavLink({ to, exact = false, children }: NavLinkProps) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact }}
+      className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-muted data-[status=active]:font-medium data-[status=active]:text-foreground"
+    >
+      {children}
+    </Link>
   );
 }

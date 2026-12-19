@@ -15,7 +15,7 @@ export const zAccountGroupCreate = z.object({
  */
 export const zAccountGroupResponse = z.object({
     name: z.string().min(3).max(30),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int()
 });
@@ -65,10 +65,10 @@ export const zBankAccountResponse = z.object({
     bank_account_group_id: z.int(),
     currency_id: z.int(),
     name: z.string().min(3).max(50),
-    kind: zAccountKind.optional().default('own'),
-    note: z.string().max(1000).optional().default(''),
-    is_included_in_total: z.boolean().optional().default(true),
-    is_visible: z.boolean().optional().default(true),
+    kind: zAccountKind.default('own'),
+    note: z.string().max(1000).default(''),
+    is_included_in_total: z.boolean().default(true),
+    is_visible: z.boolean().default(true),
     id: z.int(),
     user_id: z.int(),
     created_at: z.iso.datetime(),
@@ -139,8 +139,8 @@ export const zCurrencyBulkRateUpdate = z.object({
 export const zCurrencyResponse = z.object({
     name: z.string().min(3).max(30),
     iso_code: z.string().length(3).regex(/^[A-Za-z]{3}$/),
-    exchange_rate: z.string().optional().default('1.0'),
-    is_custom: z.boolean().optional().default(false),
+    exchange_rate: z.string().default('1.0'),
+    is_custom: z.boolean().default(false),
     id: z.int(),
     user_id: z.int(),
     updated_at: z.iso.datetime()
@@ -280,7 +280,7 @@ export const zExpenseResponse = z.object({
     shop_id: z.int(),
     transaction_currency_id: z.int(),
     expense_date: z.iso.datetime(),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
     amount_paid: z.string(),
@@ -365,9 +365,9 @@ export const zAccountHistoryEntry = z.object({
     amount: z.string(),
     balance: z.string(),
     note: z.string(),
-    income_category_id: z.int().nullish(),
-    shop_id: z.int().nullish(),
-    other_account_id: z.int().nullish()
+    income_category_id: z.int().nullable(),
+    shop_id: z.int().nullable(),
+    other_account_id: z.int().nullable()
 });
 
 /**
@@ -394,10 +394,10 @@ export const zIncomeCategoryCreate = z.object({
  */
 export const zIncomeCategoryResponse = z.object({
     name: z.string().min(3).max(30),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
-    parent_id: z.int().nullish()
+    parent_id: z.int().nullable()
 });
 
 /**
@@ -441,7 +441,7 @@ export const zIncomeResponse = z.object({
     amount_in_transaction_currency: z.string(),
     amount_in_bank_account_currency: z.string(),
     income_date: z.iso.datetime(),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
     amount_in_user_currency: z.string(),
@@ -500,7 +500,7 @@ export const zLiabilityCategoryCreate = z.object({
  */
 export const zLiabilityCategoryResponse = z.object({
     name: z.string().min(3).max(30),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int()
 });
@@ -539,12 +539,12 @@ export const zLiabilityCreate = z.object({
 export const zLiabilityResponse = z.object({
     bank_account_id: z.int(),
     liability_category_id: z.int(),
-    product_id: z.int().nullish(),
+    product_id: z.int().nullable(),
     principal_amount: z.string(),
     start_date: z.iso.datetime(),
-    installment_count: z.int().gt(0).nullish(),
-    installment_amount: z.string().nullish(),
-    note: z.string().max(1000).optional().default(''),
+    installment_count: z.int().gt(0).nullable(),
+    installment_amount: z.string().nullable(),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
     total_borrowed: z.string(),
@@ -625,10 +625,10 @@ export const zProductCategoryCreate = z.object({
  */
 export const zProductCategoryResponse = z.object({
     name: z.string().min(3).max(30),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
-    parent_id: z.int().nullish()
+    parent_id: z.int().nullable()
 });
 
 /**
@@ -662,9 +662,9 @@ export const zProductResponse = z.object({
     name: z.string().min(3).max(100),
     barcode: z.string().min(3).max(50).nullable(),
     product_category_id: z.int(),
-    package_size: z.string().optional().default('1.0'),
+    package_size: z.string().default('1.0'),
     unit: z.string().max(10),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int()
 });
@@ -714,7 +714,7 @@ export const zShopCreate = z.object({
  */
 export const zShopResponse = z.object({
     name: z.string().min(3).max(50),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int()
 });
@@ -787,12 +787,12 @@ export const zTagCreate = z.object({
  */
 export const zTagResponse = z.object({
     name: z.string().min(1).max(30),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
-    income_ids: z.array(z.int()).optional(),
-    expense_ids: z.array(z.int()).optional(),
-    transfer_ids: z.array(z.int()).optional()
+    income_ids: z.array(z.int()),
+    expense_ids: z.array(z.int()),
+    transfer_ids: z.array(z.int())
 });
 
 /**
@@ -842,7 +842,7 @@ export const zTransferResponse = z.object({
     amount_in_source_currency: z.string(),
     amount_in_destination_currency: z.string(),
     transfer_date: z.iso.datetime(),
-    note: z.string().max(1000).optional().default(''),
+    note: z.string().max(1000).default(''),
     id: z.int(),
     user_id: z.int(),
     amount_in_user_currency: z.string(),

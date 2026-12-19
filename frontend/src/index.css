@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 /* shadcn/ui theme (neutral): components use these variables through the Tailwind colours below. */
 

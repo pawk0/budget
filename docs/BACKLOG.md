@@ -51,7 +51,7 @@ Can wait until the frontend has started:
 
 ## Frontend
 
-`frontend/`. Things the scaffold left for later.
+`frontend/`. Things the screens so far have left for later.
 
 - **Coverage.** Vitest measures none yet; add `@vitest/coverage-v8` and a floor in CI, as for the
   backend.
@@ -59,6 +59,10 @@ Can wait until the frontend has started:
   `playwright-report` (with `actions/upload-artifact`) on failure would keep its traces.
 - **TypeScript 7.** Dependabot holds `typescript` below 6.1, because typescript-eslint supports no
   later version; lift that in `.github/dependabot.yml` once it does.
+- **Account history filters.** The account page pages through the whole history; the API also
+  takes `date_from`, `date_to` and `order`, which the page does not offer yet.
+- **Links from the history.** An entry names its income category, shop or other account but
+  links nowhere; link it to the income, expense or transfer once they have pages.
 
 ## Tooling and CI
 

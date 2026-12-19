@@ -89,7 +89,9 @@ it to the sandbox's).
   the backend, a console error or warning fails the test that caused it, and so does a request that
   no handler answers. Test through the whole app (`renderApp`) where possible.
 - **Imports**: `@/...` is `src/...`. Components from shadcn/ui live in `src/components/ui`;
-  `components.json` lets `pnpm dlx shadcn add <component>` add more.
+  `components.json` lets `pnpm dlx shadcn add <component>` add more. The CLI (4.24) imports `cn`
+  from an npm package `cn`, which it adds to `package.json`: import it from `@/lib/utils`
+  instead, drop the package, and run `pnpm format`.
 
 ## Backwards compatibility: not needed (yet)
 

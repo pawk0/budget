@@ -86,6 +86,16 @@ def test_error_responses_refer_to_error_response(client: TestClient, operations:
             assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
 
 
+def test_responses_require_fields_that_have_defaults(client: TestClient) -> None:
+    """A response always carries every field, so a client need not treat one with a default as missing."""
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    assert {"kind", "note", "is_visible", "is_included_in_total"} <= set(schemas["BankAccountResponse"]["required"])
+    # Required but nullable: sent as null.
+    assert "parent_id" in schemas["IncomeCategoryResponse"]["required"]
+    # A request may still leave them out.
+    assert schemas["BankAccountCreate"]["required"] == ["bank_account_group_id", "currency_id", "name"]
+
+
 def test_schema_is_built_once() -> None:
     assert app.openapi() is app.openapi()
 

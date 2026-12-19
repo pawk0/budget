@@ -1,4 +1,6 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+  // Only for tools that read this file alone, such as the shadcn CLI, to resolve "@/..." imports.
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } }
 }

@@ -13,6 +13,19 @@ client.setConfig({ baseUrl: window.location.origin });
 // The router restores the scroll position on navigation, which jsdom does not implement.
 window.scrollTo = () => undefined;
 
+// Radix's checkboxes and radio buttons watch their size, which jsdom does not lay out or observe.
+window.ResizeObserver = class {
+  observe(): void {
+    // Nothing is laid out, so no size ever changes.
+  }
+  unobserve(): void {
+    // As above.
+  }
+  disconnect(): void {
+    // As above.
+  }
+};
+
 let consoleProblems: MockInstance[] = [];
 
 beforeAll(() => {
